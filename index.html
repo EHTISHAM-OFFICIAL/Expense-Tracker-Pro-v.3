@@ -1,0 +1,1404 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Expense Tracker Pro - Dashboard</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@4/dist/tesseract.min.js"></script>
+  </head>
+  <body class="theme-dark">
+    <div class="bg-animation"></div>
+
+    <div class="container">
+      <!-- Mobile Menu Toggle -->
+      <button class="mobile-menu-toggle" id="mobileMenuToggle">
+        <i class="fas fa-bars"></i>
+      </button>
+
+      <!-- Navigation Tabs -->
+      <nav class="nav-tabs">
+        <button class="nav-tab active" data-page="dashboard">
+          <i class="fas fa-chart-bar"></i> Dashboard
+        </button>
+        <button class="nav-tab" data-page="analytics">
+          <i class="fas fa-chart-pie"></i> Analytics
+        </button>
+        <button class="nav-tab" data-page="challenges">
+          <i class="fas fa-trophy"></i> Challenges
+        </button>
+        <button class="nav-tab" data-page="recurring">
+          <i class="fas fa-sync-alt"></i> Recurring
+        </button>
+        <button class="nav-tab" data-page="loans">
+          <i class="fas fa-hand-holding-usd"></i> Loans
+        </button>
+      </nav>
+
+      <!-- Dashboard Page -->
+      <div id="dashboardPage" class="page active">
+        <!-- Header -->
+        <header class="header">
+          <div class="header-content">
+            <div class="logo">
+              <div class="logo-icon">
+                <i class="fas fa-wallet"></i>
+              </div>
+              <div class="logo-text">Expense Tracker Pro</div>
+            </div>
+
+            <div class="header-controls">
+              <!-- Theme Selector -->
+              <div class="dropdown-container">
+                <button class="btn btn-secondary" id="themeBtn">
+                  <i class="fas fa-palette"></i> Theme
+                </button>
+                <div class="dropdown-menu" id="themeDropdown">
+                  <div class="dropdown-option" data-theme="dark">
+                    <div
+                      style="
+                        width: 20px;
+                        height: 20px;
+                        border-radius: 50%;
+                        background: #0f172a;
+                        border: 2px solid var(--glass-border);
+                      "
+                    ></div>
+                    <span>Dark</span>
+                  </div>
+                  <div class="dropdown-option" data-theme="light">
+                    <div
+                      style="
+                        width: 20px;
+                        height: 20px;
+                        border-radius: 50%;
+                        background: #ffffff;
+                        border: 2px solid var(--glass-border);
+                      "
+                    ></div>
+                    <span>Light</span>
+                  </div>
+                  <div class="dropdown-option" data-theme="nord">
+                    <div
+                      style="
+                        width: 20px;
+                        height: 20px;
+                        border-radius: 50%;
+                        background: #2e3440;
+                        border: 2px solid var(--glass-border);
+                      "
+                    ></div>
+                    <span>Nord</span>
+                  </div>
+                  <div class="dropdown-option" data-theme="ocean">
+                    <div
+                      style="
+                        width: 20px;
+                        height: 20px;
+                        border-radius: 50%;
+                        background: #f0f9ff;
+                        border: 2px solid var(--glass-border);
+                      "
+                    ></div>
+                    <span>Ocean</span>
+                  </div>
+                  <div class="dropdown-option" data-theme="sunset">
+                    <div
+                      style="
+                        width: 20px;
+                        height: 20px;
+                        border-radius: 50%;
+                        background: #fff7ed;
+                        border: 2px solid var(--glass-border);
+                      "
+                    ></div>
+                    <span>Sunset</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Currency Selector -->
+              <div class="dropdown-container">
+                <button class="btn btn-secondary" id="currencyBtn">
+                  <span id="currencySymbol">₨</span> PKR
+                </button>
+                <div class="dropdown-menu" id="currencyDropdown">
+                  <div class="dropdown-option" data-currency="PKR">
+                    <span>₨</span> PKR - Pakistani Rupee
+                  </div>
+                  <div class="dropdown-option" data-currency="USD">
+                    <span>$</span> USD - US Dollar
+                  </div>
+                  <div class="dropdown-option" data-currency="EUR">
+                    <span>€</span> EUR - Euro
+                  </div>
+                  <div class="dropdown-option" data-currency="GBP">
+                    <span>£</span> GBP - British Pound
+                  </div>
+                  <div class="dropdown-option" data-currency="INR">
+                    <span>₹</span> INR - Indian Rupee
+                  </div>
+                  <div class="dropdown-option" data-currency="AED">
+                    <span>د.إ</span> AED - UAE Dirham
+                  </div>
+                  <div class="dropdown-option" data-currency="SAR">
+                    <span>﷼</span> SAR - Saudi Riyal
+                  </div>
+                </div>
+              </div>
+
+              <!-- Export Menu -->
+              <div class="dropdown-container">
+                <button class="btn btn-secondary" id="exportBtn">
+                  <i class="fas fa-download"></i> Export
+                </button>
+                <div class="dropdown-menu" id="exportDropdown">
+                  <div class="dropdown-option" data-export="json">
+                    <i class="fas fa-file-code"></i> JSON Export
+                  </div>
+                  <div class="dropdown-option" data-export="csv">
+                    <i class="fas fa-file-csv"></i> CSV Export
+                  </div>
+                  <div class="dropdown-option" data-export="excel">
+                    <i class="fas fa-file-excel"></i> Excel Export
+                  </div>
+                  <div class="dropdown-option" data-export="text">
+                    <i class="fas fa-file-alt"></i> Text Export
+                  </div>
+                </div>
+              </div>
+
+              <!-- Import Button -->
+              <div class="dropdown-container">
+                <button class="btn btn-secondary" id="importBtn">
+                  <i class="fas fa-upload"></i> Import
+                </button>
+                <input
+                  type="file"
+                  id="importFileInput"
+                  accept=".json,.csv"
+                  style="display: none"
+                />
+              </div>
+
+              <!-- Logout Button -->
+              <button class="btn btn-secondary" id="logoutHeaderBtn">
+                <i class="fas fa-sign-out-alt"></i> Logout
+              </button>
+
+              <!-- Add Expense Button -->
+              <button class="btn btn-primary btn-pulse" id="addExpenseBtn">
+                <i class="fas fa-plus-circle"></i> Add Expense
+              </button>
+
+              <!-- Small Refresh Button -->
+              <button class="refresh-btn" id="refreshBtn" title="Refresh data">
+                <i class="fas fa-redo"></i>
+              </button>
+            </div>
+          </div>
+        </header>
+
+        <!-- Statistics Cards -->
+        <div class="stats-grid">
+          <div class="card stat-card card-glow">
+            <div class="stat-icon" style="background: var(--gradient-1)">
+              <i class="fas fa-wallet"></i>
+            </div>
+            <div class="stat-label">Total Expenses</div>
+            <div class="stat-value" id="totalBalance">₨0.00</div>
+            <div class="stat-change positive" id="balanceChange">
+              <i class="fas fa-arrow-up"></i> 0% vs last month
+            </div>
+          </div>
+
+          <div class="card stat-card card-glow">
+            <div class="stat-icon" style="background: var(--gradient-2)">
+              <i class="fas fa-calendar-alt"></i>
+            </div>
+            <div class="stat-label">This Month</div>
+            <div class="stat-value" id="monthExpenses">₨0.00</div>
+            <div class="stat-change" id="monthChange">
+              <i class="fas fa-minus"></i> 0% vs last month
+            </div>
+          </div>
+
+          <div class="card stat-card card-glow">
+            <div class="stat-icon" style="background: var(--gradient-3)">
+              <i class="fas fa-chart-line"></i>
+            </div>
+            <div class="stat-label">
+              Daily Average
+              <div class="info-tooltip">
+                <div class="info-icon">?</div>
+                <div class="tooltip-content">
+                  Calculated by summing all expenses from the last 30 days and
+                  dividing by 30.
+                </div>
+              </div>
+            </div>
+            <div class="stat-value" id="avgPerDay">₨0.00</div>
+            <div class="stat-change">
+              <i class="fas fa-history"></i> Last 30 days
+            </div>
+          </div>
+
+          <div class="card stat-card card-glow">
+            <div class="stat-icon" style="background: var(--gradient-1)">
+              <i class="fas fa-receipt"></i>
+            </div>
+            <div class="stat-label">Total Transactions</div>
+            <div class="stat-value" id="transactionCount">0</div>
+            <div class="stat-change">
+              <i class="fas fa-calendar-day"></i
+              ><span id="lastTransaction">No expenses yet</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Financial Health Score -->
+        <div class="card mb-4 card-glow">
+          <div class="card-header">
+            <h2 class="card-title">
+              <i class="fas fa-heartbeat"></i> Financial Health Score
+            </h2>
+            <div class="info-tooltip">
+              <div class="info-icon">?</div>
+              <div class="tooltip-content">
+                Based on budget adherence, savings rate, spending consistency,
+                debt management, and emergency fund status.
+              </div>
+            </div>
+          </div>
+          <div class="health-score">
+            <div class="score-circle" id="healthScoreCircle">
+              <div class="score-circle-inner">
+                <div class="score-value" id="healthScore">0</div>
+                <div class="score-label">/ 100</div>
+              </div>
+            </div>
+            <div class="score-breakdown" id="healthScoreBreakdown"></div>
+          </div>
+        </div>
+
+        <!-- Anomaly Alerts -->
+        <div class="card mb-4 card-glow">
+          <div class="card-header">
+            <h2 class="card-title"><i class="fas fa-bell"></i> Smart Alerts</h2>
+          </div>
+          <div class="alert-container" id="anomalyAlerts">
+            <div class="alert-item">
+              <div class="alert-icon alert-info">
+                <i class="fas fa-info-circle"></i>
+              </div>
+              <div>
+                <div style="font-weight: 600; margin-bottom: 5px">
+                  No alerts yet
+                </div>
+                <div style="color: var(--text-secondary); font-size: 13px">
+                  Add more expenses to get anomaly detection alerts
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+          <div>
+            <div class="card mb-4 card-glow">
+              <div class="card-header">
+                <h2 class="card-title">
+                  <i class="fas fa-receipt"></i> Your Expenses
+                  <span class="badge" id="expenseCountBadge">0</span>
+                </h2>
+                <div class="header-controls">
+                  <button
+                    class="refresh-btn"
+                    id="refreshExpensesBtn"
+                    title="Refresh expenses list"
+                  >
+                    <i class="fas fa-redo"></i>
+                  </button>
+                </div>
+              </div>
+
+              <div class="filter-section">
+                <div class="search-box input-with-icon">
+                  <div class="input-icon"><i class="fas fa-search"></i></div>
+                  <input
+                    type="text"
+                    class="search-input"
+                    id="searchInput"
+                    placeholder="Search by description or notes..."
+                  />
+                </div>
+
+                <div class="filter-grid">
+                  <div class="filter-group">
+                    <label class="filter-label">Category</label
+                    ><select class="filter-select" id="categoryFilter">
+                      <option value="">All Categories</option>
+                      <option value="food">🍔 Food</option>
+                      <option value="transport">🚗 Transport</option>
+                      <option value="entertainment">🎬 Entertainment</option>
+                      <option value="utilities">💡 Utilities</option>
+                      <option value="shopping">🛍️ Shopping</option>
+                      <option value="health">💊 Health</option>
+                      <option value="education">📚 Education</option>
+                      <option value="other">📦 Other</option>
+                    </select>
+                  </div>
+                  <div class="filter-group">
+                    <label class="filter-label">Payment Method</label
+                    ><select class="filter-select" id="paymentFilter">
+                      <option value="">All Methods</option>
+                      <option value="cash">💵 Cash</option>
+                      <option value="card">💳 Card</option>
+                      <option value="bank">🏦 Bank Transfer</option>
+                      <option value="other">📱 Other</option>
+                    </select>
+                  </div>
+                  <div class="filter-group">
+                    <label class="filter-label">Sort By</label
+                    ><select class="filter-select" id="sortOrder">
+                      <option value="newest">Newest First</option>
+                      <option value="oldest">Oldest First</option>
+                      <option value="highest">Highest Amount</option>
+                      <option value="lowest">Lowest Amount</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="filter-grid">
+                  <div class="filter-group">
+                    <label class="filter-label">From Date</label
+                    ><input type="date" class="filter-date" id="dateFrom" />
+                  </div>
+                  <div class="filter-group">
+                    <label class="filter-label">To Date</label
+                    ><input type="date" class="filter-date" id="dateTo" />
+                  </div>
+                </div>
+
+                <div class="quick-filters">
+                  <button class="quick-filter-btn active" data-filter="all">
+                    All Time
+                  </button>
+                  <button class="quick-filter-btn" data-filter="today">
+                    Today
+                  </button>
+                  <button class="quick-filter-btn" data-filter="week">
+                    This Week
+                  </button>
+                  <button class="quick-filter-btn" data-filter="month">
+                    This Month
+                  </button>
+                  <button class="quick-filter-btn" data-filter="year">
+                    This Year
+                  </button>
+                </div>
+
+                <div style="display: flex; gap: 10px; margin-top: 10px">
+                  <button class="clear-filters" id="clearFilters">
+                    <i class="fas fa-filter-circle-xmark"></i> Clear All Filters
+                  </button>
+                  <button class="btn btn-secondary" id="applyFiltersBtn">
+                    <i class="fas fa-filter"></i> Apply Filters
+                  </button>
+                </div>
+              </div>
+
+              <div class="results-info" id="resultsInfo">
+                <span>Showing 0 expenses</span><span>Total: ₨0.00</span>
+              </div>
+              <div class="expenses-list" id="expensesList"></div>
+            </div>
+          </div>
+
+          <div>
+            <div class="card budget-section mb-4 card-glow">
+              <div class="card-header">
+                <h2 class="card-title">
+                  <i class="fas fa-chart-pie"></i> Monthly Budget
+                  <span
+                    id="budgetDisplay"
+                    style="
+                      font-size: 14px;
+                      color: var(--text-secondary);
+                      margin-left: 10px;
+                    "
+                  ></span>
+                </h2>
+              </div>
+              <div class="budget-input-container">
+                <div class="input-with-icon" style="flex: 1; min-width: 0">
+                  <div class="input-icon"><i class="fas fa-coins"></i></div>
+                  <input
+                    type="number"
+                    class="budget-input"
+                    id="budgetInput"
+                    placeholder="Enter monthly budget"
+                    min="0"
+                    step="0.01"
+                  />
+                </div>
+                <button class="btn btn-primary btn-pulse" id="setBudgetBtn">
+                  Set
+                </button>
+              </div>
+              <div class="budget-progress">
+                <div class="progress-bar">
+                  <div
+                    class="progress-fill"
+                    id="budgetProgress"
+                    style="width: 0%"
+                  ></div>
+                </div>
+                <div class="budget-stats">
+                  <span id="budgetSpent">Spent: ₨0.00</span
+                  ><span id="budgetPercent">0%</span
+                  ><span class="budget-remaining" id="budgetRemaining"
+                    >₨0.00</span
+                  >
+                </div>
+              </div>
+              <div style="margin-top: 20px; display: flex; gap: 10px">
+                <div class="quick-stat">
+                  <div class="quick-stat-label">Days Left</div>
+                  <div class="quick-stat-value" id="daysLeft">30</div>
+                </div>
+                <div class="quick-stat">
+                  <div class="quick-stat-label">Daily Budget</div>
+                  <div class="quick-stat-value" id="dailyBudget">₨0.00</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card mb-4 card-glow">
+              <div class="card-header">
+                <h2 class="card-title">
+                  <i class="fas fa-history"></i> Recent Expenses
+                </h2>
+                <div class="info-tooltip">
+                  <div class="info-icon">?</div>
+                  <div class="tooltip-content">
+                    Shows your 5 most recent expenses.
+                  </div>
+                </div>
+              </div>
+              <div class="recent-expenses" id="recentExpenses"></div>
+            </div>
+
+            <div class="card card-glow">
+              <div class="card-header">
+                <h2 class="card-title">
+                  <i class="fas fa-bolt"></i> Quick Stats
+                </h2>
+              </div>
+              <div class="quick-stats-grid" id="quickStats"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Analytics Page -->
+      <div id="analyticsPage" class="page">
+        <header class="header">
+          <div class="header-content">
+            <div class="logo">
+              <div class="logo-icon"><i class="fas fa-chart-pie"></i></div>
+              <div class="logo-text">Advanced Analytics</div>
+            </div>
+            <div class="header-controls">
+              <button
+                class="refresh-btn"
+                id="refreshAnalyticsBtn"
+                title="Refresh analytics"
+              >
+                <i class="fas fa-redo"></i>
+              </button>
+            </div>
+          </div>
+        </header>
+
+        <div class="analytics-grid">
+          <div class="card analytics-card card-glow">
+            <h3 class="card-title">
+              <i class="fas fa-chart-pie"></i> Spending Overview
+            </h3>
+            <div class="insight-item">
+              <div class="insight-label">Average Transaction</div>
+              <div class="insight-value" id="avgTransaction">₨0.00</div>
+            </div>
+            <div class="insight-item">
+              <div class="insight-label">Highest Expense</div>
+              <div class="insight-value" id="highestExpense">₨0.00</div>
+            </div>
+            <div class="insight-item">
+              <div class="insight-label">Lowest Expense</div>
+              <div class="insight-value" id="lowestExpense">₨0.00</div>
+            </div>
+          </div>
+          <div class="card analytics-card card-glow">
+            <h3 class="card-title">
+              <i class="fas fa-calendar-alt"></i> Monthly Trends
+            </h3>
+            <div class="insight-item">
+              <div class="insight-label">This Month Total</div>
+              <div class="insight-value" id="analyticsMonthTotal">₨0.00</div>
+            </div>
+            <div class="insight-item">
+              <div class="insight-label">Last Month Total</div>
+              <div class="insight-value" id="analyticsLastMonthTotal">
+                ₨0.00
+              </div>
+            </div>
+            <div class="insight-item">
+              <div class="insight-label">Month-over-Month Change</div>
+              <div class="insight-value" id="monthOverMonth">0%</div>
+            </div>
+          </div>
+          <div class="card analytics-card card-glow">
+            <h3 class="card-title">
+              <i class="fas fa-tags"></i> Top Categories
+            </h3>
+            <div id="topCategories"></div>
+          </div>
+          <div class="card analytics-card card-glow">
+            <h3 class="card-title">
+              <i class="fas fa-credit-card"></i> Payment Methods
+            </h3>
+            <div id="paymentMethodStats"></div>
+          </div>
+          <div class="card analytics-card card-glow">
+            <h3 class="card-title">
+              <i class="fas fa-calendar-week"></i> Weekly Patterns
+            </h3>
+            <div id="weeklyPatterns"></div>
+          </div>
+          <div class="card analytics-card card-glow">
+            <h3 class="card-title">
+              <i class="fas fa-fire"></i> Spending Streaks
+            </h3>
+            <div class="insight-item">
+              <div class="insight-label">Days Without Spending</div>
+              <div class="insight-value" id="daysWithoutSpending">0</div>
+            </div>
+            <div class="insight-item">
+              <div class="insight-label">Most Active Day</div>
+              <div class="insight-value" id="mostActiveDay">-</div>
+            </div>
+            <div class="insight-item">
+              <div class="insight-label">Most Expensive Day</div>
+              <div class="insight-value" id="mostExpensiveDay">-</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card mt-4 card-glow">
+          <div class="section-header">
+            <h2 class="section-title">
+              <i class="fas fa-calendar-alt"></i> Spending Heatmap
+            </h2>
+            <div class="heatmap-controls" id="heatmapControls">
+              <button class="heatmap-size-btn active" data-size="small">
+                Small</button
+              ><button class="heatmap-size-btn" data-size="medium">
+                Medium</button
+              ><button class="heatmap-size-btn" data-size="large">Large</button>
+            </div>
+          </div>
+          <div class="heatmap-container"><div id="spendingHeatmap"></div></div>
+        </div>
+
+        <div class="card mt-4 forecast-section card-glow">
+          <div class="section-header">
+            <h2 class="section-title">
+              <i class="fas fa-crystal-ball"></i> Spending Forecast
+            </h2>
+          </div>
+          <div class="insight-grid">
+            <div class="forecast-card">
+              <div class="forecast-header">
+                <div class="forecast-title">Next Month Forecast</div>
+              </div>
+              <div class="forecast-value" id="nextMonthForecast">₨0.00</div>
+              <div class="forecast-trend" id="nextMonthTrend">
+                <i class="fas fa-arrow-right"></i> Based on 3-month average
+              </div>
+            </div>
+            <div class="forecast-card">
+              <div class="forecast-header">
+                <div class="forecast-title">Daily Average Forecast</div>
+              </div>
+              <div class="forecast-value" id="dailyForecast">₨0.00</div>
+              <div class="forecast-trend" id="dailyTrend">
+                <i class="fas fa-arrow-right"></i> Next 30 days
+              </div>
+            </div>
+            <div class="forecast-card">
+              <div class="forecast-header">
+                <div class="forecast-title">Year End Projection</div>
+              </div>
+              <div class="forecast-value" id="yearEndProjection">₨0.00</div>
+              <div class="forecast-trend" id="yearEndTrend">
+                <i class="fas fa-arrow-right"></i> Annual estimate
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card mt-4 card-glow">
+          <div class="section-header">
+            <h2 class="section-title">
+              <i class="fas fa-chart-line"></i> Future Predictions
+            </h2>
+          </div>
+          <div class="insight-grid mb-3" id="monthlyPredictions"></div>
+        </div>
+
+        <div class="card mt-4 card-glow">
+          <div class="section-header">
+            <h2 class="section-title">
+              <i class="fas fa-lightbulb"></i> Personalized Advice
+            </h2>
+          </div>
+          <div class="advice-grid" id="adviceSection"></div>
+        </div>
+
+        <div class="card mt-4 card-glow">
+          <div class="section-header">
+            <h2 class="section-title">
+              <i class="fas fa-chart-bar"></i> Monthly Comparison
+            </h2>
+          </div>
+          <div class="analytics-chart"><canvas id="monthlyChart"></canvas></div>
+        </div>
+
+        <div class="card mt-4 card-glow">
+          <div class="section-header">
+            <h2 class="section-title">
+              <i class="fas fa-chart-pie"></i> Category Distribution
+            </h2>
+          </div>
+          <div class="analytics-chart">
+            <canvas id="categoryChart"></canvas>
+          </div>
+        </div>
+
+        <div class="card mt-4 card-glow">
+          <div class="section-header">
+            <h2 class="section-title">
+              <i class="fas fa-piggy-bank"></i> Savings Potential
+            </h2>
+          </div>
+          <div id="savingsPotential"></div>
+        </div>
+      </div>
+
+      <!-- Challenges Page -->
+      <div id="challengesPage" class="page">
+        <header class="header">
+          <div class="header-content">
+            <div class="logo">
+              <div class="logo-icon" style="background: var(--gradient-2)">
+                <i class="fas fa-trophy"></i>
+              </div>
+              <div class="logo-text">Savings Challenges</div>
+            </div>
+            <div class="header-controls">
+              <button
+                class="refresh-btn"
+                id="refreshChallengesBtn"
+                title="Refresh challenges"
+              >
+                <i class="fas fa-redo"></i></button
+              ><button class="btn btn-primary" id="createChallengeBtn">
+                <i class="fas fa-plus-circle"></i> Create Challenge</button
+              ><button class="btn btn-secondary" id="randomChallengeBtn">
+                <i class="fas fa-random"></i> Random Challenge
+              </button>
+            </div>
+          </div>
+        </header>
+        <div class="challenges-grid" id="savingsChallenges"></div>
+      </div>
+
+      <!-- Recurring Expenses Page -->
+      <div id="recurringPage" class="page">
+        <header class="header">
+          <div class="header-content">
+            <div class="logo">
+              <div class="logo-icon" style="background: var(--gradient-3)">
+                <i class="fas fa-sync-alt"></i>
+              </div>
+              <div class="logo-text">Recurring Expenses</div>
+            </div>
+            <div class="header-controls">
+              <button
+                class="refresh-btn"
+                id="refreshRecurringBtn"
+                title="Refresh recurring expenses"
+              >
+                <i class="fas fa-redo"></i></button
+              ><button class="btn btn-primary" id="addRecurringBtn">
+                <i class="fas fa-plus-circle"></i> Add Recurring
+              </button>
+            </div>
+          </div>
+        </header>
+        <div id="recurringExpensesList"></div>
+      </div>
+
+      
+
+      <!-- Loans & Debt Page -->
+      <div id="loansPage" class="page">
+        <header class="header">
+          <div class="header-content">
+            <div class="logo">
+              <div class="logo-icon" style="background: var(--gradient-1)">
+                <i class="fas fa-hand-holding-usd"></i>
+              </div>
+              <div class="logo-text">Loans & Debt Tracker</div>
+            </div>
+            <div class="header-controls">
+              <button
+                class="refresh-btn"
+                id="refreshLoansBtn"
+                title="Refresh loans"
+              >
+                <i class="fas fa-redo"></i></button
+              ><button class="btn btn-primary" id="addLoanBtn">
+                <i class="fas fa-plus-circle"></i> Add Loan
+              </button>
+            </div>
+          </div>
+        </header>
+        <div class="card mb-4 card-glow">
+          <div class="loan-summary" id="loanSummary"></div>
+        </div>
+        <!-- Loan Filter Tabs - ADD THIS LINE -->
+        <div id="loanFilterTabs"></div>
+        <div class="loan-grid" id="loansList"></div>
+      </div>
+
+    <!-- Modals -->
+    <div class="modal" id="expenseModal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title" id="modalTitle">Add New Expense</h2>
+          <button class="close-btn" id="closeModalBtn">
+            <i class="fas fa-times"></i>
+          </button>
+        </div>
+        <form id="expenseForm">
+          <input type="hidden" id="editingExpenseId" />
+          <div class="form-grid">
+            <div class="form-group full-width">
+              <label for="description" class="form-label">Description *</label>
+              <div class="input-with-icon">
+                <div class="input-icon"><i class="fas fa-pen"></i></div>
+                <input
+                  type="text"
+                  id="description"
+                  class="form-input"
+                  placeholder="What did you spend on?"
+                  required
+                />
+              </div>
+              <div class="predictive-dropdown" id="predictiveDropdown"></div>
+            </div>
+            <div class="form-group">
+              <label for="amount" class="form-label">Amount *</label>
+              <div class="input-with-icon">
+                <div class="input-icon">
+                  <i class="fas fa-money-bill-wave"></i>
+                </div>
+                <input
+                  type="number"
+                  id="amount"
+                  class="form-input"
+                  step="0.01"
+                  min="0.01"
+                  placeholder="0.00"
+                  required
+                />
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="category" class="form-label">Category *</label
+              ><select id="category" class="form-select" required>
+                <option value="">Select Category</option>
+                <option value="food">🍔 Food</option>
+                <option value="transport">🚗 Transport</option>
+                <option value="entertainment">🎬 Entertainment</option>
+                <option value="utilities">💡 Utilities</option>
+                <option value="shopping">🛍️ Shopping</option>
+                <option value="health">💊 Health</option>
+                <option value="education">📚 Education</option>
+                <option value="other">📦 Other</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="date" class="form-label">Date *</label>
+              <div class="input-with-icon">
+                <div class="input-icon"><i class="fas fa-calendar"></i></div>
+                <input type="date" id="date" class="form-input" required />
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="paymentMethod" class="form-label"
+                >Payment Method *</label
+              ><select id="paymentMethod" class="form-select" required>
+                <option value="">Select Method</option>
+                <option value="cash">💵 Cash</option>
+                <option value="card">💳 Card</option>
+                <option value="bank">🏦 Bank Transfer</option>
+                <option value="other">📱 Other</option>
+              </select>
+            </div>
+            <div class="form-group full-width">
+              <label for="notes" class="form-label">Notes (Optional)</label>
+              <div class="input-with-icon">
+                <div class="input-icon"><i class="fas fa-sticky-note"></i></div>
+                <textarea
+                  id="notes"
+                  class="form-textarea"
+                  placeholder="Add any additional details..."
+                ></textarea>
+              </div>
+            </div>
+          </div>
+          <div style="display: flex; gap: 10px; margin-bottom: 20px">
+            <button
+              type="button"
+              class="btn btn-secondary"
+              id="scanReceiptBtn"
+              style="flex: 1"
+            >
+              <i class="fas fa-camera"></i> Scan Receipt
+            </button>
+            <button
+              type="submit"
+              class="btn btn-primary btn-pulse"
+              style="flex: 2"
+            >
+              <span id="submitBtnText">Add Expense</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="modal" id="receiptScannerModal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title">📷 Scan Receipt</h2>
+          <button class="close-btn" id="closeScannerBtn">
+            <i class="fas fa-times"></i>
+          </button>
+        </div>
+        <div class="camera-preview" id="cameraPreview">
+          <video id="cameraVideo" autoplay playsinline></video>
+          <div class="camera-controls">
+            <button class="capture-btn" id="captureBtn">
+              <i class="fas fa-camera"></i>
+            </button>
+          </div>
+        </div>
+        <div style="text-align: center; margin: 20px 0">
+          <span style="color: var(--text-secondary)">OR</span>
+        </div>
+        <div style="margin-bottom: 20px">
+          <label for="receiptUpload" class="form-label"
+            >Upload Receipt Image</label
+          ><input
+            type="file"
+            id="receiptUpload"
+            accept="image/*"
+            class="form-input"
+          />
+        </div>
+        <img
+          id="receiptPreview"
+          class="receipt-preview"
+          alt="Receipt preview"
+        />
+        <div id="ocrResults" class="ocr-results" style="display: none">
+          <h4 style="margin-bottom: 15px">Extracted Information</h4>
+          <div id="ocrData"></div>
+        </div>
+        <div class="modal-actions" id="scannerActions">
+          <button
+            type="button"
+            class="btn btn-secondary"
+            id="processReceiptBtn"
+            style="display: none"
+          >
+            <i class="fas fa-magic"></i> Process Receipt
+          </button>
+          <button
+            type="button"
+            class="btn btn-primary"
+            id="useExtractedDataBtn"
+            style="display: none"
+          >
+            <i class="fas fa-check"></i> Use Extracted Data
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal" id="recurringModal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title" id="recurringModalTitle">
+            Add Recurring Expense
+          </h2>
+          <button class="close-btn" id="closeRecurringModalBtn">
+            <i class="fas fa-times"></i>
+          </button>
+        </div>
+        <form id="recurringForm">
+          <input type="hidden" id="editingRecurringId" />
+          <div class="form-grid">
+            <div class="form-group full-width">
+              <label for="recurringDescription" class="form-label"
+                >Description *</label
+              ><input
+                type="text"
+                id="recurringDescription"
+                class="form-input"
+                placeholder="e.g., Netflix, Rent, Gym Membership"
+                required
+              />
+            </div>
+            <div class="form-group">
+              <label for="recurringAmount" class="form-label">Amount *</label
+              ><input
+                type="number"
+                id="recurringAmount"
+                class="form-input"
+                step="0.01"
+                min="0.01"
+                placeholder="0.00"
+                required
+              />
+            </div>
+            <div class="form-group">
+              <label for="recurringCategory" class="form-label"
+                >Category *</label
+              ><select id="recurringCategory" class="form-select" required>
+                <option value="">Select Category</option>
+                <option value="food">🍔 Food</option>
+                <option value="transport">🚗 Transport</option>
+                <option value="entertainment">🎬 Entertainment</option>
+                <option value="utilities">💡 Utilities</option>
+                <option value="shopping">🛍️ Shopping</option>
+                <option value="health">💊 Health</option>
+                <option value="education">📚 Education</option>
+                <option value="other">📦 Other</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="recurringPaymentMethod" class="form-label"
+                >Payment Method *</label
+              ><select id="recurringPaymentMethod" class="form-select" required>
+                <option value="">Select Method</option>
+                <option value="cash">💵 Cash</option>
+                <option value="card">💳 Card</option>
+                <option value="bank">🏦 Bank Transfer</option>
+                <option value="other">📱 Other</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="recurringFrequency" class="form-label"
+                >Frequency *</label
+              ><select id="recurringFrequency" class="form-select" required>
+                <option value="">Select Frequency</option>
+                <option value="daily">Daily</option>
+                <option value="weekly">Weekly</option>
+                <option value="monthly">Monthly</option>
+                <option value="yearly">Yearly</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="recurringStartDate" class="form-label"
+                >Start Date *</label
+              ><input
+                type="date"
+                id="recurringStartDate"
+                class="form-input"
+                required
+              />
+            </div>
+            <div class="form-group">
+              <label for="recurringEndDate" class="form-label"
+                >End Date (Optional)</label
+              ><input type="date" id="recurringEndDate" class="form-input" />
+            </div>
+            <div class="form-group">
+              <label
+                for="recurringDayOfMonth"
+                class="form-label"
+                id="recurringDayLabel"
+                >Day of Month</label
+              ><input
+                type="number"
+                id="recurringDayOfMonth"
+                class="form-input"
+                min="1"
+                max="31"
+                placeholder="1-31"
+              />
+            </div>
+            <div class="form-group full-width">
+              <label class="form-label">Settings</label>
+              <div style="display: flex; flex-direction: column; gap: 10px">
+                <label style="display: flex; align-items: center; gap: 10px"
+                  ><input type="checkbox" id="recurringAutoAdd" checked /><span
+                    >Auto-add to expenses when due</span
+                  ></label
+                ><label style="display: flex; align-items: center; gap: 10px"
+                  ><input type="checkbox" id="recurringReminder" /><span
+                    >Send reminder before due date</span
+                  ></label
+                >
+              </div>
+            </div>
+          </div>
+          <button
+            type="submit"
+            class="btn btn-primary btn-pulse"
+            style="width: 100%; justify-content: center; padding: 18px"
+          >
+            <span id="recurringSubmitBtnText">Add Recurring Expense</span>
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <div class="modal" id="loanModal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title" id="loanModalTitle">Add Loan/Debt</h2>
+          <button class="close-btn" id="closeLoanModalBtn">
+            <i class="fas fa-times"></i>
+          </button>
+        </div>
+        <form id="loanForm">
+          <input type="hidden" id="editingLoanId" />
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="loanType" class="form-label">Type *</label
+              ><select id="loanType" class="form-select" required>
+                <option value="">Select Type</option>
+                <option value="lent">Money Lent (Qard Hasan)</option>
+                <option value="owed">Money Owe</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="loanPersonName" class="form-label"
+                >Person/Entity *</label
+              ><input
+                type="text"
+                id="loanPersonName"
+                class="form-input"
+                placeholder="Name of person or bank"
+                required
+              />
+            </div>
+            <div class="form-group">
+              <label for="loanAmount" class="form-label">Amount *</label
+              ><input
+                type="number"
+                id="loanAmount"
+                class="form-input"
+                step="0.01"
+                min="0.01"
+                placeholder="0.00"
+                required
+              />
+            </div>
+            <div class="form-group">
+              <label for="loanCurrentBalance" class="form-label"
+                >Current Balance *</label
+              ><input
+                type="number"
+                id="loanCurrentBalance"
+                class="form-input"
+                step="0.01"
+                min="0"
+                placeholder="0.00"
+                required
+              />
+            </div>
+            <div class="form-group">
+              <label for="loanDate" class="form-label">Date *</label
+              ><input type="date" id="loanDate" class="form-input" required />
+            </div>
+            <div class="form-group">
+              <label for="loanDueDate" class="form-label">Due Date *</label
+              ><input
+                type="date"
+                id="loanDueDate"
+                class="form-input"
+                required
+              />
+            </div>
+            <div class="form-group full-width">
+              <label for="loanPurpose" class="form-label">Purpose *</label
+              ><input
+                type="text"
+                id="loanPurpose"
+                class="form-input"
+                placeholder="e.g., Medical emergency, Education, etc."
+                required
+              />
+            </div>
+            <div class="form-group full-width">
+              <label for="loanIntention" class="form-label"
+                >Intention (Niyyah) *</label
+              ><textarea
+                id="loanIntention"
+                class="form-textarea"
+                placeholder="Your intention for this loan"
+                required
+              ></textarea>
+            </div>
+            <div class="form-group full-width">
+              <label for="loanWitnesses" class="form-label"
+                >Witnesses (Optional)</label
+              ><input
+                type="text"
+                id="loanWitnesses"
+                class="form-input"
+                placeholder="Comma separated names"
+              />
+            </div>
+            <div class="form-group full-width">
+              <label for="loanNotes" class="form-label"
+                >Additional Notes (Optional)</label
+              ><textarea
+                id="loanNotes"
+                class="form-textarea"
+                placeholder="Any additional details"
+              ></textarea>
+            </div>
+          </div>
+          <button
+            type="submit"
+            class="btn btn-primary btn-pulse"
+            style="width: 100%; justify-content: center; padding: 18px"
+          >
+            <span id="loanSubmitBtnText">Add Loan/Debt</span>
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <div class="modal" id="challengeModal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title" id="challengeModalTitle">
+            Create Savings Challenge
+          </h2>
+          <button class="close-btn" id="closeChallengeModalBtn">
+            <i class="fas fa-times"></i>
+          </button>
+        </div>
+        <form id="challengeForm">
+          <input type="hidden" id="editingChallengeId" />
+          <div class="form-grid">
+            <div class="form-group full-width">
+              <label for="challengeType" class="form-label"
+                >Challenge Type *</label
+              ><select id="challengeType" class="form-select" required>
+                <option value="">Select Type</option>
+                <option value="52week">52-Week Money Challenge</option>
+                <option value="noSpendWeekend">No-Spend Weekend</option>
+                <option value="cookAtHome">Cook-at-Home Challenge</option>
+                <option value="coffeeDetox">Coffee Shop Detox</option>
+                <option value="subscriptionAudit">Subscription Audit</option>
+                <option value="custom">Custom Challenge</option>
+              </select>
+            </div>
+            <div
+              class="form-group full-width"
+              id="customChallengeNameGroup"
+              style="display: none"
+            >
+              <label for="customChallengeName" class="form-label"
+                >Challenge Name *</label
+              ><input
+                type="text"
+                id="customChallengeName"
+                class="form-input"
+                placeholder="e.g., No Eating Out for 30 Days"
+              />
+            </div>
+            <div class="form-group">
+              <label for="challengeGoal" class="form-label">Goal Amount *</label
+              ><input
+                type="number"
+                id="challengeGoal"
+                class="form-input"
+                step="0.01"
+                min="0.01"
+                placeholder="0.00"
+                required
+              />
+            </div>
+            <div class="form-group">
+              <label for="challengeDuration" class="form-label"
+                >Duration (days) *</label
+              ><input
+                type="number"
+                id="challengeDuration"
+                class="form-input"
+                min="1"
+                placeholder="e.g., 30"
+                required
+              />
+            </div>
+            <div class="form-group">
+              <label for="challengeStartDate" class="form-label"
+                >Start Date *</label
+              ><input
+                type="date"
+                id="challengeStartDate"
+                class="form-input"
+                required
+              />
+            </div>
+            <div class="form-group full-width">
+              <label for="challengeDescription" class="form-label"
+                >Description</label
+              ><textarea
+                id="challengeDescription"
+                class="form-textarea"
+                placeholder="Describe your challenge goals"
+              ></textarea>
+            </div>
+          </div>
+          <button
+            type="submit"
+            class="btn btn-primary btn-pulse"
+            style="width: 100%; justify-content: center; padding: 18px"
+          >
+            <span id="challengeSubmitBtnText">Create Challenge</span>
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Loading Indicator -->
+    <div
+      id="loadingIndicator"
+      style="
+        display: none;
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        z-index: 1000000;
+        background: var(--glass-bg);
+        backdrop-filter: blur(20px);
+        padding: 20px 40px;
+        border-radius: 20px;
+        text-align: center;
+      "
+    >
+      <i
+        class="fas fa-spinner fa-spin"
+        style="font-size: 40px; color: var(--accent-1); margin-bottom: 10px"
+      ></i>
+      <p>Loading your data...</p>
+    </div>
+
+    <!-- Auth Check - Simplified to prevent loop -->
+    <script>
+        (function() {
+            // Clear old flags on fresh page load
+            if (!sessionStorage.getItem('pageLoaded')) {
+                sessionStorage.removeItem('redirectPrevent');
+                sessionStorage.removeItem('auth_redirect_attempt');
+                sessionStorage.setItem('pageLoaded', 'true');
+            }
+            
+            // If already on login page, don't redirect
+            if (window.location.pathname.includes('login.html')) {
+                return;
+            }
+            
+            let redirectAttempted = false;
+            let checkCount = 0;
+            const maxChecks = 20; // 2 seconds max
+            
+            function doRedirect() {
+                if (redirectAttempted) return;
+                if (sessionStorage.getItem('redirectPrevent') === 'true') return;
+                
+                redirectAttempted = true;
+                sessionStorage.setItem('redirectPrevent', 'true');
+                console.log('No authenticated user, redirecting to login...');
+                window.location.replace('login.html');
+            }
+            
+            // If authManager already has user, stay
+            if (window.authManager && window.authManager.currentUser) {
+                console.log('User already authenticated');
+                sessionStorage.removeItem('redirectPrevent');
+                return;
+            }
+            
+            // Wait for authManager to initialize
+            const interval = setInterval(function() {
+                checkCount++;
+                
+                if (window.authManager && window.authManager.authInitialized) {
+                    clearInterval(interval);
+                    if (!window.authManager.currentUser) {
+                        doRedirect();
+                    } else {
+                        // User is authenticated, clear redirect flag
+                        sessionStorage.removeItem('redirectPrevent');
+                        console.log('User authenticated, staying on page');
+                    }
+                } else if (checkCount >= maxChecks) {
+                    clearInterval(interval);
+                    doRedirect();
+                }
+            }, 100);
+        })();
+    </script>
+
+    <!-- Firebase and Authentication -->
+    <script type="module" src="firebase-config.js"></script>
+    <script src="auth.js"></script>
+    <script type="module" src="firebase-sync.js"></script>
+
+    <!-- Core application files - ORDER MATTERS -->
+    <script src="app-core.js"></script>
+    <script src="app-utils.js"></script>
+    <script src="app-expenses.js"></script>
+    <script src="app-features.js"></script>
+    <script src="app-scanner.js"></script>
+    <script src="app-events.js"></script>
+    <script src="app-loans.js"></script>
+    <script src="app-analytics.js"></script>
+    <script src="app-modals.js"></script>
+  </body>
+</html>

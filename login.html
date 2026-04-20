@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Expense Tracker Pro</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #0F172A 0%, #1E293B 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .login-container { max-width: 450px; width: 100%; }
+        .login-card {
+            background: rgba(255, 255, 255, 0.07);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 30px;
+            padding: 40px;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.3);
+        }
+        .logo { text-align: center; margin-bottom: 30px; }
+        .logo-icon {
+            width: 70px; height: 70px;
+            background: linear-gradient(135deg, #3B82F6, #8B5CF6);
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 15px;
+        }
+        .logo-icon i { font-size: 32px; color: white; }
+        .logo-text {
+            font-family: 'Poppins', sans-serif;
+            font-size: 28px;
+            font-weight: 800;
+            background: linear-gradient(135deg, #3B82F6, #8B5CF6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .tagline { text-align: center; color: #94A3B8; font-size: 14px; margin-top: 5px; }
+        .form-group { margin-bottom: 20px; }
+        .form-label { display: block; color: #94A3B8; font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+        .input-with-icon { position: relative; }
+        .input-with-icon i { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: #64748B; }
+        .form-input {
+            width: 100%;
+            padding: 14px 15px 14px 45px;
+            background: rgba(255, 255, 255, 0.07);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            color: #F8FAFC;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+        .form-input:focus { outline: none; border-color: #3B82F6; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1); }
+        .form-input::placeholder { color: #64748B; }
+        .btn {
+            width: 100%;
+            padding: 14px;
+            border-radius: 12px;
+            border: none;
+            font-family: 'Poppins', sans-serif;
+            font-weight: 600;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        .btn-primary { background: linear-gradient(135deg, #3B82F6, #8B5CF6); color: white; }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 10px 25px rgba(59, 130, 246, 0.3); }
+        .btn-secondary { background: rgba(255, 255, 255, 0.07); color: #F8FAFC; border: 1px solid rgba(255, 255, 255, 0.1); }
+        .btn-secondary:hover { background: rgba(255, 255, 255, 0.15); }
+        .link { color: #3B82F6; text-decoration: none; font-size: 14px; cursor: pointer; }
+        .link:hover { text-decoration: underline; }
+        .divider { text-align: center; margin: 20px 0; position: relative; }
+        .divider::before { content: ''; position: absolute; top: 50%; left: 0; right: 0; height: 1px; background: rgba(255, 255, 255, 0.1); }
+        .divider span { background: #1E293B; padding: 0 15px; position: relative; color: #94A3B8; font-size: 14px; }
+        .alert { padding: 12px 16px; border-radius: 12px; margin-bottom: 20px; font-size: 14px; display: none; }
+        .alert-error { background: rgba(244, 63, 94, 0.2); border: 1px solid #F43F5E; color: #F43F5E; }
+        .alert-success { background: rgba(16, 185, 129, 0.2); border: 1px solid #10B981; color: #10B981; }
+        .info-box {
+            background: rgba(59, 130, 246, 0.1);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            border-radius: 12px;
+            padding: 12px;
+            margin-top: 20px;
+            font-size: 12px;
+            color: #94A3B8;
+            text-align: center;
+        }
+        .info-box i { color: #3B82F6; margin-right: 8px; }
+        .form-switch { text-align: center; margin-top: 20px; color: #94A3B8; font-size: 14px; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .fa-spin { animation: spin 1s linear infinite; }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <div class="login-card">
+            <div class="logo">
+                <div class="logo-icon"><i class="fas fa-wallet"></i></div>
+                <div class="logo-text">Expense Tracker Pro</div>
+                <div class="tagline">Track your finances, achieve your goals</div>
+            </div>
+
+            <div id="alertMessage" class="alert"></div>
+
+            <!-- Login Form -->
+            <div id="loginForm">
+                <div class="form-group">
+                    <label class="form-label">Email Address</label>
+                    <div class="input-with-icon">
+                        <i class="fas fa-envelope"></i>
+                        <input type="email" id="loginEmail" class="form-input" placeholder="your@email.com">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Password</label>
+                    <div class="input-with-icon">
+                        <i class="fas fa-lock"></i>
+                        <input type="password" id="loginPassword" class="form-input" placeholder="••••••••">
+                    </div>
+                </div>
+                <div style="text-align: right; margin-bottom: 20px;">
+                    <a href="#" id="forgotPasswordLink" class="link">Forgot Password?</a>
+                </div>
+                <button id="loginBtn" class="btn btn-primary"><i class="fas fa-sign-in-alt"></i> Login</button>
+                <div class="form-switch">Don't have an account? <a href="#" id="showRegisterLink" class="link">Register</a></div>
+            </div>
+
+            <!-- Register Form -->
+            <div id="registerForm" style="display: none;">
+                <div class="form-group">
+                    <label class="form-label">Email Address</label>
+                    <div class="input-with-icon">
+                        <i class="fas fa-envelope"></i>
+                        <input type="email" id="registerEmail" class="form-input" placeholder="your@email.com">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Password</label>
+                    <div class="input-with-icon">
+                        <i class="fas fa-lock"></i>
+                        <input type="password" id="registerPassword" class="form-input" placeholder="•••••••• (min 6 chars)">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Confirm Password</label>
+                    <div class="input-with-icon">
+                        <i class="fas fa-lock"></i>
+                        <input type="password" id="confirmPassword" class="form-input" placeholder="••••••••">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Registration Code <span style="color: #F43F5E;">*</span></label>
+                    <div class="input-with-icon">
+                        <i class="fas fa-key"></i>
+                        <input type="text" id="secretCode" class="form-input" placeholder="Enter registration code">
+                    </div>
+                    <div style="font-size: 11px; color: #64748B; margin-top: 5px;"><i class="fas fa-info-circle"></i> Contact admin for registration code</div>
+                </div>
+                <button id="registerBtn" class="btn btn-primary"><i class="fas fa-user-plus"></i> Create Account</button>
+                <div class="form-switch">Already have an account? <a href="#" id="showLoginLink" class="link">Login</a></div>
+            </div>
+
+            <!-- Forgot Password Form -->
+            <div id="forgotPasswordForm" style="display: none;">
+                <div class="form-group">
+                    <label class="form-label">Email Address</label>
+                    <div class="input-with-icon">
+                        <i class="fas fa-envelope"></i>
+                        <input type="email" id="resetEmail" class="form-input" placeholder="your@email.com">
+                    </div>
+                </div>
+                <button id="resetPasswordBtn" class="btn btn-primary"><i class="fas fa-paper-plane"></i> Send Reset Email</button>
+                <div class="form-switch"><a href="#" id="backToLoginLink" class="link">← Back to Login</a></div>
+            </div>
+
+            <div class="info-box"><i class="fas fa-shield-alt"></i> Your data is securely stored in the cloud</div>
+            <div class="info-box"><i class="fa-solid fa-heart"></i> Created by EHTISHAM aka MESSI <i class="fa-solid fa-horse"></i></div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { 
+            getAuth, 
+            signInWithEmailAndPassword, 
+            createUserWithEmailAndPassword,
+            sendPasswordResetEmail,
+            onAuthStateChanged
+        } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { 
+            getFirestore, 
+            doc, 
+            setDoc, 
+            updateDoc
+        } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAOPAONmIthpr09X77PsxWC5WPG0cXwzQs",
+            authDomain: "expensetracker-ehti.firebaseapp.com",
+            projectId: "expensetracker-ehti",
+            storageBucket: "expensetracker-ehti.firebasestorage.app",
+            messagingSenderId: "931355048281",
+            appId: "1:931355048281:web:6795b2ce5a85dc86607448"
+        };
+
+        const SECRET_REGISTRATION_CODE = "EHTI2024SECRET";
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        const loginForm = document.getElementById('loginForm');
+        const registerForm = document.getElementById('registerForm');
+        const forgotPasswordForm = document.getElementById('forgotPasswordForm');
+        const alertDiv = document.getElementById('alertMessage');
+
+        function showAlert(message, type) {
+            alertDiv.textContent = message;
+            alertDiv.className = `alert alert-${type}`;
+            alertDiv.style.display = 'block';
+            setTimeout(() => { alertDiv.style.display = 'none'; }, 5000);
+        }
+
+        // Check if already logged in - PREVENT DOUBLE REDIRECT
+        let authChecked = false;
+        let redirectExecuted = false;
+
+        onAuthStateChanged(auth, (user) => {
+            if (authChecked) return;
+            authChecked = true;
+            
+            if (user && !redirectExecuted) {
+                redirectExecuted = true;
+                console.log('User already logged in, redirecting to dashboard once...');
+                // Clear any redirect flags
+                sessionStorage.removeItem('redirectPrevent');
+                sessionStorage.removeItem('auth_redirect_attempt');
+                // Single redirect with replace
+                window.location.replace('index.html');
+            }
+        });
+
+        // Login
+        document.getElementById('loginBtn').addEventListener('click', async () => {
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+            if (!email || !password) { showAlert('Please enter email and password', 'error'); return; }
+            
+            const btn = document.getElementById('loginBtn');
+            const originalHtml = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Logging in...';
+            btn.disabled = true;
+            
+            try {
+                const userCredential = await signInWithEmailAndPassword(auth, email, password);
+                const userDocRef = doc(db, 'users', userCredential.user.uid);
+                await updateDoc(userDocRef, { lastLogin: new Date().toISOString() });
+                showAlert('Login successful! Redirecting...', 'success');
+                setTimeout(() => { window.location.href = 'index.html'; }, 1000);
+            } catch (error) {
+                let message = 'Login failed: ';
+                switch (error.code) {
+                    case 'auth/user-not-found': message += 'User not found.'; break;
+                    case 'auth/wrong-password': message += 'Wrong password.'; break;
+                    case 'auth/invalid-email': message += 'Invalid email format.'; break;
+                    case 'auth/too-many-requests': message += 'Too many failed attempts. Try again later.'; break;
+                    default: message += error.message;
+                }
+                showAlert(message, 'error');
+            } finally {
+                btn.innerHTML = originalHtml;
+                btn.disabled = false;
+            }
+        });
+
+        // Register
+        document.getElementById('registerBtn').addEventListener('click', async () => {
+            const email = document.getElementById('registerEmail').value;
+            const password = document.getElementById('registerPassword').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+            const secretCode = document.getElementById('secretCode').value;
+            
+            if (!email || !password || !confirmPassword || !secretCode) { showAlert('Please fill in all fields', 'error'); return; }
+            if (password !== confirmPassword) { showAlert('Passwords do not match', 'error'); return; }
+            if (password.length < 6) { showAlert('Password must be at least 6 characters', 'error'); return; }
+            if (secretCode !== SECRET_REGISTRATION_CODE) { showAlert('Invalid registration code. Access denied.', 'error'); return; }
+            
+            const btn = document.getElementById('registerBtn');
+            const originalHtml = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Creating account...';
+            btn.disabled = true;
+            
+            try {
+                const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+                const initialData = {
+                    email: email, createdAt: new Date().toISOString(), lastLogin: new Date().toISOString(),
+                    expenses: [], recurringExpenses: [], loans: [], challenges: [], merchantHistory: {},
+                    budget: 0, currency: 'PKR', theme: 'dark', heatmapSize: 'small'
+                };
+                const userDocRef = doc(db, 'users', userCredential.user.uid);
+                await setDoc(userDocRef, initialData);
+                showAlert('Account created successfully! Redirecting...', 'success');
+                setTimeout(() => { window.location.href = 'index.html'; }, 1000);
+            } catch (error) {
+                let message = 'Registration failed: ';
+                switch (error.code) {
+                    case 'auth/email-already-in-use': message += 'Email already registered.'; break;
+                    case 'auth/weak-password': message += 'Password too weak.'; break;
+                    case 'auth/invalid-email': message += 'Invalid email format.'; break;
+                    default: message += error.message;
+                }
+                showAlert(message, 'error');
+            } finally {
+                btn.innerHTML = originalHtml;
+                btn.disabled = false;
+            }
+        });
+
+        // Reset Password
+        document.getElementById('resetPasswordBtn').addEventListener('click', async () => {
+            const email = document.getElementById('resetEmail').value;
+            if (!email) { showAlert('Please enter your email address', 'error'); return; }
+            
+            const btn = document.getElementById('resetPasswordBtn');
+            const originalHtml = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sending...';
+            btn.disabled = true;
+            
+            try {
+                await sendPasswordResetEmail(auth, email);
+                showAlert('Password reset email sent! Check your inbox.', 'success');
+                setTimeout(() => {
+                    loginForm.style.display = 'block';
+                    registerForm.style.display = 'none';
+                    forgotPasswordForm.style.display = 'none';
+                }, 2000);
+            } catch (error) {
+                let message = 'Password reset failed: ';
+                switch (error.code) {
+                    case 'auth/user-not-found': message += 'Email not found.'; break;
+                    case 'auth/invalid-email': message += 'Invalid email format.'; break;
+                    default: message += error.message;
+                }
+                showAlert(message, 'error');
+            } finally {
+                btn.innerHTML = originalHtml;
+                btn.disabled = false;
+            }
+        });
+
+        // Form switching
+        document.getElementById('showRegisterLink').addEventListener('click', (e) => {
+            e.preventDefault();
+            loginForm.style.display = 'none';
+            registerForm.style.display = 'block';
+            forgotPasswordForm.style.display = 'none';
+            alertDiv.style.display = 'none';
+        });
+        document.getElementById('showLoginLink').addEventListener('click', (e) => {
+            e.preventDefault();
+            loginForm.style.display = 'block';
+            registerForm.style.display = 'none';
+            forgotPasswordForm.style.display = 'none';
+            alertDiv.style.display = 'none';
+        });
+        document.getElementById('forgotPasswordLink').addEventListener('click', (e) => {
+            e.preventDefault();
+            loginForm.style.display = 'none';
+            registerForm.style.display = 'none';
+            forgotPasswordForm.style.display = 'block';
+            alertDiv.style.display = 'none';
+        });
+        document.getElementById('backToLoginLink').addEventListener('click', (e) => {
+            e.preventDefault();
+            loginForm.style.display = 'block';
+            registerForm.style.display = 'none';
+            forgotPasswordForm.style.display = 'none';
+            alertDiv.style.display = 'none';
+        });
+
+        // Enter key handlers
+        document.getElementById('loginPassword').addEventListener('keypress', (e) => { if (e.key === 'Enter') document.getElementById('loginBtn').click(); });
+        document.getElementById('registerPassword').addEventListener('keypress', (e) => { if (e.key === 'Enter') document.getElementById('registerBtn').click(); });
+        document.getElementById('resetEmail').addEventListener('keypress', (e) => { if (e.key === 'Enter') document.getElementById('resetPasswordBtn').click(); });
+    </script>
+</body>
+</html>
