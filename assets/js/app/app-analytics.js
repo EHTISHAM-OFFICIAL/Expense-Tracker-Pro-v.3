@@ -370,6 +370,7 @@ EnhancedExpenseTracker.prototype.renderAnalytics = function() {
         }
     }
     
+    this.renderPatternStats();
     this.generateSpendingHeatmap();
     this.generateForecasts();
     this.generatePredictions();
@@ -1556,3 +1557,197 @@ EnhancedExpenseTracker.prototype.deleteRecurringExpense = function(id) {
 //     this.saveAllData();
 //     this.renderLoans();
 // };
+
+// Interactive monthly comparison: click a bar to inspect that month's transactions.
+EnhancedExpenseTracker.prototype.initMonthlyChart = function() {
+    const canvas = document.getElementById('monthlyChart');
+    if (!canvas) return;
+    const labels = [], values = [], keys = [];
+    for (let i = 5; i >= 0; i--) {
+        const date = new Date();
+        date.setDate(1);
+        date.setMonth(date.getMonth() - i);
+        const year = date.getFullYear(), month = date.getMonth();
+        labels.push(date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }));
+        keys.push(year + '-' + String(month + 1).padStart(2, '0'));
+        values.push(this.expenses.filter(exp => {
+            const d = new Date((exp.date || '') + 'T12:00:00');
+            return d.getFullYear() === year && d.getMonth() === month;
+        }).reduce((sum, exp) => sum + (Number(exp.amount) || 0), 0));
+    }
+    const styles = getComputedStyle(document.body);
+    const textColor = styles.getPropertyValue('--text-secondary').trim();
+    const gridColor = styles.getPropertyValue('--border-color').trim();
+    const accent = styles.getPropertyValue('--accent-1').trim();
+    if (this.monthlyChart) this.monthlyChart.destroy();
+    this.monthlyChart = new Chart(canvas.getContext('2d'), {
+        type: 'bar',
+        data: { labels, datasets: [{
+            label: 'Monthly Spending', data: values,
+            backgroundColor: values.map((v, i) => i === values.length - 1 ? accent : accent + '99'),
+            hoverBackgroundColor: accent, borderRadius: 10, borderSkipped: false, barThickness: 38
+        }] },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            onClick: (event, elements) => {
+                if (elements && elements.length) this.showMonthlyBreakdown(elements[0].index, labels, keys);
+            },
+            onHover: (event, elements) => {
+                if (event.native && event.native.target) event.native.target.style.cursor = elements.length ? 'pointer' : 'default';
+            },
+            plugins: {
+                legend: { display: false },
+                tooltip: { callbacks: {
+                    title: items => items[0].label + ' · Click to explore',
+                    label: item => this.currencies[this.currency].symbol + Number(item.parsed.y).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+                } }
+            },
+            scales: {
+                y: { beginAtZero: true, ticks: { color: textColor, callback: value => this.currencies[this.currency].symbol + Number(value).toLocaleString() }, grid: { color: gridColor } },
+                x: { ticks: { color: textColor }, grid: { display: false } }
+            }
+        }
+    });
+};
+
+EnhancedExpenseTracker.prototype.showMonthlyBreakdown = function(index, labels, keys) {
+    const panel = document.getElementById('monthlyChartDetails');
+    if (!panel) return;
+    const key = keys[index];
+    const items = this.expenses.filter(exp => (exp.date || '').slice(0, 7) === key)
+        .sort((a, b) => (Number(b.amount) || 0) - (Number(a.amount) || 0));
+    const total = items.reduce((sum, exp) => sum + (Number(exp.amount) || 0), 0);
+    const categories = {};
+    items.forEach(exp => categories[exp.category] = (categories[exp.category] || 0) + (Number(exp.amount) || 0));
+    const top = Object.entries(categories).sort((a, b) => b[1] - a[1])[0];
+    let markup = '<div class="monthly-detail-heading"><div><span class="monthly-detail-eyebrow">MONTH BREAKDOWN</span><h3>' +
+        labels[index] + '</h3></div><strong>' + this.formatAmount(total) + '</strong></div>';
+    markup += '<div class="monthly-detail-meta">' + items.length + ' transactions' +
+        (top ? ' · Top category: ' + this.escapeHtml(this.categories[top[0]]?.name || top[0]) + ' (' + this.formatAmount(top[1]) + ')' : '') + '</div>';
+    if (!items.length) markup += '<p class="heatmap-detail-hint">No expenses recorded for this month.</p>';
+    else markup += '<div class="monthly-detail-list">' + items.slice(0, 10).map(exp =>
+        '<div class="monthly-detail-row"><div><strong>' + this.escapeHtml(exp.description || 'Expense') +
+        '</strong><small>' + this.escapeHtml(exp.date || '') + ' · ' +
+        this.escapeHtml(this.categories[exp.category]?.name || exp.category || 'Other') +
+        '</small></div><strong>' + this.formatAmount(Number(exp.amount) || 0) + '</strong></div>'
+    ).join('') + '</div>' + (items.length > 10 ? '<div class="monthly-detail-meta">Showing 10 of ' + items.length + ' transactions.</div>' : '');
+    panel.innerHTML = markup;
+};
+
+EnhancedExpenseTracker.prototype.renderPatternStats = function() {
+    const container = document.getElementById('analyticsPatternStats');
+    if (!container) return;
+    const items = this.expenses.filter(exp => exp.date && Number(exp.amount) >= 0);
+    if (!items.length) {
+        container.innerHTML = '<div class="pattern-stat-empty">Add expenses to unlock your spending pattern statistics.</div>';
+        return;
+    }
+    const sum = list => list.reduce((total, exp) => total + (Number(exp.amount) || 0), 0);
+    const now = new Date();
+    const monthKey = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+    const currentMonth = items.filter(exp => exp.date.slice(0, 7) === monthKey);
+    const activeDates = new Set(currentMonth.map(exp => exp.date));
+    const noSpendDays = Math.max(0, now.getDate() - activeDates.size);
+    const dailyTotals = {};
+    items.forEach(exp => dailyTotals[exp.date] = (dailyTotals[exp.date] || 0) + (Number(exp.amount) || 0));
+    const biggestDay = Object.entries(dailyTotals).sort((a, b) => b[1] - a[1])[0];
+    const weekendTotal = sum(items.filter(exp => {
+        const day = new Date(exp.date + 'T12:00:00').getDay();
+        return day === 0 || day === 6;
+    }));
+    const total = sum(items);
+    const dateLabel = biggestDay ? new Date(biggestDay[0] + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '—';
+    const stats = [
+        ['Average transaction', this.formatAmount(total / items.length), items.length + ' recorded transactions', 'fa-receipt'],
+        ['Highest spending day', biggestDay ? this.formatAmount(biggestDay[1]) : this.formatAmount(0), dateLabel, 'fa-arrow-trend-up'],
+        ['No-spend days this month', String(noSpendDays), activeDates.size + ' days with spending so far', 'fa-calendar-check'],
+        ['Weekend spending', (total ? weekendTotal / total * 100 : 0).toFixed(1) + '%', this.formatAmount(weekendTotal) + ' total', 'fa-umbrella-beach'],
+        ['Spending days', String(Object.keys(dailyTotals).length), 'Across all recorded dates', 'fa-calendar-day'],
+        ['Transactions this month', String(currentMonth.length), this.formatAmount(sum(currentMonth)) + ' total', 'fa-chart-column']
+    ];
+    container.innerHTML = stats.map(stat => '<div class="pattern-stat-card"><div class="pattern-stat-icon"><i class="fas ' +
+        stat[3] + '"></i></div><div class="pattern-stat-label">' + stat[0] + '</div><div class="pattern-stat-value">' +
+        stat[1] + '</div><div class="pattern-stat-note">' + stat[2] + '</div></div>').join('');
+};
+
+// Evidence-based, deterministic insights generated from this account's own spending history.
+EnhancedExpenseTracker.prototype.generateAdvice = function() {
+    const container = document.getElementById('adviceSection');
+    if (!container) return;
+    if (!this.expenses.length) {
+        container.innerHTML = '<div class="advice-card"><div class="advice-icon"><i class="fas fa-chart-line"></i></div><div class="advice-title">Your insights will appear here</div><div class="advice-content">Add expenses to reveal real spending habits, unusual purchases and category trends.</div><span class="advice-tag">Getting started</span></div>';
+        return;
+    }
+    const now = new Date();
+    const key = date => date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0');
+    const currentKey = key(now);
+    const previousKey = key(new Date(now.getFullYear(), now.getMonth() - 1, 1));
+    const current = this.expenses.filter(exp => (exp.date || '').slice(0, 7) === currentKey);
+    const previous = this.expenses.filter(exp => (exp.date || '').slice(0, 7) === previousKey);
+    const sum = list => list.reduce((total, exp) => total + (Number(exp.amount) || 0), 0);
+    const currentTotal = sum(current), previousTotal = sum(previous);
+    const insights = [];
+    const categoryNow = {}, categoryBefore = {};
+    current.forEach(exp => categoryNow[exp.category] = (categoryNow[exp.category] || 0) + (Number(exp.amount) || 0));
+    previous.forEach(exp => categoryBefore[exp.category] = (categoryBefore[exp.category] || 0) + (Number(exp.amount) || 0));
+    const topCategory = Object.entries(categoryNow).sort((a, b) => b[1] - a[1])[0];
+    if (topCategory) {
+        const name = this.categories[topCategory[0]]?.name || topCategory[0];
+        const before = categoryBefore[topCategory[0]];
+        const delta = before > 0 ? ((topCategory[1] - before) / before * 100) : null;
+        insights.push({ icon: 'fa-layer-group', title: name + ' leads this month',
+            content: name + ' accounts for ' + (currentTotal ? (topCategory[1] / currentTotal * 100).toFixed(1) : 0) +
+            '% of this month’s spending (' + this.formatAmount(topCategory[1]) + '). ' +
+            (delta === null ? 'There is no previous-month category baseline yet.' : 'That is ' + Math.abs(delta).toFixed(1) + '% ' + (delta >= 0 ? 'higher' : 'lower') + ' than last month.'),
+            tag: 'Category pattern' });
+    }
+    if (previousTotal > 0 && currentTotal > 0) {
+        const delta = (currentTotal - previousTotal) / previousTotal * 100;
+        insights.push({ icon: delta >= 0 ? 'fa-arrow-trend-up' : 'fa-arrow-trend-down',
+            title: delta >= 0 ? 'Monthly spending is rising' : 'Monthly spending is easing',
+            content: 'Recorded spending is ' + this.formatAmount(currentTotal) + ' this month versus ' + this.formatAmount(previousTotal) +
+            ' last month (' + Math.abs(delta).toFixed(1) + '% ' + (delta >= 0 ? 'more' : 'less') + ').',
+            tag: 'Month comparison' });
+    }
+    const dayTotals = {};
+    this.expenses.forEach(exp => { if (exp.date) dayTotals[exp.date] = (dayTotals[exp.date] || 0) + (Number(exp.amount) || 0); });
+    const days = Object.entries(dayTotals);
+    const dailyAverage = days.length ? days.reduce((total, entry) => total + entry[1], 0) / days.length : 0;
+    const biggestDay = days.sort((a, b) => b[1] - a[1])[0];
+    if (biggestDay && dailyAverage > 0 && biggestDay[1] > dailyAverage * 1.8) {
+        const date = new Date(biggestDay[0] + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        insights.push({ icon: 'fa-bolt', title: 'An unusually expensive day stands out',
+            content: date + ' reached ' + this.formatAmount(biggestDay[1]) + ', about ' + (biggestDay[1] / dailyAverage).toFixed(1) +
+            '× your average spending day (' + this.formatAmount(dailyAverage) + '). Inspect that date in the heatmap.',
+            tag: 'Spending outlier' });
+    }
+    const weekend = sum(this.expenses.filter(exp => {
+        const day = new Date((exp.date || '') + 'T12:00:00').getDay();
+        return day === 0 || day === 6;
+    }));
+    const all = sum(this.expenses);
+    if (all > 0) insights.push({ icon: 'fa-calendar-week',
+        title: weekend / all >= .4 ? 'Weekends account for a large share' : 'Your spending leans toward weekdays',
+        content: 'Weekend purchases total ' + this.formatAmount(weekend) + ' (' + (weekend / all * 100).toFixed(1) +
+        '% of recorded spending). Weekday spending totals ' + this.formatAmount(all - weekend) + '.',
+        tag: 'Weekly rhythm' });
+    const avgTransaction = all / this.expenses.length;
+    const small = this.expenses.filter(exp => Number(exp.amount) > 0 && Number(exp.amount) <= avgTransaction * .2);
+    if (small.length >= 5) insights.push({ icon: 'fa-coins', title: 'Small purchases are adding up',
+        content: small.length + ' smaller transactions total ' + this.formatAmount(sum(small)) + ' (' +
+        (sum(small) / all * 100).toFixed(1) + '% of all spending). Review repeated low-value purchases for potential savings.',
+        tag: 'Purchase habits' });
+    if (this.budget > 0) {
+        const projected = currentTotal / Math.max(1, now.getDate()) * new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+        insights.push({ icon: 'fa-bullseye', title: 'Your projected month-end spending',
+            content: 'You have used ' + (currentTotal / this.budget * 100).toFixed(1) + '% of your ' +
+            this.formatAmount(this.budget) + ' budget. At the current pace, month-end spending may reach about ' + this.formatAmount(projected) + '.',
+            tag: 'Budget signal' });
+    }
+    const selected = insights.slice(0, 4);
+    if (!selected.length) selected.push({ icon: 'fa-chart-line', title: 'Keep building your spending history',
+        content: 'More recorded months will make comparisons and personal spending baselines more useful.', tag: 'Personal baseline' });
+    container.innerHTML = selected.map(item => '<article class="advice-card"><div class="advice-icon"><i class="fas ' +
+        item.icon + '"></i></div><div class="advice-title">' + item.title + '</div><div class="advice-content">' +
+        item.content + '</div><span class="advice-tag">' + item.tag + '</span></article>').join('');
+};
