@@ -22,7 +22,7 @@ class AuthManager {
       this.doc = firebaseModule.doc;
       this.getDoc = firebaseModule.getDoc;
       this.updateDoc = firebaseModule.updateDoc;
-      this.setDoc = firebaseModule.setDoc;
+      this.signOut = firebaseModule.signOut;
 
       // Set up auth state listener
       firebaseModule.onAuthStateChanged(this.auth, async (user) => {
@@ -54,7 +54,8 @@ class AuthManager {
             }, 500);
           } else if (!window.location.pathname.includes("login.html")) {
             // Load user data for dashboard
-            await this.loadUserData();
+            const profileLoaded = await this.loadUserData();
+            if (!profileLoaded) return;
 
             // Dispatch event that user data is loaded
             const event = new CustomEvent("userDataLoaded");
@@ -99,43 +100,19 @@ class AuthManager {
         if (window.tracker && window.tracker.loadFromFirebase) {
           await window.tracker.loadFromFirebase(userData);
         }
-      } else {
-        console.log("First time user, creating initial data...");
-        await this.createInitialUserData();
+        return true;
       }
+
+      console.warn("Authenticated account has no approved application profile.");
+      await this.signOut(this.auth);
+      this.currentUser = null;
+      this.isRedirecting = true;
+      sessionStorage.setItem("auth_notice", "This account is not approved for Expense Tracker Pro.");
+      window.location.replace("login.html");
+      return false;
     } catch (error) {
       console.error("Error loading user data:", error);
-    }
-  }
-
-  async createInitialUserData() {
-    if (!this.currentUser) return;
-
-    const initialData = {
-      email: this.currentUser.email,
-      createdAt: new Date().toISOString(),
-      lastLogin: new Date().toISOString(),
-      expenses: [],
-      recurringExpenses: [],
-      loans: [],
-      challenges: [],
-      merchantHistory: {},
-      budget: 0,
-      currency: "PKR",
-      theme: "dark",
-      heatmapSize: "small",
-    };
-
-    try {
-      const userDocRef = this.doc(this.db, "users", this.currentUser.uid);
-      await this.setDoc(userDocRef, initialData);
-      console.log("Initial user data created");
-
-      if (window.tracker && window.tracker.loadFromFirebase) {
-        await window.tracker.loadFromFirebase(initialData);
-      }
-    } catch (error) {
-      console.error("Error creating initial user data:", error);
+      return false;
     }
   }
 

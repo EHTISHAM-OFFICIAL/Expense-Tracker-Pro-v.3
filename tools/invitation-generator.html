@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Expense Tracker Pro — Invitation Generator</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; background: #0f172a; color: #e2e8f0; font: 15px/1.6 Inter, Arial, sans-serif; }
+    main { width: min(100%, 680px); padding: 32px; border: 1px solid #334155; border-radius: 20px; background: #1e293b; }
+    h1 { margin-top: 0; font-size: 25px; }
+    p, small { color: #94a3b8; }
+    button { border: 0; border-radius: 10px; padding: 12px 16px; color: white; background: #2563eb; font-weight: 700; cursor: pointer; }
+    button.secondary { background: #475569; }
+    .output { margin: 18px 0; padding: 14px; overflow-wrap: anywhere; border-radius: 10px; background: #0f172a; border: 1px solid #334155; }
+    .label { margin: 16px 0 6px; color: #cbd5e1; font-weight: 700; }
+    #status { min-height: 24px; color: #86efac; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>One-time invitation generator</h1>
+    <p>Generate a high-entropy invitation locally. This page does not connect to Firebase or save the token anywhere.</p>
+    <button id="generateBtn">Generate invitation</button>
+    <div class="label">Invitation token — give this value to one person</div>
+    <div class="output" id="tokenOutput">Generate a token first.</div>
+    <button class="secondary" id="copyTokenBtn" disabled>Copy invitation token</button>
+    <div class="label">SHA-256 document ID — add this as the Firestore document ID</div>
+    <div class="output" id="hashOutput">The hash will appear here.</div>
+    <button class="secondary" id="copyHashBtn" disabled>Copy document ID</button>
+    <p id="status" role="status"></p>
+    <hr style="border:0;border-top:1px solid #334155;margin:24px 0">
+    <small>In Firestore, create <code>invitations/{document ID}</code> with a string field <code>status</code> set to <code>available</code>. Never store the raw token in Firestore or GitHub.</small>
+  </main>
+  <script>
+    const tokenOutput = document.getElementById('tokenOutput');
+    const hashOutput = document.getElementById('hashOutput');
+    const status = document.getElementById('status');
+    const copyTokenBtn = document.getElementById('copyTokenBtn');
+    const copyHashBtn = document.getElementById('copyHashBtn');
+    let currentToken = '';
+    let currentHash = '';
+    const toHex = bytes => Array.from(bytes).map(byte => byte.toString(16).padStart(2, '0')).join('');
+
+    document.getElementById('generateBtn').addEventListener('click', async () => {
+      const randomBytes = crypto.getRandomValues(new Uint8Array(32));
+      currentToken = Array.from(randomBytes, byte => byte.toString(16).padStart(2, '0')).join('').toUpperCase();
+      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(currentToken));
+      currentHash = toHex(new Uint8Array(digest));
+      tokenOutput.textContent = currentToken;
+      hashOutput.textContent = currentHash;
+      copyTokenBtn.disabled = false;
+      copyHashBtn.disabled = false;
+      status.textContent = 'New invitation generated. Save the token securely before leaving this page.';
+    });
+
+    copyTokenBtn.addEventListener('click', async () => {
+      await navigator.clipboard.writeText(currentToken);
+      status.textContent = 'Invitation token copied.';
+    });
+    copyHashBtn.addEventListener('click', async () => {
+      await navigator.clipboard.writeText(currentHash);
+      status.textContent = 'Document ID copied.';
+    });
+  </script>
+</body>
+</html>

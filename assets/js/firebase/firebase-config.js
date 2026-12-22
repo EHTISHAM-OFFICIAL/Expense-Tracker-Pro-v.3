@@ -38,9 +38,6 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 
-// Secret registration code - Change this to your own secret code
-const SECRET_REGISTRATION_CODE = "EHTI2024SECRET";
-
 // Export Firebase services
 export { 
     app, 
@@ -61,6 +58,5 @@ export {
     createUserWithEmailAndPassword,
     signOut,
     onAuthStateChanged,
-    sendPasswordResetEmail,
-    SECRET_REGISTRATION_CODE
+    sendPasswordResetEmail
 };

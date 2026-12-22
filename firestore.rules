@@ -1,0 +1,72 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // A token's SHA-256 hash is its document ID. Exact gets are allowed
+    // for available invitations; collection listing is never allowed.
+    match /invitations/{invitationId} {
+      allow get: if resource.data.status == "available";
+      allow list: if false;
+      allow create, delete: if false;
+
+      // An invitation can transition from available to claimed only once.
+      allow update: if request.auth != null
+        && resource.data.status == "available"
+        && request.resource.data.status == "claimed"
+        && request.resource.data.claimedBy == request.auth.uid
+        && request.resource.data.claimedAt is timestamp
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(["status", "claimedBy", "claimedAt"])
+        && request.resource.data.keys().hasAll(["status", "claimedBy", "claimedAt"]);
+    }
+
+    function ownsUser(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    function hasValidInvitationClaim() {
+      let invitationId = request.resource.data.invitationId;
+      let invitationPath = /databases/$(database)/documents/invitations/$(invitationId);
+      return invitationId is string
+        && exists(invitationPath)
+        && get(invitationPath).data.status == "available"
+        && getAfter(invitationPath).data.status == "claimed"
+        && getAfter(invitationPath).data.claimedBy == request.auth.uid;
+    }
+
+    match /users/{userId} {
+      // Preserve existing users' profile access and data.
+      allow read, update, delete: if ownsUser(userId);
+
+      // New profiles require the matching one-time invitation claim
+      // in the same atomic batch and must belong to the signed-in UID.
+      allow create: if ownsUser(userId) && hasValidInvitationClaim();
+
+      match /expenses/{expenseId} {
+        allow read, write: if ownsUser(userId);
+      }
+      match /recurringExpenses/{recurringId} {
+        allow read, write: if ownsUser(userId);
+      }
+      match /loans/{loanId} {
+        allow read, write: if ownsUser(userId);
+      }
+      match /challenges/{challengeId} {
+        allow read, write: if ownsUser(userId);
+      }
+      match /backups/{backupId} {
+        allow read, write: if ownsUser(userId);
+      }
+    }
+
+    match /admin/{document} {
+      allow read, write: if request.auth != null
+        && request.auth.uid == "PNfj5jTGuBNHOR2KYUpmXSEq1xf2";
+    }
+
+    match /public/{document} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+  }
+}
