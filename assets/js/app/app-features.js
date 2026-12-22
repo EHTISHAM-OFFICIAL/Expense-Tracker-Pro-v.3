@@ -16,7 +16,9 @@ EnhancedExpenseTracker.prototype.changeHeatmapSize = function(size) {
     this.generateSpendingHeatmap();
 
     if (typeof this.saveToFirebase === 'function') {
-        this.saveToFirebase().catch(error => console.error('Could not save heatmap size:', error));
+        Promise.resolve()
+            .then(() => this.saveToFirebase())
+            .catch(error => console.error('Could not save heatmap size:', error));
     }
 };
 
