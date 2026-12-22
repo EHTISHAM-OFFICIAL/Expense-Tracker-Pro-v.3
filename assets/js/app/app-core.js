@@ -17,7 +17,7 @@ class EnhancedExpenseTracker {
         this.editingLoanId = null;
         this.editingChallengeId = null;
         this.cameraStream = null;
-        this.heatmapSize = 'small';
+        this.heatmapSize = 'large';
         this.currentReceiptImage = null;
         this.currentOCRData = null;
         this.autoSaveInterval = null;
@@ -169,7 +169,13 @@ class EnhancedExpenseTracker {
         this.theme = themeData || 'dark';
         
         const heatmapSizeData = localStorage.getItem('heatmapSize');
-        this.heatmapSize = heatmapSizeData || 'small';
+        const heatmapPreferenceMigrated = localStorage.getItem('heatmapSizePreferenceMigrated');
+        if (!heatmapPreferenceMigrated) {
+            this.heatmapSize = !heatmapSizeData || heatmapSizeData === 'small' ? 'large' : heatmapSizeData;
+            localStorage.setItem('heatmapSizePreferenceMigrated', 'true');
+        } else {
+            this.heatmapSize = heatmapSizeData || 'large';
+        }
     }
     
     saveAllData() {

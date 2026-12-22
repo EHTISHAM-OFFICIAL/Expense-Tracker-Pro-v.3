@@ -587,7 +587,7 @@
             </h3>
             <div id="weeklyPatterns"></div>
           </div>
-          <div class="card analytics-card card-glow">
+          <div class="card analytics-card streaks-card card-glow">
             <h3 class="card-title">
               <i class="fas fa-fire"></i> Spending Streaks
             </h3>
@@ -612,15 +612,18 @@
               <i class="fas fa-calendar-alt"></i> Spending Heatmap
             </h2>
             <div class="heatmap-controls" id="heatmapControls">
-              <button type="button" class="heatmap-size-btn active" data-size="small" aria-pressed="true" onclick="window.tracker && window.tracker.changeHeatmapSize('small')">
+              <button type="button" class="heatmap-size-btn" data-size="small" aria-pressed="false" onclick="window.tracker && window.tracker.changeHeatmapSize('small')">
                 Small</button
               ><button type="button" class="heatmap-size-btn" data-size="medium" aria-pressed="false" onclick="window.tracker && window.tracker.changeHeatmapSize('medium')">
                 Medium</button
-              ><button type="button" class="heatmap-size-btn" data-size="large" aria-pressed="false" onclick="window.tracker && window.tracker.changeHeatmapSize('large')">Large</button>
+              ><button type="button" class="heatmap-size-btn active" data-size="large" aria-pressed="true" onclick="window.tracker && window.tracker.changeHeatmapSize('large')">Large</button>
             </div>
           </div>
+          <p class="heatmap-subtitle">Explore every day of the year. Select a date to inspect the transactions behind your spending.</p>
           <div class="heatmap-container"><div id="spendingHeatmap"></div></div>
         </div>
+
+        <section class="analytics-pattern-section"><div class="section-header"><h2 class="section-title"><i class="fas fa-wand-magic-sparkles"></i> Your Spending Patterns</h2><span class="pattern-section-note">Calculated from your recorded expenses</span></div><div id="analyticsPatternStats" class="analytics-pattern-grid"></div></section>
 
         <div class="card mt-4 forecast-section card-glow">
           <div class="section-header">
@@ -683,7 +686,7 @@
               <i class="fas fa-chart-bar"></i> Monthly Comparison
             </h2>
           </div>
-          <div class="analytics-chart"><canvas id="monthlyChart"></canvas></div>
+          <div class="analytics-chart"><canvas id="monthlyChart"></canvas></div><div id="monthlyChartDetails" class="monthly-chart-details"><span class="heatmap-detail-hint">Click any bar to explore that month’s expenses.</span></div>
         </div>
 
         <div class="card mt-4 card-glow">

@@ -872,3 +872,86 @@ EnhancedExpenseTracker.prototype.applySuggestion = function(suggestion) {
     const dropdown = document.getElementById('predictiveDropdown');
     if (dropdown) dropdown.style.display = 'none';
 };
+
+// Analytics refresh: readable full-year calendar with actual dates and daily drill-down.
+EnhancedExpenseTracker.prototype.generateSpendingHeatmap = function() {
+    const container = document.getElementById('spendingHeatmap');
+    const controls = document.getElementById('heatmapControls');
+    if (!container) return;
+    if (controls) controls.style.display = 'flex';
+    const year = new Date().getFullYear();
+    const data = {};
+    for (let month = 0; month < 12; month++) {
+        const count = new Date(year, month + 1, 0).getDate();
+        for (let day = 1; day <= count; day++) {
+            const key = year + '-' + String(month + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+            data[key] = { amount: 0, count: 0 };
+        }
+    }
+    this.expenses.forEach(exp => {
+        if (!exp.date) return;
+        const date = new Date(exp.date + 'T12:00:00');
+        if (date.getFullYear() !== year) return;
+        if (!data[exp.date]) data[exp.date] = { amount: 0, count: 0 };
+        data[exp.date].amount += Number(exp.amount) || 0;
+        data[exp.date].count++;
+    });
+    const max = Math.max(0, ...Object.values(data).map(item => item.amount));
+    const level = amount => {
+        if (!amount || !max) return 0;
+        const ratio = amount / max;
+        return ratio <= .15 ? 1 : ratio <= .3 ? 2 : ratio <= .5 ? 3 : ratio <= .75 ? 4 : 5;
+    };
+    const sizes = ['small', 'medium', 'large'];
+    if (!sizes.includes(this.heatmapSize)) this.heatmapSize = 'large';
+    document.querySelectorAll('.heatmap-size-btn').forEach(btn => {
+        const active = btn.dataset.size === this.heatmapSize;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-pressed', String(active));
+    });
+    const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    let markup = '<div class="heatmap-summary"><span>Daily spending across <strong>' + year + '</strong></span><span>' +
+        Object.values(data).filter(item => item.amount > 0).length + ' spending days</span></div>';
+    markup += '<div class="heatmap-calendar ' + this.heatmapSize + '">';
+    for (let month = 0; month < 12; month++) {
+        const monthName = new Date(year, month, 1).toLocaleDateString('en-US', { month: 'long' });
+        const days = new Date(year, month + 1, 0).getDate();
+        const offset = (new Date(year, month, 1).getDay() + 6) % 7;
+        markup += '<section class="heatmap-month-block"><h3 class="heatmap-month">' + monthName + '</h3>';
+        markup += '<div class="heatmap-weekdays">' + weekdays.map(day => '<span>' + day + '</span>').join('') + '</div><div class="heatmap-days-grid">';
+        for (let i = 0; i < offset; i++) markup += '<span class="heatmap-day heatmap-day-empty" aria-hidden="true"></span>';
+        for (let day = 1; day <= days; day++) {
+            const key = year + '-' + String(month + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+            const item = data[key] || { amount: 0, count: 0 };
+            const dateLabel = new Date(key + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' });
+            const detail = item.amount > 0 ? this.formatAmount(item.amount) + ' · ' + item.count + ' transaction(s)' : 'No spending';
+            const tooltip = dateLabel + ' · ' + detail;
+            markup += '<button type="button" class="heatmap-day" data-amount="' + level(item.amount) +
+                '" title="' + tooltip + '" aria-label="' + tooltip + '" onclick="window.tracker && window.tracker.showDayExpenses(\'' +
+                key + '\')">' + day + '</button>';
+        }
+        markup += '</div></section>';
+    }
+    markup += '</div><div class="heatmap-legend"><span>Less</span><div class="heatmap-legend-swatches">';
+    for (let i = 0; i <= 5; i++) markup += '<span class="heatmap-legend-swatch" data-amount="' + i + '"></span>';
+    markup += '</div><span>More</span></div><div class="heatmap-day-details" id="heatmapDayDetails"><span class="heatmap-detail-hint">Select any date to inspect its transactions.</span></div>';
+    container.innerHTML = markup;
+};
+
+EnhancedExpenseTracker.prototype.showDayExpenses = function(date) {
+    const panel = document.getElementById('heatmapDayDetails');
+    if (!panel) return;
+    const items = this.expenses.filter(exp => exp.date === date);
+    const total = items.reduce((sum, exp) => sum + (Number(exp.amount) || 0), 0);
+    const label = new Date(date + 'T12:00:00').toLocaleDateString('en-US', {
+        weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'
+    });
+    if (!items.length) {
+        panel.innerHTML = '<div class="heatmap-detail-header"><strong>' + label + '</strong><span class="heatmap-detail-total">No spending recorded</span></div>';
+        return;
+    }
+    panel.innerHTML = '<div class="heatmap-detail-header"><strong>' + label + '</strong><span class="heatmap-detail-total">' +
+        this.formatAmount(total) + ' · ' + items.length + ' transaction(s)</span></div><div class="heatmap-detail-list">' +
+        items.map(exp => '<div class="heatmap-detail-row"><span>' + this.escapeHtml(exp.description || 'Expense') +
+            '</span><strong>' + this.formatAmount(Number(exp.amount) || 0) + '</strong></div>').join('') + '</div>';
+};
