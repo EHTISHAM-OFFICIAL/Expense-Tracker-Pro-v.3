@@ -1,21 +1,27 @@
 // app-events.js — Event listeners, mobile menu, tooltip fix
 
+// Delegate heatmap controls from document so clicks work even if the
+// Analytics section or tracker instance is initialized after this file loads.
+if (!document.documentElement.dataset.heatmapSizeHandlerBound) {
+  document.documentElement.dataset.heatmapSizeHandlerBound = "true";
+  document.addEventListener("click", (event) => {
+    const button = event.target.closest?.("#heatmapControls .heatmap-size-btn");
+    if (!button) return;
+
+    event.preventDefault();
+    const tracker = window.tracker;
+    if (tracker && typeof tracker.changeHeatmapSize === "function") {
+      tracker.changeHeatmapSize(button.dataset.size);
+    } else {
+      console.error("Heatmap size control clicked before the tracker was ready.");
+    }
+  });
+}
+
 EnhancedExpenseTracker.prototype.setupEventListeners = function () {
   // Prevent duplicate event listeners
   if (this._eventListenersSetup) return;
   this._eventListenersSetup = true;
-
-  // Heatmap size controls — bind once during app initialization
-  const heatmapControls = document.getElementById("heatmapControls");
-  if (heatmapControls && !heatmapControls.dataset.sizeControlsBound) {
-    heatmapControls.dataset.sizeControlsBound = "true";
-    heatmapControls.addEventListener("click", (event) => {
-      const button = event.target.closest(".heatmap-size-btn");
-      if (!button || !heatmapControls.contains(button)) return;
-      event.preventDefault();
-      this.changeHeatmapSize(button.dataset.size);
-    });
-  }
 
   // Navigation tabs
   document.querySelectorAll(".nav-tab").forEach((tab) => {
