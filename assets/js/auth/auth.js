@@ -121,14 +121,22 @@ class AuthManager {
       console.log("Logging out...");
 
       // Save current data before logout
+      let saved = false;
       if (window.tracker && window.tracker.saveToFirebase) {
-        await window.tracker.saveToFirebase();
+        saved = await window.tracker.saveToFirebase();
       }
 
       // Import signOut dynamically
       const firebaseModule = await import("../firebase/firebase-config.js");
       await firebaseModule.signOut(this.auth);
       this.currentUser = null;
+
+      // Remove cached data only if the cloud copy is up to date
+      if (saved) {
+        window.tracker.savePending = false;
+        ["expenses", "recurringExpenses", "loans", "challenges", "merchantHistory", "budget"]
+          .forEach((key) => localStorage.removeItem(key));
+      }
 
       // Clear all session storage flags
       sessionStorage.removeItem("redirectPrevent");

@@ -24,7 +24,7 @@ EnhancedExpenseTracker.prototype.openAddModal = function() {
     const form = document.getElementById('expenseForm');
     if (form) form.reset();
     const dateInput = document.getElementById('date');
-    if (dateInput) dateInput.value = new Date().toISOString().split('T')[0];
+    if (dateInput) dateInput.value = localDate();
     this.openModal();
 };
 
@@ -445,7 +445,7 @@ EnhancedExpenseTracker.prototype.viewReceipt = function(expenseId) {
         <!DOCTYPE html>
         <html>
         <head>
-            <title>Receipt - ${expense.description}</title>
+            <title>Receipt - ${this.escapeHtml(expense.description)}</title>
             <style>
                 body { font-family: Arial, sans-serif; padding: 20px; text-align: center; }
                 img { max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 8px; }
@@ -462,7 +462,7 @@ EnhancedExpenseTracker.prototype.viewReceipt = function(expenseId) {
                 <div class="info-item"><strong>Category:</strong> ${this.categories[expense.category].name}</div>
                 ${expense.ocrData ? `
                     <div class="info-item"><strong>OCR Confidence:</strong> ${expense.ocrData.confidence}%</div>
-                    ${expense.ocrData.merchant ? `<div class="info-item"><strong>Merchant:</strong> ${expense.ocrData.merchant}</div>` : ''}
+                    ${expense.ocrData.merchant ? `<div class="info-item"><strong>Merchant:</strong> ${this.escapeHtml(expense.ocrData.merchant)}</div>` : ''}
                 ` : ''}
             </div>
         </body>

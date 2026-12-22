@@ -14,12 +14,6 @@ EnhancedExpenseTracker.prototype.changeHeatmapSize = function(size) {
     });
 
     this.generateSpendingHeatmap();
-
-    if (typeof this.saveToFirebase === 'function') {
-        Promise.resolve()
-            .then(() => this.saveToFirebase())
-            .catch(error => console.error('Could not save heatmap size:', error));
-    }
 };
 
 EnhancedExpenseTracker.prototype.createRandomChallenge = function() {
@@ -36,7 +30,7 @@ EnhancedExpenseTracker.prototype.createRandomChallenge = function() {
         name: this.getChallengeName(randomType),
         goal: defaults.goal,
         duration: defaults.duration,
-        startDate: new Date().toISOString().split('T')[0],
+        startDate: localDate(),
         description: defaults.description,
         progress: [],
         totalSaved: 0,
@@ -84,7 +78,7 @@ EnhancedExpenseTracker.prototype.updateBudgetDisplay = function() {
     const lastDay = new Date(today.getFullYear(), today.getMonth() + 1, 0);
     const daysLeft = lastDay.getDate() - today.getDate();
     
-    const dailyBudget = remaining > 0 ? remaining / daysLeft : 0;
+    const dailyBudget = remaining > 0 ? remaining / Math.max(daysLeft, 1) : 0;
     
     const budgetDisplay = document.getElementById('budgetDisplay');
     if (budgetDisplay) {
@@ -136,6 +130,7 @@ EnhancedExpenseTracker.prototype.generateSpendingHeatmap = function() {
             const dateKey = `${currentYear}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
             yearData[dateKey] = { amount: 0, count: 0 };
         }
+
     }
 
     this.expenses.forEach(expense => {
@@ -422,7 +417,7 @@ EnhancedExpenseTracker.prototype.openAddChallengeModal = function(editId = null)
         const form = document.getElementById('challengeForm');
         if (form) form.reset();
         const startDate = document.getElementById('challengeStartDate');
-        if (startDate) startDate.value = new Date().toISOString().split('T')[0];
+        if (startDate) startDate.value = localDate();
         const customNameGroup = document.getElementById('customChallengeNameGroup');
         if (customNameGroup) customNameGroup.style.display = 'none';
     }
@@ -554,7 +549,7 @@ EnhancedExpenseTracker.prototype.updateChallengeProgress = function(challengeId,
         return;
     }
     
-    const today = new Date().toISOString().split('T')[0];
+    const today = localDate();
     
     const todayProgress = challenge.progress.find(p => p.date === today);
     if (todayProgress) {
@@ -658,7 +653,7 @@ EnhancedExpenseTracker.prototype.generateAnomalyAlerts = function() {
     const avg30Day = recent30DayExpenses.length > 0 ? 
         recent30DayExpenses.reduce((sum, exp) => sum + exp.amount, 0) / 30 : 0;
     
-    const today = now.toISOString().split('T')[0];
+    const today = localDate(now);
     const todayExpenses = this.expenses.filter(exp => exp.date === today);
     const todayTotal = todayExpenses.reduce((sum, exp) => sum + exp.amount, 0);
     
@@ -727,7 +722,7 @@ EnhancedExpenseTracker.prototype.generateAnomalyAlerts = function() {
     let checkDate = new Date(now);
     
     while (true) {
-        const dateStr = checkDate.toISOString().split('T')[0];
+        const dateStr = localDate(checkDate);
         if (sortedDates.includes(dateStr)) break;
         noSpendDays++;
         checkDate.setDate(checkDate.getDate() - 1);
@@ -839,7 +834,7 @@ EnhancedExpenseTracker.prototype.showPredictiveSuggestions = function(input) {
     }
     
     dropdown.innerHTML = suggestions.slice(0, 5).map(suggestion => `
-        <div class="predictive-item" onclick="tracker.applySuggestion(${JSON.stringify(suggestion).replace(/"/g, '&quot;')})">
+        <div class="predictive-item" onclick="tracker.applySuggestion(${this.escapeHtml(JSON.stringify(suggestion))})">
             <div style="display: flex; align-items: center; gap: 10px; width: 100%;">
                 <div style="font-size: 18px;">
                     ${suggestion.type === 'merchant' ? '⭐' : '🕒'}

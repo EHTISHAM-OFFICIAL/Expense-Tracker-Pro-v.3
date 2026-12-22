@@ -68,7 +68,7 @@ EnhancedExpenseTracker.prototype.captureReceipt = function() {
     const ctx = canvas.getContext('2d');
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
     
-    this.currentReceiptImage = canvas.toDataURL('image/jpeg');
+    this.currentReceiptImage = this.shrinkImage(canvas, canvas.width, canvas.height);
     const receiptPreview = document.getElementById('receiptPreview');
     if (receiptPreview) {
         receiptPreview.src = this.currentReceiptImage;
@@ -89,14 +89,18 @@ EnhancedExpenseTracker.prototype.handleReceiptUpload = function(event) {
     
     const reader = new FileReader();
     reader.onload = (e) => {
-        this.currentReceiptImage = e.target.result;
-        const receiptPreview = document.getElementById('receiptPreview');
-        if (receiptPreview) {
-            receiptPreview.src = this.currentReceiptImage;
-            receiptPreview.style.display = 'block';
-        }
-        const processReceiptBtn = document.getElementById('processReceiptBtn');
-        if (processReceiptBtn) processReceiptBtn.style.display = 'block';
+        const image = new Image();
+        image.onload = () => {
+            this.currentReceiptImage = this.shrinkImage(image, image.width, image.height);
+            const receiptPreview = document.getElementById('receiptPreview');
+            if (receiptPreview) {
+                receiptPreview.src = this.currentReceiptImage;
+                receiptPreview.style.display = 'block';
+            }
+            const processReceiptBtn = document.getElementById('processReceiptBtn');
+            if (processReceiptBtn) processReceiptBtn.style.display = 'block';
+        };
+        image.src = e.target.result;
     };
     reader.readAsDataURL(file);
 };
@@ -131,7 +135,7 @@ EnhancedExpenseTracker.prototype.processReceiptOCR = async function() {
             ocrContainer.innerHTML += `
                 <div class="ocr-item">
                     <span>Merchant:</span>
-                    <span style="font-weight: 600;">${this.currentOCRData.merchant}</span>
+                    <span style="font-weight: 600;">${this.escapeHtml(this.currentOCRData.merchant)}</span>
                 </div>
             `;
         }
@@ -165,7 +169,7 @@ EnhancedExpenseTracker.prototype.processReceiptOCR = async function() {
                 <div style="margin-top: 15px; padding-top: 15px; border-top: 1px solid var(--border-color);">
                     <div style="font-weight: 600; margin-bottom: 8px;">Extracted Text:</div>
                     <div style="font-size: 11px; color: var(--text-secondary); max-height: 100px; overflow-y: auto;">
-                        ${text.substring(0, 500)}${text.length > 500 ? '...' : ''}
+                        ${this.escapeHtml(text.substring(0, 500))}${text.length > 500 ? '...' : ''}
                     </div>
                 </div>
             `;
@@ -189,7 +193,7 @@ EnhancedExpenseTracker.prototype.parseReceiptText = function(text, confidence) {
     const result = {
         merchant: '',
         amount: 0,
-        date: new Date().toISOString().split('T')[0],
+        date: localDate(),
         confidence: confidence
     };
     
@@ -208,7 +212,7 @@ EnhancedExpenseTracker.prototype.parseReceiptText = function(text, confidence) {
     const dates = text.match(dateRegex);
     if (dates && dates.length > 0) {
         try {
-            result.date = new Date(dates[0]).toISOString().split('T')[0];
+            result.date = localDate(new Date(dates[0]));
         } catch (e) {}
     }
     
@@ -221,21 +225,35 @@ EnhancedExpenseTracker.prototype.useExtractedData = function() {
         return;
     }
     
+    const data = this.currentOCRData;
+    const image = this.currentReceiptImage;
     this.closeReceiptScanner();
     this.openAddModal();
+    // Keep the receipt attached to the new expense
+    this.currentOCRData = data;
+    this.currentReceiptImage = image;
     
     setTimeout(() => {
-        if (this.currentOCRData.merchant) {
+        if (data.merchant) {
             const descriptionInput = document.getElementById('description');
-            if (descriptionInput) descriptionInput.value = this.currentOCRData.merchant;
+            if (descriptionInput) descriptionInput.value = data.merchant;
         }
-        if (this.currentOCRData.amount > 0) {
+        if (data.amount > 0) {
             const amountInput = document.getElementById('amount');
-            if (amountInput) amountInput.value = this.currentOCRData.amount.toFixed(2);
+            if (amountInput) amountInput.value = data.amount.toFixed(2);
         }
-        if (this.currentOCRData.date) {
+        if (data.date) {
             const dateInput = document.getElementById('date');
-            if (dateInput) dateInput.value = this.currentOCRData.date;
+            if (dateInput) dateInput.value = data.date;
         }
     }, 100);
+};
+
+EnhancedExpenseTracker.prototype.shrinkImage = function(source, width, height) {
+    const scale = Math.min(1, 1000 / Math.max(width, height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(width * scale);
+    canvas.height = Math.round(height * scale);
+    canvas.getContext('2d').drawImage(source, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/jpeg', 0.6);
 };

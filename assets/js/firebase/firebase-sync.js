@@ -20,6 +20,8 @@ EnhancedExpenseTracker.prototype.saveToFirebase = async function() {
         console.log('No user logged in, skipping Firebase save');
         return false;
     }
+    // Never overwrite cloud data before it has been loaded
+    if (!this.cloudReady) return false;
     
     try {
         const userId = window.authManager.currentUser.uid;
@@ -63,7 +65,12 @@ EnhancedExpenseTracker.prototype.loadFromFirebase = async function(userData) {
         this.budget = userData.budget || 0;
         this.currency = userData.currency || 'PKR';
         this.theme = userData.theme || 'dark';
-        this.heatmapSize = userData.heatmapSize || 'small';
+        this.heatmapSize = userData.heatmapSize || 'large';
+        
+        this.normalizeExpenses();
+        this.buildMerchantHistory();
+        this.saveLocal();
+        this.cloudReady = true;
         
         // Apply settings
         this.applyTheme(this.theme);
@@ -117,22 +124,23 @@ EnhancedExpenseTracker.prototype.showSaveIndicator = function(success = true) {
     }, 2000);
 };
 
-// Auto-save function - saves data every 30 seconds
-EnhancedExpenseTracker.prototype.startAutoSave = function() {
-    if (this.autoSaveInterval) {
-        clearInterval(this.autoSaveInterval);
-    }
-    
-    this.autoSaveInterval = setInterval(async () => {
-        if (window.authManager && window.authManager.currentUser) {
-            await this.saveToFirebase();
-        }
-    }, 30000); // Save every 30 seconds
+// Save shortly after a change (bursts of changes are grouped into one write)
+EnhancedExpenseTracker.prototype.scheduleCloudSave = function() {
+    if (!this.cloudReady) return;
+    clearTimeout(this.saveTimer);
+    this.savePending = true;
+    this.saveTimer = setTimeout(async () => {
+        this.saveTimer = null;
+        const saved = await this.saveToFirebase();
+        if (!this.saveTimer) this.savePending = !saved;
+    }, 500);
 };
 
-// Save before page unload
-window.addEventListener('beforeunload', async () => {
-    if (window.tracker && window.authManager && window.authManager.currentUser) {
-        await window.tracker.saveToFirebase();
+// Warn if the page is closed before the latest change reaches the cloud
+window.addEventListener('beforeunload', (event) => {
+    if (window.tracker && window.tracker.savePending) {
+        window.tracker.saveToFirebase();
+        event.preventDefault();
+        event.returnValue = '';
     }
 });

@@ -855,7 +855,7 @@ EnhancedExpenseTracker.prototype.renderChallenges = function() {
         const progress = challenge.totalSaved / challenge.goal * 100;
         const daysSinceStart = Math.floor((new Date() - new Date(challenge.startDate)) / (1000 * 60 * 60 * 24));
         const daysLeft = Math.max(0, challenge.duration - daysSinceStart);
-        const dailyGoal = (challenge.goal - challenge.totalSaved) / daysLeft;
+        const dailyGoal = (challenge.goal - challenge.totalSaved) / Math.max(daysLeft, 1);
         
         let challengeIcon = 'fas fa-bullseye';
         if (challenge.type === '52week') challengeIcon = 'fas fa-calendar-week';
@@ -869,7 +869,7 @@ EnhancedExpenseTracker.prototype.renderChallenges = function() {
                 <div class="challenge-header">
                     <div class="challenge-title">
                         <i class="${challengeIcon}"></i>
-                        ${challenge.name}
+                        ${this.escapeHtml(challenge.name)}
                     </div>
                     <div class="challenge-badge" style="background: ${challenge.completed ? 'var(--success)' : 'var(--gradient-1)'};">
                         ${challenge.completed ? 'Completed' : `${daysLeft} days left`}
@@ -893,7 +893,7 @@ EnhancedExpenseTracker.prototype.renderChallenges = function() {
                 </div>
                 
                 <div style="margin-top: 15px; font-size: 13px; color: var(--text-secondary); line-height: 1.5;">
-                    ${challenge.description}
+                    ${this.escapeHtml(challenge.description)}
                 </div>
                 
                 <div style="margin-top: 15px; font-size: 12px; color: var(--text-muted);">
@@ -1003,7 +1003,7 @@ EnhancedExpenseTracker.prototype.renderRecurringExpenses = function() {
                             <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px;">
                                 <div>
                                     <div style="font-weight: 600; font-size: 16px; margin-bottom: 5px;">
-                                        ${expense.description}
+                                        ${this.escapeHtml(expense.description)}
                                     </div>
                                     <div style="font-size: 14px; color: var(--text-secondary);">
                                         ${this.categories[expense.category].icon} ${this.categories[expense.category].name} • 
@@ -1067,7 +1067,7 @@ EnhancedExpenseTracker.prototype.openAddRecurringModal = function() {
     const form = document.getElementById('recurringForm');
     if (form) form.reset();
     const startDate = document.getElementById('recurringStartDate');
-    if (startDate) startDate.value = new Date().toISOString().split('T')[0];
+    if (startDate) startDate.value = localDate();
     const endDate = document.getElementById('recurringEndDate');
     if (endDate) endDate.value = '';
     const autoAdd = document.getElementById('recurringAutoAdd');
@@ -1205,7 +1205,7 @@ EnhancedExpenseTracker.prototype.saveRecurringExpense = function() {
 };
 
 EnhancedExpenseTracker.prototype.calculateNextDueDate = function(frequency, startDate, dayOfMonth = 1) {
-    const start = new Date(startDate);
+    const start = new Date(`${startDate}T00:00:00`);
     const now = new Date();
     let nextDate;
     
@@ -1243,11 +1243,11 @@ EnhancedExpenseTracker.prototype.calculateNextDueDate = function(frequency, star
             nextDate = new Date(start);
     }
     
-    return nextDate.toISOString().split('T')[0];
+    return localDate(nextDate);
 };
 
 EnhancedExpenseTracker.prototype.checkRecurringExpenses = function() {
-    const today = new Date().toISOString().split('T')[0];
+    const today = localDate();
     const dueExpenses = this.recurringExpenses.filter(expense => {
         if (!expense.autoAdd || expense.status !== 'active') return false;
         if (expense.endDate && today > expense.endDate) return false;
@@ -1280,7 +1280,7 @@ EnhancedExpenseTracker.prototype.checkAndAddDueExpenses = function() {
             description: expense.description,
             amount: expense.amount,
             category: expense.category,
-            date: new Date().toISOString().split('T')[0],
+            date: localDate(),
             paymentMethod: expense.paymentMethod,
             notes: `Recurring ${expense.frequency} payment (auto-added)`,
             timestamp: new Date().toISOString(),
@@ -1314,7 +1314,7 @@ EnhancedExpenseTracker.prototype.addRecurringExpenseNow = function(id) {
         description: expense.description,
         amount: expense.amount,
         category: expense.category,
-        date: new Date().toISOString().split('T')[0],
+        date: localDate(),
         paymentMethod: expense.paymentMethod,
         notes: `Recurring ${expense.frequency} payment (added manually)`,
         timestamp: new Date().toISOString(),
@@ -1325,7 +1325,7 @@ EnhancedExpenseTracker.prototype.addRecurringExpenseNow = function(id) {
     expense.lastAdded = newExpense.date;
     expense.nextDueDate = this.calculateNextDueDate(
         expense.frequency,
-        new Date().toISOString().split('T')[0],
+        localDate(),
         expense.dayOfMonth
     );
     
@@ -1423,7 +1423,7 @@ EnhancedExpenseTracker.prototype.deleteRecurringExpense = function(id) {
 //         return;
 //     }
     
-//     const today = new Date().toISOString().split('T')[0];
+//     const today = localDate();
     
 //     loansContainer.innerHTML = this.loans.map(loan => {
 //         const dueDate = new Date(loan.dueDate);

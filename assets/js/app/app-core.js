@@ -1,5 +1,11 @@
 // app-core.js — Class declaration + constructor + data management
 
+// YYYY-MM-DD in the user's own time zone (toISOString() would give the UTC date)
+function localDate(date = new Date()) {
+    const pad = n => String(n).padStart(2, '0');
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
 class EnhancedExpenseTracker {
     constructor() {
         // Initialize properties
@@ -81,7 +87,7 @@ class EnhancedExpenseTracker {
         this.setupDragAndDropImport();
         
         // Set today's date as default
-        const today = new Date().toISOString().split('T')[0];
+        const today = localDate();
         const dateInput = document.getElementById('date');
         if (dateInput) dateInput.value = today;
         const recurringStart = document.getElementById('recurringStartDate');
@@ -112,10 +118,6 @@ class EnhancedExpenseTracker {
         // Update budget display
         this.updateBudgetDisplay();
 
-        // Start auto-save after user data is loaded
-        window.addEventListener('userDataLoaded', () => {
-            this.startAutoSave();
-        });
     }
     
     loadAllData() {
@@ -179,6 +181,12 @@ class EnhancedExpenseTracker {
     }
     
     saveAllData() {
+        this.saveLocal();
+        // Push to the cloud shortly after each change
+        if (this.scheduleCloudSave) this.scheduleCloudSave();
+    }
+
+    saveLocal() {
         localStorage.setItem('expenses', JSON.stringify(this.expenses));
         localStorage.setItem('recurringExpenses', JSON.stringify(this.recurringExpenses));
         localStorage.setItem('loans', JSON.stringify(this.loans));
@@ -193,10 +201,12 @@ class EnhancedExpenseTracker {
     getNextMonthDate() {
         const date = new Date();
         date.setMonth(date.getMonth() + 1);
-        return date.toISOString().split('T')[0];
+        return localDate(date);
     }
     
     buildMerchantHistory() {
+        // Rebuild from scratch so counts don't grow on every page load
+        this.merchantHistory = {};
         this.expenses.forEach(expense => {
             const merchant = expense.description.toLowerCase().split(' ')[0];
             if (!this.merchantHistory[merchant]) {
@@ -257,8 +267,8 @@ class EnhancedExpenseTracker {
     }
     
     escapeHtml(text) {
-        const div = document.createElement('div');
-        div.textContent = text;
-        return div.innerHTML;
+        return String(text ?? '').replace(/[&<>"']/g, ch => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[ch]));
     }
 }

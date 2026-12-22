@@ -12,7 +12,7 @@ EnhancedExpenseTracker.prototype.exportData = function(format) {
         totalExpenses: this.expenses.reduce((sum, exp) => sum + exp.amount, 0)
     };
     
-    const filename = `expense_tracker_${new Date().toISOString().split('T')[0]}`;
+    const filename = `expense_tracker_${localDate()}`;
     
     switch(format) {
         case 'json':
@@ -196,7 +196,7 @@ EnhancedExpenseTracker.prototype.parseCSV = function(csvContent) {
         
         const expense = {
             id: Date.now() + Math.random() * 10000,
-            date: cleanValues[headers.indexOf('Date')] || new Date().toISOString().split('T')[0],
+            date: cleanValues[headers.indexOf('Date')] || localDate(),
             description: cleanValues[headers.indexOf('Description')] || 'Imported expense',
             amount: parseFloat(cleanValues[headers.indexOf('Amount')]) || 0,
             category: this.getValidCategory(cleanValues[headers.indexOf('Category')]),
@@ -212,6 +212,16 @@ EnhancedExpenseTracker.prototype.parseCSV = function(csvContent) {
     }
     
     return { expenses: expenses };
+};
+
+EnhancedExpenseTracker.prototype.normalizeExpenses = function() {
+    this.expenses = this.expenses.map(exp => ({
+        ...exp,
+        description: String(exp.description ?? ''),
+        amount: Number(exp.amount) || 0,
+        category: this.getValidCategory(exp.category),
+        paymentMethod: this.getValidPaymentMethod(exp.paymentMethod)
+    }));
 };
 
 EnhancedExpenseTracker.prototype.getValidCategory = function(category) {
@@ -244,7 +254,7 @@ EnhancedExpenseTracker.prototype.showImportConfirmation = function(importData) {
                 <div style="margin-bottom: 20px;">
                     <p>Found <strong>${importData.expenses ? importData.expenses.length : 0}</strong> expenses to import.</p>
                     ${importData.budget ? `<p>Budget: ${this.formatAmount(importData.budget)}</p>` : ''}
-                    ${importData.currency ? `<p>Currency: ${importData.currency}</p>` : ''}
+                    ${importData.currency ? `<p>Currency: ${this.escapeHtml(importData.currency)}</p>` : ''}
                 </div>
                 <div style="margin-bottom: 20px;">
                     <label style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
@@ -261,7 +271,7 @@ EnhancedExpenseTracker.prototype.showImportConfirmation = function(importData) {
                     </label>
                 </div>
                 <div style="display: flex; gap: 10px;">
-                    <button class="btn btn-primary" onclick="tracker.processImport(${JSON.stringify(importData).replace(/"/g, '&quot;')})" style="flex: 1;">
+                    <button class="btn btn-primary" onclick="tracker.processImport(${this.escapeHtml(JSON.stringify(importData))})" style="flex: 1;">
                         <i class="fas fa-check"></i> Import
                     </button>
                     <button class="btn btn-secondary" onclick="document.getElementById('importConfirmModal').remove()" style="flex: 1;">
@@ -377,6 +387,8 @@ EnhancedExpenseTracker.prototype.processImport = function(importData) {
             this.expenses = [...newExpenses, ...this.expenses];
         }
         
+        this.normalizeExpenses();
+        
         // Save all data
         this.saveAllData();
         
@@ -420,7 +432,7 @@ EnhancedExpenseTracker.prototype.exportData = function(format) {
         version: '1.0'
     };
     
-    const filename = `expense_tracker_${new Date().toISOString().split('T')[0]}`;
+    const filename = `expense_tracker_${localDate()}`;
     
     switch(format) {
         case 'json':

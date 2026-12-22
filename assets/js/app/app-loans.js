@@ -7,7 +7,7 @@ EnhancedExpenseTracker.prototype.migrateLoanStatuses = function () {
   this.loans.forEach((loan) => {
     const originalStatus = loan.status;
     const originalOverdueStatus = loan.isOverdue;
-    const today = new Date().toISOString().split("T")[0];
+    const today = localDate();
     const dueDate = new Date(loan.dueDate);
     const todayDate = new Date(today);
 
@@ -97,9 +97,7 @@ EnhancedExpenseTracker.prototype.openAddLoanModal = function (editId = null) {
     document.getElementById("loanModalTitle").textContent = "Add Loan/Debt";
     document.getElementById("loanSubmitBtnText").textContent = "Add Loan";
     document.getElementById("loanForm").reset();
-    document.getElementById("loanDate").value = new Date()
-      .toISOString()
-      .split("T")[0];
+    document.getElementById("loanDate").value = localDate();
     document.getElementById("loanDueDate").value = this.getNextMonthDate();
     document.getElementById("editingLoanId").value = "";
   }
@@ -113,7 +111,7 @@ EnhancedExpenseTracker.prototype.closeLoanModal = function () {
 };
 
 EnhancedExpenseTracker.prototype.saveLoan = function () {
-  const today = new Date().toISOString().split("T")[0];
+  const today = localDate();
   const dueDate = new Date(document.getElementById("loanDueDate").value);
   const todayDate = new Date(today);
 
@@ -147,7 +145,7 @@ EnhancedExpenseTracker.prototype.saveLoan = function () {
     !loanData.type ||
     !loanData.personName ||
     !loanData.amount ||
-    !loanData.currentBalance ||
+    Number.isNaN(loanData.currentBalance) ||
     !loanData.date ||
     !loanData.dueDate ||
     !loanData.purpose ||
@@ -182,6 +180,10 @@ EnhancedExpenseTracker.prototype.saveLoan = function () {
       this.loans[index] = {
         ...this.loans[index],
         ...loanData,
+        // Editing a forgiven loan must not erase the forgiveness
+        ...(this.loans[index].forgivenAsSadaqah && loanData.currentBalance === 0
+          ? { status: "forgiven", forgivenAsSadaqah: true, forgivenDate: this.loans[index].forgivenDate, completedDate: null }
+          : {}),
         paymentHistory: existingHistory,
         id: this.editingLoanId,
       };
@@ -216,7 +218,7 @@ EnhancedExpenseTracker.prototype.recordLoanPayment = function (loanId, amount) {
     return;
   }
 
-  const today = new Date().toISOString().split("T")[0];
+  const today = localDate();
   const dueDate = new Date(loan.dueDate);
   const todayDate = new Date(today);
 
@@ -231,7 +233,8 @@ EnhancedExpenseTracker.prototype.recordLoanPayment = function (loanId, amount) {
     notes: "",
   });
 
-  loan.currentBalance -= paymentAmount;
+  // Round to 2 decimals so a fully paid loan reaches exactly zero
+  loan.currentBalance = Math.round((loan.currentBalance - paymentAmount) * 100) / 100;
 
   // Update payment status based on new balance
   if (loan.currentBalance === 0) {
@@ -264,6 +267,7 @@ EnhancedExpenseTracker.prototype.recordLoanPayment = function (loanId, amount) {
       loanId: loan.id,
     };
     this.expenses.unshift(expense);
+    loan.paymentHistory[loan.paymentHistory.length - 1].expenseId = expense.id;
   }
 
   this.saveAllData();
@@ -294,13 +298,13 @@ EnhancedExpenseTracker.prototype.undoLastAction = function (loanId) {
     return;
   }
 
-  const today = new Date().toISOString().split("T")[0];
+  const today = localDate();
   const dueDate = new Date(loan.dueDate);
   const todayDate = new Date(today);
 
   // Reverse the action
   if (lastAction.type === "payment") {
-    loan.currentBalance += lastAction.amount;
+    loan.currentBalance = Math.round((loan.currentBalance + lastAction.amount) * 100) / 100;
   } else if (lastAction.type === "forgiven") {
     loan.currentBalance = lastAction.amount;
     loan.forgivenAsSadaqah = false;
@@ -308,6 +312,10 @@ EnhancedExpenseTracker.prototype.undoLastAction = function (loanId) {
   } else if (lastAction.type === "mark_paid") {
     loan.currentBalance = lastAction.amount;
     loan.completedDate = null;
+  }
+
+  if (lastAction.expenseId) {
+    this.expenses = this.expenses.filter((e) => e.id !== lastAction.expenseId);
   }
 
   // Remove last action from history
@@ -358,7 +366,7 @@ EnhancedExpenseTracker.prototype.forgiveLoanAsSadaqah = function (loanId) {
     return;
   }
 
-  const today = new Date().toISOString().split("T")[0];
+  const today = localDate();
   const forgivenAmount = loan.currentBalance;
 
   loan.status = "forgiven";
@@ -399,7 +407,7 @@ EnhancedExpenseTracker.prototype.markLoanAsPaid = function (loanId) {
     return;
   }
 
-  const today = new Date().toISOString().split("T")[0];
+  const today = localDate();
   const paymentAmount = loan.currentBalance;
 
   loan.paymentHistory.push({
@@ -428,6 +436,7 @@ EnhancedExpenseTracker.prototype.markLoanAsPaid = function (loanId) {
       loanId: loan.id,
     };
     this.expenses.unshift(expense);
+    loan.paymentHistory[loan.paymentHistory.length - 1].expenseId = expense.id;
   }
 
   this.saveAllData();
@@ -488,7 +497,7 @@ JazakAllah Khair`;
 };
 
 EnhancedExpenseTracker.prototype.checkLoanReminders = function () {
-  const today = new Date().toISOString().split("T")[0];
+  const today = localDate();
   const todayDate = new Date(today);
 
   // Update overdue status for all active/partial loans past due date
@@ -751,7 +760,7 @@ EnhancedExpenseTracker.prototype.renderLoans = function () {
     return;
   }
 
-  const today = new Date().toISOString().split("T")[0];
+  const today = localDate();
 
   loansContainer.innerHTML = filteredLoans
     .map((loan) => {
