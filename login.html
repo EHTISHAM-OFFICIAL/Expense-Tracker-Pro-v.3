@@ -164,10 +164,10 @@
                     </div>
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Registration Code <span style="color: #F43F5E;">*</span></label>
+                    <label class="form-label">Invitation Token <span style="color: #F43F5E;">*</span></label>
                     <div class="input-with-icon">
                         <i class="fas fa-key"></i>
-                        <input type="text" id="secretCode" class="form-input" placeholder="Enter registration code">
+                        <input type="text" id="secretCode" class="form-input" placeholder="Enter your one-time invitation token">
                     </div>
                     <div style="font-size: 11px; color: #64748B; margin-top: 5px;"><i class="fas fa-info-circle"></i> Contact admin for registration code</div>
                 </div>
@@ -200,13 +200,17 @@
             signInWithEmailAndPassword, 
             createUserWithEmailAndPassword,
             sendPasswordResetEmail,
-            onAuthStateChanged
+            onAuthStateChanged,
+            signOut,
+            deleteUser
         } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
         import { 
-            getFirestore, 
-            doc, 
-            setDoc, 
-            updateDoc
+            getFirestore,
+            doc,
+            getDoc,
+            updateDoc,
+            writeBatch,
+            serverTimestamp
         } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
         const firebaseConfig = {
@@ -217,8 +221,6 @@
             messagingSenderId: "931355048281",
             appId: "1:931355048281:web:6795b2ce5a85dc86607448"
         };
-
-        const SECRET_REGISTRATION_CODE = "EHTI2024SECRET";
 
         const app = initializeApp(firebaseConfig);
         const auth = getAuth(app);
@@ -240,18 +242,31 @@
         let authChecked = false;
         let redirectExecuted = false;
 
-        onAuthStateChanged(auth, (user) => {
+        let registrationInProgress = false;
+
+        onAuthStateChanged(auth, async (user) => {
             if (authChecked) return;
             authChecked = true;
-            
+
+            if (registrationInProgress) return;
+
             if (user && !redirectExecuted) {
-                redirectExecuted = true;
-                console.log('User already logged in, redirecting to dashboard once...');
-                // Clear any redirect flags
-                sessionStorage.removeItem('redirectPrevent');
-                sessionStorage.removeItem('auth_redirect_attempt');
-                // Single redirect with replace
-                window.location.replace('index.html');
+                try {
+                    const profileSnapshot = await getDoc(doc(db, 'users', user.uid));
+                    if (!profileSnapshot.exists()) {
+                        await signOut(auth);
+                        showAlert('This account has no approved app profile. Please contact the administrator.', 'error');
+                        return;
+                    }
+
+                    redirectExecuted = true;
+                    sessionStorage.removeItem('redirectPrevent');
+                    sessionStorage.removeItem('auth_redirect_attempt');
+                    window.location.replace('index.html');
+                } catch (error) {
+                    console.error('Could not verify account profile:', error);
+                    showAlert('Unable to verify your account. Please try again.', 'error');
+                }
             }
         });
 
@@ -269,6 +284,13 @@
             try {
                 const userCredential = await signInWithEmailAndPassword(auth, email, password);
                 const userDocRef = doc(db, 'users', userCredential.user.uid);
+                const profileSnapshot = await getDoc(userDocRef);
+
+                if (!profileSnapshot.exists()) {
+                    await signOut(auth);
+                    throw new Error('This account is not approved for Expense Tracker Pro. Please contact the administrator.');
+                }
+
                 await updateDoc(userDocRef, { lastLogin: new Date().toISOString() });
                 showAlert('Login successful! Redirecting...', 'success');
                 setTimeout(() => { window.location.href = 'index.html'; }, 1000);
@@ -288,44 +310,124 @@
             }
         });
 
-        // Register
+        // Register using a one-time invitation token.
+        async function hashInvitationToken(token) {
+            const bytes = new TextEncoder().encode(token.trim());
+            const digest = await crypto.subtle.digest('SHA-256', bytes);
+            return Array.from(new Uint8Array(digest))
+                .map(byte => byte.toString(16).padStart(2, '0'))
+                .join('');
+        }
+
         document.getElementById('registerBtn').addEventListener('click', async () => {
-            const email = document.getElementById('registerEmail').value;
+            const email = document.getElementById('registerEmail').value.trim();
             const password = document.getElementById('registerPassword').value;
             const confirmPassword = document.getElementById('confirmPassword').value;
-            const secretCode = document.getElementById('secretCode').value;
-            
-            if (!email || !password || !confirmPassword || !secretCode) { showAlert('Please fill in all fields', 'error'); return; }
-            if (password !== confirmPassword) { showAlert('Passwords do not match', 'error'); return; }
-            if (password.length < 6) { showAlert('Password must be at least 6 characters', 'error'); return; }
-            if (secretCode !== SECRET_REGISTRATION_CODE) { showAlert('Invalid registration code. Access denied.', 'error'); return; }
-            
+            const invitationToken = document.getElementById('secretCode').value.trim();
+
+            if (!email || !password || !confirmPassword || !invitationToken) {
+                showAlert('Please fill in all fields', 'error');
+                return;
+            }
+            if (password !== confirmPassword) {
+                showAlert('Passwords do not match', 'error');
+                return;
+            }
+            if (password.length < 6) {
+                showAlert('Password must be at least 6 characters', 'error');
+                return;
+            }
+
             const btn = document.getElementById('registerBtn');
             const originalHtml = btn.innerHTML;
-            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Creating account...';
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Validating invitation...';
             btn.disabled = true;
-            
+
+            let userCredential = null;
+            let registrationCompleted = false;
+
             try {
-                const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+                // The raw token is never stored in Firestore or public source.
+                const invitationId = await hashInvitationToken(invitationToken);
+                const invitationRef = doc(db, 'invitations', invitationId);
+                const invitationSnapshot = await getDoc(invitationRef);
+
+                if (!invitationSnapshot.exists() || invitationSnapshot.data().status !== 'available') {
+                    throw new Error('Invalid or already-used invitation token.');
+                }
+
+                registrationInProgress = true;
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Creating account...';
+                userCredential = await createUserWithEmailAndPassword(auth, email, password);
+
                 const initialData = {
-                    email: email, createdAt: new Date().toISOString(), lastLogin: new Date().toISOString(),
-                    expenses: [], recurringExpenses: [], loans: [], challenges: [], merchantHistory: {},
-                    budget: 0, currency: 'PKR', theme: 'dark', heatmapSize: 'small'
+                    email,
+                    createdAt: new Date().toISOString(),
+                    lastLogin: new Date().toISOString(),
+                    expenses: [],
+                    recurringExpenses: [],
+                    loans: [],
+                    challenges: [],
+                    merchantHistory: {},
+                    budget: 0,
+                    currency: 'PKR',
+                    theme: 'dark',
+                    heatmapSize: 'small',
+                    invitationId
                 };
-                const userDocRef = doc(db, 'users', userCredential.user.uid);
-                await setDoc(userDocRef, initialData);
+
+                // Consume the invitation and create the profile atomically.
+                const batch = writeBatch(db);
+                batch.update(invitationRef, {
+                    status: 'claimed',
+                    claimedBy: userCredential.user.uid,
+                    claimedAt: serverTimestamp()
+                });
+                batch.set(doc(db, 'users', userCredential.user.uid), initialData);
+                await batch.commit();
+
+                registrationCompleted = true;
                 showAlert('Account created successfully! Redirecting...', 'success');
-                setTimeout(() => { window.location.href = 'index.html'; }, 1000);
+                setTimeout(() => { window.location.replace('index.html'); }, 900);
             } catch (error) {
+                console.error('Registration error:', error);
+
+                if (userCredential && !registrationCompleted) {
+                    try {
+                        const profileSnapshot = await getDoc(doc(db, 'users', userCredential.user.uid));
+                        if (profileSnapshot.exists()) {
+                            registrationCompleted = true;
+                            showAlert('Account created successfully! Redirecting...', 'success');
+                            setTimeout(() => { window.location.replace('index.html'); }, 900);
+                            return;
+                        }
+                        await deleteUser(userCredential.user);
+                    } catch (cleanupError) {
+                        console.warn('Could not clean up incomplete Auth account:', cleanupError);
+                    }
+                }
+
                 let message = 'Registration failed: ';
                 switch (error.code) {
-                    case 'auth/email-already-in-use': message += 'Email already registered.'; break;
-                    case 'auth/weak-password': message += 'Password too weak.'; break;
-                    case 'auth/invalid-email': message += 'Invalid email format.'; break;
-                    default: message += error.message;
+                    case 'auth/email-already-in-use':
+                        message += 'Email already registered.';
+                        break;
+                    case 'auth/weak-password':
+                        message += 'Password too weak.';
+                        break;
+                    case 'auth/invalid-email':
+                        message += 'Invalid email format.';
+                        break;
+                    case 'permission-denied':
+                    case 'firestore/permission-denied':
+                        message += 'Invitation unavailable or Firestore rules are not deployed yet.';
+                        break;
+                    default:
+                        message += error.message || 'Please check your invitation and try again.';
                 }
                 showAlert(message, 'error');
             } finally {
+                registrationInProgress = false;
                 btn.innerHTML = originalHtml;
                 btn.disabled = false;
             }
