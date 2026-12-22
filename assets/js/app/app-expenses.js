@@ -264,7 +264,7 @@ EnhancedExpenseTracker.prototype.renderAll = function() {
 EnhancedExpenseTracker.prototype.renderDashboardSidebar = function() {
     const recentExpenses = [...this.expenses]
         .sort((a, b) => new Date(b.date) - new Date(a.date))
-        .slice(0, 5);
+        .slice(0, 12);
     
     const recentContainer = document.getElementById('recentExpenses');
     if (!recentContainer) return;
@@ -278,10 +278,21 @@ EnhancedExpenseTracker.prototype.renderDashboardSidebar = function() {
         `;
     } else {
         recentContainer.innerHTML = recentExpenses.map(expense => {
-            const category = this.categories[expense.category];
+            const category = this.categories[expense.category] || this.categories.other;
+            const formattedDate = new Date(expense.date).toLocaleDateString('en-US', {
+                month: 'short',
+                day: 'numeric'
+            });
+
             return `
-                <div class="recent-item" onclick="tracker.openEditModal(${expense.id})" style="cursor: pointer;">
-                    <div class="recent-description">${this.escapeHtml(expense.description)}</div>
+                <div class="recent-item" onclick="tracker.openEditModal(${expense.id})" role="button" tabindex="0" aria-label="Edit ${this.escapeHtml(expense.description)} expense">
+                    <div class="recent-item-main">
+                        <span class="recent-category-icon" aria-hidden="true">${category.icon}</span>
+                        <div class="recent-copy">
+                            <div class="recent-description">${this.escapeHtml(expense.description)}</div>
+                            <div class="recent-meta">${category.name} <span aria-hidden="true">·</span> ${formattedDate}</div>
+                        </div>
+                    </div>
                     <div class="recent-amount" style="color: ${category.color}">
                         ${this.formatAmount(expense.amount)}
                     </div>
