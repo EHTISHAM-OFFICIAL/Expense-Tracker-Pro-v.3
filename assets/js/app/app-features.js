@@ -123,17 +123,7 @@ EnhancedExpenseTracker.prototype.generateSpendingHeatmap = function() {
     const controls = document.getElementById('heatmapControls');
     if (!container) return;
 
-    if (controls) {
-        controls.style.display = 'flex';
-        if (!controls.dataset.sizeControlsBound) {
-            controls.dataset.sizeControlsBound = 'true';
-            controls.addEventListener('click', event => {
-                const button = event.target.closest('.heatmap-size-btn');
-                if (!button || !controls.contains(button)) return;
-                this.changeHeatmapSize(button.dataset.size);
-            });
-        }
-    }
+    if (controls) controls.style.display = 'flex';
 
     const currentYear = new Date().getFullYear();
     const yearData = {};

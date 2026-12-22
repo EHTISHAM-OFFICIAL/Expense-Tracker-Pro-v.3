@@ -5,6 +5,18 @@ EnhancedExpenseTracker.prototype.setupEventListeners = function () {
   if (this._eventListenersSetup) return;
   this._eventListenersSetup = true;
 
+  // Heatmap size controls — bind once during app initialization
+  const heatmapControls = document.getElementById("heatmapControls");
+  if (heatmapControls && !heatmapControls.dataset.sizeControlsBound) {
+    heatmapControls.dataset.sizeControlsBound = "true";
+    heatmapControls.addEventListener("click", (event) => {
+      const button = event.target.closest(".heatmap-size-btn");
+      if (!button || !heatmapControls.contains(button)) return;
+      event.preventDefault();
+      this.changeHeatmapSize(button.dataset.size);
+    });
+  }
+
   // Navigation tabs
   document.querySelectorAll(".nav-tab").forEach((tab) => {
     tab.addEventListener("click", (e) => {
