@@ -1,22 +1,6 @@
 // app-events.js — Event listeners, mobile menu, tooltip fix
 
-// Delegate heatmap controls from document so clicks work even if the
-// Analytics section or tracker instance is initialized after this file loads.
-if (!document.documentElement.dataset.heatmapSizeHandlerBound) {
-  document.documentElement.dataset.heatmapSizeHandlerBound = "true";
-  document.addEventListener("click", (event) => {
-    const button = event.target.closest?.("#heatmapControls .heatmap-size-btn");
-    if (!button) return;
-
-    event.preventDefault();
-    const tracker = window.tracker;
-    if (tracker && typeof tracker.changeHeatmapSize === "function") {
-      tracker.changeHeatmapSize(button.dataset.size);
-    } else {
-      console.error("Heatmap size control clicked before the tracker was ready.");
-    }
-  });
-}
+// Heatmap size buttons call the tracker directly from their HTML onclick handlers.
 
 EnhancedExpenseTracker.prototype.setupEventListeners = function () {
   // Prevent duplicate event listeners
