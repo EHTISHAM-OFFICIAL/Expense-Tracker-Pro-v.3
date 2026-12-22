@@ -356,9 +356,9 @@ EnhancedExpenseTracker.prototype.calculateFinancialHealthScore = function() {
     });
     
     const healthScore = document.getElementById('healthScore');
-    if (healthScore) healthScore.textContent = score;
+    if (healthScore) healthScore.textContent = this.expenses.length ? score : '—';
     
-    const percentage = (score / 100) * 100;
+    const percentage = this.expenses.length ? score : 0;
     const circle = document.getElementById('healthScoreCircle');
     if (circle) circle.style.background = `conic-gradient(var(--accent-1) 0% ${percentage}%, var(--bg-tertiary) ${percentage}% 100%)`;
     
@@ -867,6 +867,7 @@ EnhancedExpenseTracker.prototype.applySuggestion = function(suggestion) {
     if (amountInput) amountInput.value = suggestion.amount.toFixed(2);
     const categorySelect = document.getElementById('category');
     if (categorySelect) categorySelect.value = suggestion.category;
+    this.syncCategoryChips();
     const paymentMethodSelect = document.getElementById('paymentMethod');
     if (paymentMethodSelect) paymentMethodSelect.value = suggestion.paymentMethod;
     

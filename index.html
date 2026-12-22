@@ -65,64 +65,19 @@
                   <i class="fas fa-palette" aria-hidden="true"></i> <span class="btn-text">Theme</span>
                 </button>
                 <div class="dropdown-menu" id="themeDropdown">
-                  <div class="dropdown-option" data-theme="dark">
-                    <div
-                      style="
-                        width: 20px;
-                        height: 20px;
-                        border-radius: 50%;
-                        background: #0f172a;
-                        border: 2px solid var(--glass-border);
-                      "
-                    ></div>
+                  <div class="dropdown-option" data-theme="dark"><span class="swatch swatch-dark" aria-hidden="true"></span>
                     <span>Dark</span>
                   </div>
-                  <div class="dropdown-option" data-theme="light">
-                    <div
-                      style="
-                        width: 20px;
-                        height: 20px;
-                        border-radius: 50%;
-                        background: #ffffff;
-                        border: 2px solid var(--glass-border);
-                      "
-                    ></div>
+                  <div class="dropdown-option" data-theme="light"><span class="swatch swatch-light" aria-hidden="true"></span>
                     <span>Light</span>
                   </div>
-                  <div class="dropdown-option" data-theme="nord">
-                    <div
-                      style="
-                        width: 20px;
-                        height: 20px;
-                        border-radius: 50%;
-                        background: #2e3440;
-                        border: 2px solid var(--glass-border);
-                      "
-                    ></div>
+                  <div class="dropdown-option" data-theme="nord"><span class="swatch swatch-nord" aria-hidden="true"></span>
                     <span>Nord</span>
                   </div>
-                  <div class="dropdown-option" data-theme="ocean">
-                    <div
-                      style="
-                        width: 20px;
-                        height: 20px;
-                        border-radius: 50%;
-                        background: #f0f9ff;
-                        border: 2px solid var(--glass-border);
-                      "
-                    ></div>
+                  <div class="dropdown-option" data-theme="ocean"><span class="swatch swatch-ocean" aria-hidden="true"></span>
                     <span>Ocean</span>
                   </div>
-                  <div class="dropdown-option" data-theme="sunset">
-                    <div
-                      style="
-                        width: 20px;
-                        height: 20px;
-                        border-radius: 50%;
-                        background: #fff7ed;
-                        border: 2px solid var(--glass-border);
-                      "
-                    ></div>
+                  <div class="dropdown-option" data-theme="sunset"><span class="swatch swatch-sunset" aria-hidden="true"></span>
                     <span>Sunset</span>
                   </div>
                 </div>
@@ -362,6 +317,13 @@
 
           <div>
         <!-- Financial Health Score -->
+            <div class="card mb-4">
+              <div class="card-header">
+                <h2 class="card-title">Where your money went</h2>
+                <span class="card-note">This month</span>
+              </div>
+              <div id="categoryBreakdown"></div>
+            </div>
         <div class="card mb-4 health-card">
           <div class="card-header">
             <h2 class="card-title">
@@ -382,7 +344,7 @@
                 <div class="score-label">/ 100</div>
               </div>
             </div>
-            <div class="score-breakdown" id="healthScoreBreakdown"></div>
+            <details class="health-details"><summary>See how it is scored</summary><div class="score-breakdown" id="healthScoreBreakdown"></div></details>
           </div>
         </div>
 
@@ -408,29 +370,6 @@
           </div>
         </div>
 
-            <div class="card mb-4 card-glow">
-              <div class="card-header">
-                <h2 class="card-title">
-                  <i class="fas fa-history"></i> Recent Expenses
-                </h2>
-                <div class="info-tooltip">
-                  <div class="info-icon">?</div>
-                  <div class="tooltip-content">
-                    Shows your most recent expenses. Select one to edit it.
-                  </div>
-                </div>
-              </div>
-              <div class="recent-expenses" id="recentExpenses"></div>
-            </div>
-
-            <div class="card card-glow">
-              <div class="card-header">
-                <h2 class="card-title">
-                  <i class="fas fa-bolt"></i> Quick Stats
-                </h2>
-              </div>
-              <div class="quick-stats-grid" id="quickStats"></div>
-            </div>
           </div>
         </div>
       </div>
@@ -732,6 +671,39 @@
         <form id="expenseForm">
           <input type="hidden" id="editingExpenseId" />
           <div class="form-grid">
+            <div class="form-group full-width amount-group">
+              <label for="amount" class="form-label">Amount *</label>
+              <div class="input-with-icon">
+                <div class="input-icon">
+                  <i class="fas fa-money-bill-wave"></i>
+                </div>
+                <input
+                  type="number"
+                  id="amount"
+                  inputmode="decimal"
+                  class="form-input"
+                  step="0.01"
+                  min="0.01"
+                  placeholder="0.00"
+                  required
+                />
+              </div>
+            </div>
+            <div class="form-group full-width">
+              <label for="category" class="form-label">Category *</label
+              ><select id="category" class="form-select" required>
+                <option value="">Select Category</option>
+                <option value="food">🍔 Food</option>
+                <option value="transport">🚗 Transport</option>
+                <option value="entertainment">🎬 Entertainment</option>
+                <option value="utilities">💡 Utilities</option>
+                <option value="shopping">🛍️ Shopping</option>
+                <option value="health">💊 Health</option>
+                <option value="education">📚 Education</option>
+                <option value="other">📦 Other</option>
+              </select>
+              <div class="category-chips" id="categoryChips" role="group" aria-label="Category"></div>
+            </div>
             <div class="form-group full-width">
               <label for="description" class="form-label">Description *</label>
               <div class="input-with-icon">
@@ -745,37 +717,6 @@
                 />
               </div>
               <div class="predictive-dropdown" id="predictiveDropdown"></div>
-            </div>
-            <div class="form-group">
-              <label for="amount" class="form-label">Amount *</label>
-              <div class="input-with-icon">
-                <div class="input-icon">
-                  <i class="fas fa-money-bill-wave"></i>
-                </div>
-                <input
-                  type="number"
-                  id="amount"
-                  class="form-input"
-                  step="0.01"
-                  min="0.01"
-                  placeholder="0.00"
-                  required
-                />
-              </div>
-            </div>
-            <div class="form-group">
-              <label for="category" class="form-label">Category *</label
-              ><select id="category" class="form-select" required>
-                <option value="">Select Category</option>
-                <option value="food">🍔 Food</option>
-                <option value="transport">🚗 Transport</option>
-                <option value="entertainment">🎬 Entertainment</option>
-                <option value="utilities">💡 Utilities</option>
-                <option value="shopping">🛍️ Shopping</option>
-                <option value="health">💊 Health</option>
-                <option value="education">📚 Education</option>
-                <option value="other">📦 Other</option>
-              </select>
             </div>
             <div class="form-group">
               <label for="date" class="form-label">Date *</label>
@@ -807,7 +748,7 @@
               </div>
             </div>
           </div>
-          <div style="display: flex; gap: 10px; margin-bottom: 20px">
+          <div class="form-actions">
             <button
               type="button"
               class="btn btn-secondary"

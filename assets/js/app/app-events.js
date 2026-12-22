@@ -124,6 +124,7 @@ EnhancedExpenseTracker.prototype.setupEventListeners = function () {
   });
 
   // Add expense button
+  document.getElementById("addExpenseBtn")?.setAttribute("title", "Add expense (N)");
   const addExpenseBtn = document.getElementById("addExpenseBtn");
   if (addExpenseBtn) {
     addExpenseBtn.addEventListener("click", () => {
@@ -472,6 +473,14 @@ EnhancedExpenseTracker.prototype.setupEventListeners = function () {
       }
     });
   }
+
+  // Press N anywhere to add an expense
+  document.addEventListener("keydown", (e) => {
+    if (e.key.toLowerCase() !== "n" || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target.closest("input, textarea, select") || document.querySelector(".modal.active")) return;
+    e.preventDefault();
+    this.openAddModal();
+  });
 
   // Mobile menu
   this.setupMobileMenu();

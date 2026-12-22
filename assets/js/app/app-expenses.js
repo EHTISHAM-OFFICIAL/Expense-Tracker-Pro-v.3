@@ -3,6 +3,31 @@
 EnhancedExpenseTracker.prototype.openModal = function() {
     const modal = document.getElementById('expenseModal');
     if (modal) modal.classList.add('active');
+    this.renderCategoryChips();
+    if (!this.editingId) setTimeout(() => document.getElementById('amount')?.focus(), 100);
+};
+
+// Tap-to-pick category buttons that drive the (hidden) select
+EnhancedExpenseTracker.prototype.renderCategoryChips = function() {
+    const container = document.getElementById('categoryChips');
+    const select = document.getElementById('category');
+    if (!container || !select) return;
+    container.innerHTML = Object.entries(this.categories).map(([key, category]) => `
+        <button type="button" data-category="${key}" aria-pressed="${select.value === key}">
+            <span aria-hidden="true">${category.icon}</span>${category.name}
+        </button>`).join('');
+    container.onclick = event => {
+        const chip = event.target.closest('button');
+        if (!chip) return;
+        select.value = chip.dataset.category;
+        this.syncCategoryChips();
+    };
+};
+
+EnhancedExpenseTracker.prototype.syncCategoryChips = function() {
+    const select = document.getElementById('category');
+    document.querySelectorAll('#categoryChips button').forEach(chip =>
+        chip.setAttribute('aria-pressed', String(chip.dataset.category === select.value)));
 };
 
 EnhancedExpenseTracker.prototype.closeModal = function() {
@@ -25,6 +50,9 @@ EnhancedExpenseTracker.prototype.openAddModal = function() {
     if (form) form.reset();
     const dateInput = document.getElementById('date');
     if (dateInput) dateInput.value = localDate();
+    // Start with the payment method used last time
+    const payment = document.getElementById('paymentMethod');
+    if (payment) payment.value = this.expenses[0]?.paymentMethod || 'cash';
     this.openModal();
 };
 
@@ -116,13 +144,83 @@ EnhancedExpenseTracker.prototype.saveExpense = function() {
 };
 
 EnhancedExpenseTracker.prototype.deleteExpense = function(id) {
-    if (!confirm('Are you sure you want to delete this expense? This action cannot be undone.')) {
-        return;
-    }
-    
-    this.expenses = this.expenses.filter(exp => exp.id !== id);
+    const index = this.expenses.findIndex(exp => exp.id === id);
+    if (index === -1) return;
+    const [removed] = this.expenses.splice(index, 1);
     this.saveAllData();
     this.renderAll();
+    this.showUndo(`Deleted "${removed.description}"`, () => {
+        this.expenses.splice(index, 0, removed);
+        this.saveAllData();
+        this.renderAll();
+    });
+};
+
+EnhancedExpenseTracker.prototype.showUndo = function(message, undo) {
+    document.getElementById('undoToast')?.remove();
+    const toast = document.createElement('div');
+    toast.id = 'undoToast';
+    toast.setAttribute('role', 'status');
+    const text = document.createElement('span');
+    text.textContent = message;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = 'Undo';
+    button.onclick = () => { toast.remove(); undo(); };
+    toast.append(text, button);
+    document.body.appendChild(toast);
+    setTimeout(() => toast.remove(), 7000);
+};
+
+// Spending by category for the current month; click a row to filter the list
+EnhancedExpenseTracker.prototype.renderCategoryBreakdown = function() {
+    const container = document.getElementById('categoryBreakdown');
+    if (!container) return;
+    const month = localDate().slice(0, 7);
+    const totals = {};
+    this.expenses
+        .filter(exp => String(exp.date).slice(0, 7) === month)
+        .forEach(exp => totals[exp.category] = (totals[exp.category] || 0) + exp.amount);
+    const rows = Object.entries(totals).sort((a, b) => b[1] - a[1]);
+    const total = rows.reduce((sum, row) => sum + row[1], 0);
+    if (!rows.length) {
+        container.innerHTML = '<p class="card-note">Your categories will show here after your first expense this month.</p>';
+        return;
+    }
+    container.innerHTML = rows.map(([key, amount]) => {
+        const category = this.categories[key] || this.categories.other;
+        return `
+            <button type="button" class="cat-row" onclick="tracker.filterByCategory('${this.categories[key] ? key : 'other'}')"
+                aria-pressed="${this.filters.category === key}">
+                <span>${category.icon} ${category.name}</span>
+                <span class="cat-amount">${this.formatAmount(amount)}<small>${Math.round(amount / total * 100)}%</small></span>
+                <span class="cat-bar"><span style="width: ${amount / rows[0][1] * 100}%; background: ${category.color}"></span></span>
+            </button>`;
+    }).join('');
+};
+
+EnhancedExpenseTracker.prototype.filterByCategory = function(category) {
+    const next = this.filters.category === category ? '' : category;
+    // Show the same month the breakdown is based on
+    this.filters.category = next;
+    this.filters.quickFilter = next ? 'month' : 'all';
+    const select = document.getElementById('categoryFilter');
+    if (select) select.value = next;
+    document.querySelectorAll('.quick-filter-btn').forEach(btn =>
+        btn.classList.toggle('active', btn.dataset.filter === this.filters.quickFilter));
+    this.applyFilters();
+    this.renderCategoryBreakdown();
+};
+
+EnhancedExpenseTracker.prototype.dayLabel = function(date) {
+    const days = Math.round((new Date(`${localDate()}T00:00:00`) - new Date(`${date}T00:00:00`)) / 86400000);
+    if (days === 0) return 'Today';
+    if (days === 1) return 'Yesterday';
+    const value = new Date(`${date}T00:00:00`);
+    if (Number.isNaN(value.getTime())) return 'No date';
+    const options = { weekday: 'short', month: 'short', day: 'numeric' };
+    if (value.getFullYear() !== new Date().getFullYear()) options.year = 'numeric';
+    return value.toLocaleDateString('en-US', options);
 };
 
 EnhancedExpenseTracker.prototype.applyFilters = function() {
@@ -233,6 +331,7 @@ EnhancedExpenseTracker.prototype.renderAll = function() {
     this.renderStats();
     this.updateBudgetDisplay();
     this.renderDashboardSidebar();
+    this.renderCategoryBreakdown();
     const expenseCountBadge = document.getElementById('expenseCountBadge');
     if (expenseCountBadge) expenseCountBadge.textContent = this.expenses.length;
     
@@ -363,17 +462,29 @@ EnhancedExpenseTracker.prototype.renderExpenses = function() {
     `;
     
     if (this.filteredExpenses.length === 0) {
+        const isNew = this.expenses.length === 0;
         container.innerHTML = `
             <div class="empty-state">
-                <div class="empty-icon">
-                    <i class="fas fa-receipt"></i>
-                </div>
-                <p>No expenses found matching your filters</p>
-                <p style="font-size: 14px; margin-top: 10px;">Try adjusting your search criteria or add a new expense</p>
+                <div class="empty-icon"><i class="fas fa-receipt"></i></div>
+                <p>${isNew ? 'No expenses yet' : 'No expenses match your search or filters'}</p>
+                <button type="button" class="btn btn-primary" onclick="${isNew ? 'tracker.openAddModal()' : 'tracker.clearFilters()'}">
+                    ${isNew ? 'Add your first expense' : 'Show all expenses'}
+                </button>
             </div>
         `;
         return;
     }
+
+    const byDate = this.filters.sort === 'newest' || this.filters.sort === 'oldest';
+    let lastDate = null;
+    const heading = expense => {
+        if (!byDate || expense.date === lastDate) return '';
+        lastDate = expense.date;
+        const dayTotal = this.filteredExpenses
+            .filter(exp => exp.date === expense.date)
+            .reduce((sum, exp) => sum + exp.amount, 0);
+        return `<h3 class="day-heading"><span>${this.dayLabel(expense.date)}</span><span>${this.formatAmount(dayTotal)}</span></h3>`;
+    };
     
     container.innerHTML = this.filteredExpenses.map(expense => {
         const category = this.categories[expense.category];
@@ -386,19 +497,18 @@ EnhancedExpenseTracker.prototype.renderExpenses = function() {
         
         const hasReceipt = expense.receiptImage;
         
-        return `
-            <div class="expense-item slide-up">
+        return `${heading(expense)}
+            <div class="expense-item">
                 <div class="expense-icon" style="background: ${category.color}20; color: ${category.color};">
                     ${category.icon}
                 </div>
                 <div class="expense-details">
                     <div class="expense-description">${this.escapeHtml(expense.description)}</div>
                     <div class="expense-meta">
-                        <div class="expense-date">
-                            <i class="far fa-calendar"></i> ${formattedDate}
-                        </div>
+                        ${byDate ? '' : `<div class="expense-date">${formattedDate}</div>`}
+                        <div class="expense-category">${category.name}</div>
                         <div class="expense-payment">
-                            <i class="far fa-credit-card"></i> ${payment.icon} ${payment.name}
+                            ${payment.name}
                         </div>
                         ${hasReceipt ? `
                             <div class="expense-receipt" style="color: var(--accent-1);">
@@ -421,10 +531,10 @@ EnhancedExpenseTracker.prototype.renderExpenses = function() {
                             <i class="fas fa-receipt"></i>
                         </button>
                     ` : ''}
-                    <button class="icon-btn edit" onclick="tracker.openEditModal(${expense.id})" title="Edit expense">
+                    <button class="icon-btn edit" onclick="tracker.openEditModal(${expense.id})" title="Edit expense" aria-label="Edit expense">
                         <i class="fas fa-edit"></i>
                     </button>
-                    <button class="icon-btn delete" onclick="tracker.deleteExpense(${expense.id})" title="Delete expense">
+                    <button class="icon-btn delete" onclick="tracker.deleteExpense(${expense.id})" title="Delete expense" aria-label="Delete expense">
                         <i class="fas fa-trash"></i>
                     </button>
                 </div>

@@ -195,3 +195,70 @@ body { font-variant-numeric: tabular-nums; }
 }
 
 #dashboardPage .header, #dashboardPage .header * { animation: none; opacity: 1; }
+
+/* Theme swatches: page colour + accent */
+.swatch { width: 22px; height: 22px; flex: none; border-radius: 50%; border: 2px solid var(--text-muted); background: linear-gradient(135deg, var(--a) 50%, var(--b) 50%); }
+.swatch-dark { --a: #14201f; --b: #45c795; }
+.swatch-light { --a: #ffffff; --b: #0b7a57; }
+.swatch-nord { --a: #3b4252; --b: #5e81ac; }
+.swatch-ocean { --a: #bae6fd; --b: #0284c7; }
+.swatch-sunset { --a: #fed7aa; --b: #f97316; }
+
+/* Redundant refresh buttons: data updates itself */
+#dashboardPage .refresh-btn, #dashboardPage #applyFiltersBtn { display: none; }
+#dashboardPage .header .dropdown-menu { background: var(--bg-secondary); }
+
+#dashboardPage .day-heading { display: flex; justify-content: space-between; margin: 0; padding: 18px 2px 6px; font-size: 12.5px; font-weight: 700; color: var(--text-secondary); border-bottom: 1px solid var(--border-color); }
+#dashboardPage .day-heading span:last-child { font-weight: 600; }
+#dashboardPage .expense-item:has(+ .day-heading), #dashboardPage .expense-item:last-child { border-bottom: 0; }
+#dashboardPage .empty-state .btn { margin-top: 14px; }
+
+.card-note { font-size: 13px; color: var(--text-secondary); }
+.cat-row { display: grid; grid-template-columns: 1fr auto; gap: 7px 10px; width: 100%; padding: 9px 8px; border: 0; border-radius: 10px; background: none; color: var(--text-primary); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.cat-row:hover, .cat-row[aria-pressed="true"] { background: var(--bg-tertiary); }
+.cat-amount { font-weight: 700; }
+.cat-amount small { display: inline-block; min-width: 36px; text-align: right; font-weight: 500; color: var(--text-secondary); }
+.cat-bar { grid-column: 1 / -1; height: 4px; border-radius: 9px; background: var(--border-color); overflow: hidden; }
+.cat-bar span { display: block; height: 100%; }
+
+.health-details summary { cursor: pointer; text-align: center; font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+.health-details[open] summary { margin-bottom: 14px; }
+
+/* Add / edit expense form */
+#expenseModal .modal-content { max-width: 500px; max-height: 92vh; max-height: 92dvh; overflow-y: auto; background: var(--bg-secondary); }
+#expenseModal .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+#expenseModal .full-width { grid-column: 1 / -1; }
+#expenseModal .input-with-icon, #expenseModal input, #expenseModal select, #expenseModal textarea { width: 100%; min-width: 0; }
+#expenseModal textarea { min-height: 64px; }
+#expenseModal .amount-group input { font-size: 28px; font-weight: 800; }
+#expenseModal #category { position: absolute; opacity: 0; pointer-events: none; height: 1px; width: 1px; }
+.category-chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.category-chips button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 9px 2px; border: 1px solid var(--border-color); border-radius: 12px; background: none; color: var(--text-secondary); font: inherit; font-size: 11px; cursor: pointer; overflow-wrap: anywhere; }
+.category-chips button span { font-size: 20px; }
+.category-chips button[aria-pressed="true"] { border-color: var(--accent-1); box-shadow: inset 0 0 0 1px var(--accent-1); color: var(--text-primary); background: var(--bg-tertiary); }
+.form-actions { display: flex; gap: 10px; }
+.form-actions .btn { flex: 1; white-space: nowrap; }
+.form-actions .btn-primary { flex: 2; justify-content: center; }
+
+#undoToast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 100002; display: flex; align-items: center; gap: 16px; width: max-content; max-width: calc(100vw - 32px); padding: 12px 14px 12px 18px; border-radius: 12px; background: var(--text-primary); color: var(--bg-primary); font-size: 14px; }
+#undoToast span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+#undoToast button { border: 0; background: none; color: inherit; font: inherit; font-weight: 800; text-decoration: underline; cursor: pointer; padding: 4px 6px; }
+
+@media (max-width: 768px) {
+  /* Header menus open as a sheet above the tab bar so they never leave the screen */
+  #dashboardPage .header .dropdown-menu { position: fixed; top: auto; left: 12px; right: 12px; bottom: calc(80px + env(safe-area-inset-bottom)); max-height: 65vh; overflow-y: auto; }
+  #expenseModal .modal-content { width: calc(100% - 20px); padding: 20px 16px; }
+  #undoToast { bottom: calc(150px + env(safe-area-inset-bottom)); }
+}
+
+#expenseModal input[type="number"] { appearance: textfield; -moz-appearance: textfield; }
+#expenseModal input[type="number"]::-webkit-inner-spin-button, #expenseModal input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.form-actions .btn { flex: 1 1 auto; justify-content: center; }
+.form-actions .btn-primary { flex: 2 1 auto; }
+@media (max-width: 480px) {
+  #expenseModal .form-grid { grid-template-columns: minmax(0, 1fr); }
+  .category-chips button { font-size: 10px; letter-spacing: -0.02em; padding-inline: 0; }
+}
+
+#dashboardPage .expenses-list { gap: 0; }
+#dashboardPage .expense-item { flex: none; }
