@@ -236,7 +236,8 @@ class EnhancedExpenseTracker {
     
     formatAmount(amount) {
         const symbol = this.currencies[this.currency].symbol;
-        return `${symbol}${amount.toFixed(2)}`;
+        const digits = Number.isInteger(Math.round(amount * 100) / 100) ? 0 : 2;
+        return `${symbol}${amount.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
     }
     
     changeCurrency(currency) {

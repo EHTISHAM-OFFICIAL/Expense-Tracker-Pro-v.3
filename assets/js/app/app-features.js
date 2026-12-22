@@ -84,10 +84,8 @@ EnhancedExpenseTracker.prototype.updateBudgetDisplay = function() {
     if (budgetDisplay) {
         if (this.budget > 0) {
             budgetDisplay.textContent = `Budget: ${this.formatAmount(this.budget)}`;
-            budgetDisplay.style.color = 'var(--text-primary)';
         } else {
             budgetDisplay.textContent = 'No budget set';
-            budgetDisplay.style.color = 'var(--text-secondary)';
         }
     }
     
@@ -96,11 +94,19 @@ EnhancedExpenseTracker.prototype.updateBudgetDisplay = function() {
     const budgetPercent = document.getElementById('budgetPercent');
     if (budgetPercent) budgetPercent.textContent = `${Math.min(percentage, 100).toFixed(1)}%`;
     const budgetRemaining = document.getElementById('budgetRemaining');
-    if (budgetRemaining) budgetRemaining.textContent = this.formatAmount(remaining > 0 ? remaining : 0);
+    if (budgetRemaining) budgetRemaining.textContent = this.budget > 0 ? this.formatAmount(Math.abs(remaining)) : '—';
+    const remainingLabel = document.getElementById('budgetRemainingLabel');
+    if (remainingLabel) remainingLabel.textContent = this.budget > 0 && remaining < 0 ? 'Over budget by' : 'Left to spend';
+    // Marker showing how far through the month we are
+    const pace = document.getElementById('pace');
+    if (pace) {
+        pace.style.setProperty('--today', `${today.getDate() / lastDay.getDate() * 100}%`);
+        pace.classList.toggle('has-budget', this.budget > 0);
+    }
     const daysLeftEl = document.getElementById('daysLeft');
     if (daysLeftEl) daysLeftEl.textContent = daysLeft;
     const dailyBudgetEl = document.getElementById('dailyBudget');
-    if (dailyBudgetEl) dailyBudgetEl.textContent = this.formatAmount(dailyBudget);
+    if (dailyBudgetEl) dailyBudgetEl.textContent = this.budget > 0 ? this.formatAmount(Math.floor(dailyBudget)) : '—';
     
     const progressBar = document.getElementById('budgetProgress');
     if (progressBar) {
@@ -359,7 +365,7 @@ EnhancedExpenseTracker.prototype.calculateFinancialHealthScore = function() {
     const breakdownContainer = document.getElementById('healthScoreBreakdown');
     if (breakdownContainer) {
         breakdownContainer.innerHTML = breakdown.map(item => `
-            <div class="breakdown-item">
+            <div class="breakdown-item" style="--pct: ${item.score / item.max * 100}%">
                 <div>
                     <div style="font-weight: 600; font-size: 14px;">${item.name}</div>
                     <div style="font-size: 12px; color: var(--text-secondary);">${item.description}</div>

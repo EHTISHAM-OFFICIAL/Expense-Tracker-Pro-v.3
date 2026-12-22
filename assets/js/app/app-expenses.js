@@ -515,8 +515,8 @@ EnhancedExpenseTracker.prototype.renderStats = function() {
         const sorted = [...this.expenses].sort((a, b) => new Date(b.date) - new Date(a.date));
         const lastDate = new Date(sorted[0].date);
         const today = new Date();
-        const diffTime = Math.abs(today - lastDate);
-        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+        // Compare calendar days, not clock times
+        const diffDays = Math.round((new Date(`${localDate(today)}T00:00:00`) - new Date(`${sorted[0].date}T00:00:00`)) / (1000 * 60 * 60 * 24));
         
         if (diffDays === 0) lastTransaction = 'Today';
         else if (diffDays === 1) lastTransaction = 'Yesterday';

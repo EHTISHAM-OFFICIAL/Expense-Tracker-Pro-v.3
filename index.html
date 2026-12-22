@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Expense Tracker Pro - Dashboard</title>
     <link
-      href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
     <link
@@ -13,6 +13,7 @@
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
     />
     <link rel="stylesheet" href="assets/css/styles.css" />
+    <link rel="stylesheet" href="assets/css/dashboard.css" />
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@4/dist/tesseract.min.js"></script>
@@ -60,8 +61,8 @@
             <div class="header-controls">
               <!-- Theme Selector -->
               <div class="dropdown-container">
-                <button class="btn btn-secondary" id="themeBtn">
-                  <i class="fas fa-palette"></i> Theme
+                <button class="btn btn-secondary" id="themeBtn" aria-label="Theme">
+                  <i class="fas fa-palette" aria-hidden="true"></i> <span class="btn-text">Theme</span>
                 </button>
                 <div class="dropdown-menu" id="themeDropdown">
                   <div class="dropdown-option" data-theme="dark">
@@ -159,8 +160,8 @@
 
               <!-- Export Menu -->
               <div class="dropdown-container">
-                <button class="btn btn-secondary" id="exportBtn">
-                  <i class="fas fa-download"></i> Export
+                <button class="btn btn-secondary" id="exportBtn" aria-label="Export">
+                  <i class="fas fa-download" aria-hidden="true"></i> <span class="btn-text">Export</span>
                 </button>
                 <div class="dropdown-menu" id="exportDropdown">
                   <div class="dropdown-option" data-export="json">
@@ -180,8 +181,8 @@
 
               <!-- Import Button -->
               <div class="dropdown-container">
-                <button class="btn btn-secondary" id="importBtn">
-                  <i class="fas fa-upload"></i> Import
+                <button class="btn btn-secondary" id="importBtn" aria-label="Import">
+                  <i class="fas fa-upload" aria-hidden="true"></i> <span class="btn-text">Import</span>
                 </button>
                 <input
                   type="file"
@@ -192,8 +193,8 @@
               </div>
 
               <!-- Logout Button -->
-              <button class="btn btn-secondary" id="logoutHeaderBtn">
-                <i class="fas fa-sign-out-alt"></i> Logout
+              <button class="btn btn-secondary" id="logoutHeaderBtn" aria-label="Logout">
+                <i class="fas fa-sign-out-alt" aria-hidden="true"></i> <span class="btn-text">Logout</span>
               </button>
 
               <!-- Add Expense Button -->
@@ -209,109 +210,39 @@
           </div>
         </header>
 
-        <!-- Statistics Cards -->
-        <div class="stats-grid">
-          <div class="card stat-card card-glow">
-            <div class="stat-icon" style="background: var(--gradient-1)">
-              <i class="fas fa-wallet"></i>
-            </div>
-            <div class="stat-label">Total Expenses</div>
-            <div class="stat-value" id="totalBalance">₨0.00</div>
-            <div class="stat-change positive" id="balanceChange">
-              <i class="fas fa-arrow-up"></i> 0% vs last month
-            </div>
+        <!-- This month -->
+        <section class="hero" aria-label="This month">
+          <div class="hero-spend">
+            <h1 class="hero-label">Spent this month</h1>
+            <div class="hero-amount" id="monthExpenses">₨0</div>
+            <div class="stat-change" id="monthChange"></div>
           </div>
-
-          <div class="card stat-card card-glow">
-            <div class="stat-icon" style="background: var(--gradient-2)">
-              <i class="fas fa-calendar-alt"></i>
+          <dl class="hero-facts">
+            <div><dt id="budgetRemainingLabel">Left to spend</dt><dd id="budgetRemaining">₨0</dd></div>
+            <div><dt>Per day from now</dt><dd id="dailyBudget">₨0</dd></div>
+            <div><dt>Days left</dt><dd id="daysLeft">30</dd></div>
+          </dl>
+          <div class="hero-budget">
+            <div class="pace" id="pace">
+              <div class="progress-bar"><div class="progress-fill" id="budgetProgress" style="width: 0%"></div></div>
+              <span class="pace-today" title="Where you would be today if you spent evenly"></span>
             </div>
-            <div class="stat-label">This Month</div>
-            <div class="stat-value" id="monthExpenses">₨0.00</div>
-            <div class="stat-change" id="monthChange">
-              <i class="fas fa-minus"></i> 0% vs last month
-            </div>
-          </div>
-
-          <div class="card stat-card card-glow">
-            <div class="stat-icon" style="background: var(--gradient-3)">
-              <i class="fas fa-chart-line"></i>
-            </div>
-            <div class="stat-label">
-              Daily Average
-              <div class="info-tooltip">
-                <div class="info-icon">?</div>
-                <div class="tooltip-content">
-                  Calculated by summing all expenses from the last 30 days and
-                  dividing by 30.
-                </div>
-              </div>
-            </div>
-            <div class="stat-value" id="avgPerDay">₨0.00</div>
-            <div class="stat-change">
-              <i class="fas fa-history"></i> Last 30 days
-            </div>
-          </div>
-
-          <div class="card stat-card card-glow">
-            <div class="stat-icon" style="background: var(--gradient-1)">
-              <i class="fas fa-receipt"></i>
-            </div>
-            <div class="stat-label">Total Transactions</div>
-            <div class="stat-value" id="transactionCount">0</div>
-            <div class="stat-change">
-              <i class="fas fa-calendar-day"></i
-              ><span id="lastTransaction">No expenses yet</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Financial Health Score -->
-        <div class="card mb-4 card-glow">
-          <div class="card-header">
-            <h2 class="card-title">
-              <i class="fas fa-heartbeat"></i> Financial Health Score
-            </h2>
-            <div class="info-tooltip">
-              <div class="info-icon">?</div>
-              <div class="tooltip-content">
-                Based on budget adherence, savings rate, spending consistency,
-                debt management, and emergency fund status.
+            <div class="hero-budget-row">
+              <p><span id="budgetPercent">0%</span> used · <span id="budgetDisplay">No budget set</span><span id="budgetSpent" hidden></span></p>
+              <div class="budget-input-container">
+                <input type="number" class="budget-input" id="budgetInput" placeholder="Monthly budget" aria-label="Monthly budget" min="0" step="0.01" />
+                <button class="btn btn-secondary" id="setBudgetBtn">Set budget</button>
               </div>
             </div>
           </div>
-          <div class="health-score">
-            <div class="score-circle" id="healthScoreCircle">
-              <div class="score-circle-inner">
-                <div class="score-value" id="healthScore">0</div>
-                <div class="score-label">/ 100</div>
-              </div>
-            </div>
-            <div class="score-breakdown" id="healthScoreBreakdown"></div>
-          </div>
-        </div>
+        </section>
 
-        <!-- Anomaly Alerts -->
-        <div class="card mb-4 card-glow">
-          <div class="card-header">
-            <h2 class="card-title"><i class="fas fa-bell"></i> Smart Alerts</h2>
-          </div>
-          <div class="alert-container" id="anomalyAlerts">
-            <div class="alert-item">
-              <div class="alert-icon alert-info">
-                <i class="fas fa-info-circle"></i>
-              </div>
-              <div>
-                <div style="font-weight: 600; margin-bottom: 5px">
-                  No alerts yet
-                </div>
-                <div style="color: var(--text-secondary); font-size: 13px">
-                  Add more expenses to get anomaly detection alerts
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+        <dl class="summary">
+          <div><dt>All-time spending</dt><dd id="totalBalance">₨0</dd></div>
+          <div><dt>Daily average, last 30 days</dt><dd id="avgPerDay">₨0</dd></div>
+          <div><dt>Transactions</dt><dd id="transactionCount">0</dd></div>
+          <div><dt>Last expense</dt><dd id="lastTransaction">No expenses yet</dd></div>
+        </dl>
 
         <!-- Main Content -->
         <div class="main-content">
@@ -340,10 +271,30 @@
                     type="text"
                     class="search-input"
                     id="searchInput"
-                    placeholder="Search by description or notes..."
+                    placeholder="Search expenses" aria-label="Search expenses"
                   />
                 </div>
 
+                <div class="quick-filters">
+                  <button class="quick-filter-btn active" data-filter="all">
+                    All Time
+                  </button>
+                  <button class="quick-filter-btn" data-filter="today">
+                    Today
+                  </button>
+                  <button class="quick-filter-btn" data-filter="week">
+                    This Week
+                  </button>
+                  <button class="quick-filter-btn" data-filter="month">
+                    This Month
+                  </button>
+                  <button class="quick-filter-btn" data-filter="year">
+                    This Year
+                  </button>
+                </div>
+
+                <details class="more-filters">
+                  <summary><i class="fas fa-sliders" aria-hidden="true"></i> Filters</summary>
                 <div class="filter-grid">
                   <div class="filter-group">
                     <label class="filter-label">Category</label
@@ -391,25 +342,7 @@
                   </div>
                 </div>
 
-                <div class="quick-filters">
-                  <button class="quick-filter-btn active" data-filter="all">
-                    All Time
-                  </button>
-                  <button class="quick-filter-btn" data-filter="today">
-                    Today
-                  </button>
-                  <button class="quick-filter-btn" data-filter="week">
-                    This Week
-                  </button>
-                  <button class="quick-filter-btn" data-filter="month">
-                    This Month
-                  </button>
-                  <button class="quick-filter-btn" data-filter="year">
-                    This Year
-                  </button>
-                </div>
-
-                <div style="display: flex; gap: 10px; margin-top: 10px">
+                <div class="filter-actions">
                   <button class="clear-filters" id="clearFilters">
                     <i class="fas fa-filter-circle-xmark"></i> Clear All Filters
                   </button>
@@ -417,6 +350,7 @@
                     <i class="fas fa-filter"></i> Apply Filters
                   </button>
                 </div>
+                </details>
               </div>
 
               <div class="results-info" id="resultsInfo">
@@ -427,63 +361,52 @@
           </div>
 
           <div>
-            <div class="card budget-section mb-4 card-glow">
-              <div class="card-header">
-                <h2 class="card-title">
-                  <i class="fas fa-chart-pie"></i> Monthly Budget
-                  <span
-                    id="budgetDisplay"
-                    style="
-                      font-size: 14px;
-                      color: var(--text-secondary);
-                      margin-left: 10px;
-                    "
-                  ></span>
-                </h2>
+        <!-- Financial Health Score -->
+        <div class="card mb-4 health-card">
+          <div class="card-header">
+            <h2 class="card-title">
+              <i class="fas fa-heartbeat"></i> Financial Health Score
+            </h2>
+            <div class="info-tooltip">
+              <div class="info-icon">?</div>
+              <div class="tooltip-content">
+                Based on budget adherence, savings rate, spending consistency,
+                debt management, and emergency fund status.
               </div>
-              <div class="budget-input-container">
-                <div class="input-with-icon" style="flex: 1; min-width: 0">
-                  <div class="input-icon"><i class="fas fa-coins"></i></div>
-                  <input
-                    type="number"
-                    class="budget-input"
-                    id="budgetInput"
-                    placeholder="Enter monthly budget"
-                    min="0"
-                    step="0.01"
-                  />
-                </div>
-                <button class="btn btn-primary btn-pulse" id="setBudgetBtn">
-                  Set
-                </button>
+            </div>
+          </div>
+          <div class="health-score">
+            <div class="score-circle" id="healthScoreCircle">
+              <div class="score-circle-inner">
+                <div class="score-value" id="healthScore">0</div>
+                <div class="score-label">/ 100</div>
               </div>
-              <div class="budget-progress">
-                <div class="progress-bar">
-                  <div
-                    class="progress-fill"
-                    id="budgetProgress"
-                    style="width: 0%"
-                  ></div>
-                </div>
-                <div class="budget-stats">
-                  <span id="budgetSpent">Spent: ₨0.00</span
-                  ><span id="budgetPercent">0%</span
-                  ><span class="budget-remaining" id="budgetRemaining"
-                    >₨0.00</span
-                  >
-                </div>
+            </div>
+            <div class="score-breakdown" id="healthScoreBreakdown"></div>
+          </div>
+        </div>
+
+        <!-- Anomaly Alerts -->
+        <div class="card mb-4 card-glow">
+          <div class="card-header">
+            <h2 class="card-title"><i class="fas fa-bell"></i> Smart Alerts</h2>
+          </div>
+          <div class="alert-container" id="anomalyAlerts">
+            <div class="alert-item">
+              <div class="alert-icon alert-info">
+                <i class="fas fa-info-circle"></i>
               </div>
-              <div style="margin-top: 20px; display: flex; gap: 10px">
-                <div class="quick-stat">
-                  <div class="quick-stat-label">Days Left</div>
-                  <div class="quick-stat-value" id="daysLeft">30</div>
+              <div>
+                <div style="font-weight: 600; margin-bottom: 5px">
+                  No alerts yet
                 </div>
-                <div class="quick-stat">
-                  <div class="quick-stat-label">Daily Budget</div>
-                  <div class="quick-stat-value" id="dailyBudget">₨0.00</div>
+                <div style="color: var(--text-secondary); font-size: 13px">
+                  Add more expenses to get anomaly detection alerts
                 </div>
               </div>
             </div>
+          </div>
+        </div>
 
             <div class="card mb-4 card-glow">
               <div class="card-header">
@@ -493,7 +416,7 @@
                 <div class="info-tooltip">
                   <div class="info-icon">?</div>
                   <div class="tooltip-content">
-                    Shows your 5 most recent expenses.
+                    Shows your most recent expenses. Select one to edit it.
                   </div>
                 </div>
               </div>

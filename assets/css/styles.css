@@ -126,7 +126,7 @@
 
 /* ===== BASE LAYOUT ===== */
 body {
-  font-family: "Inter", sans-serif;
+  font-family: "Manrope", sans-serif;
   background: var(--bg-primary);
   color: var(--text-primary);
   min-height: 100vh;
@@ -214,7 +214,7 @@ body {
 }
 
 .logo-text {
-  font-family: "Poppins", sans-serif;
+  font-family: "Manrope", sans-serif;
   font-size: 28px;
   font-weight: 800;
   background: var(--gradient-1);
@@ -271,7 +271,7 @@ body {
   border: none;
   background: transparent;
   color: var(--text-secondary);
-  font-family: "Poppins", sans-serif;
+  font-family: "Manrope", sans-serif;
   font-weight: 600;
   cursor: pointer;
   transition: var(--transition);
@@ -297,7 +297,7 @@ body {
   padding: 10px 20px;
   border-radius: var(--btn-radius);
   border: none;
-  font-family: "Poppins", sans-serif;
+  font-family: "Manrope", sans-serif;
   font-weight: 600;
   cursor: pointer;
   transition: var(--transition);
@@ -493,7 +493,7 @@ body {
 }
 
 .card-title {
-  font-family: "Poppins", sans-serif;
+  font-family: "Manrope", sans-serif;
   font-size: 20px;
   font-weight: 700;
   display: flex;
@@ -558,7 +558,7 @@ body {
 }
 
 .stat-value {
-  font-family: "Poppins", sans-serif;
+  font-family: "Manrope", sans-serif;
   font-size: 32px;
   font-weight: 800;
   line-height: 1;
@@ -610,7 +610,7 @@ body {
   border: 1px solid var(--glass-border);
   border-radius: 12px;
   color: var(--text-primary);
-  font-family: "Inter", sans-serif;
+  font-family: "Manrope", sans-serif;
   font-size: 14px;
   transition: var(--transition);
 }
@@ -649,7 +649,7 @@ body {
   border: 1px solid var(--glass-border);
   border-radius: 10px;
   color: var(--text-primary);
-  font-family: "Inter", sans-serif;
+  font-family: "Manrope", sans-serif;
   font-size: 13px;
   transition: var(--transition);
 }
@@ -800,7 +800,7 @@ body {
 }
 
 .expense-amount {
-  font-family: "Poppins", sans-serif;
+  font-family: "Manrope", sans-serif;
   font-size: 20px;
   font-weight: 700;
   margin-right: 10px;
@@ -834,7 +834,7 @@ body {
   border-radius: 10px;
   color: var(--text-primary);
   font-size: 14px;
-  font-family: "Inter", sans-serif;
+  font-family: "Manrope", sans-serif;
   width: 100%;
 }
 
@@ -942,7 +942,7 @@ body {
 }
 
 .insight-value {
-  font-family: "Poppins", sans-serif;
+  font-family: "Manrope", sans-serif;
   font-size: 24px;
   font-weight: 700;
   line-height: 1.2;
@@ -993,7 +993,7 @@ body {
 }
 
 .forecast-value {
-  font-family: "Poppins", sans-serif;
+  font-family: "Manrope", sans-serif;
   font-size: 28px;
   font-weight: 700;
   margin: 12px 0;
@@ -1053,7 +1053,7 @@ body {
 }
 
 .advice-title {
-  font-family: "Poppins", sans-serif;
+  font-family: "Manrope", sans-serif;
   font-size: 18px;
   font-weight: 600;
   margin-bottom: 12px;
@@ -1112,7 +1112,7 @@ body {
 }
 
 .prediction-amount {
-  font-family: "Poppins", sans-serif;
+  font-family: "Manrope", sans-serif;
   font-size: 24px;
   font-weight: 700;
   margin: 8px 0;
@@ -1191,7 +1191,7 @@ body {
 }
 
 .modal-title {
-  font-family: "Poppins", sans-serif;
+  font-family: "Manrope", sans-serif;
   font-size: 24px;
   font-weight: 700;
   background: var(--gradient-1);
@@ -1259,7 +1259,7 @@ body {
   border: 1px solid var(--glass-border);
   border-radius: 10px;
   color: var(--text-primary);
-  font-family: "Inter", sans-serif;
+  font-family: "Manrope", sans-serif;
   font-size: 14px;
   transition: var(--transition);
 }
@@ -1459,7 +1459,7 @@ body {
 }
 
 .savings-amount {
-  font-family: "Poppins", sans-serif;
+  font-family: "Manrope", sans-serif;
   font-size: 18px;
   font-weight: 700;
   color: var(--success);
@@ -1479,7 +1479,7 @@ body {
 }
 
 .section-title {
-  font-family: "Poppins", sans-serif;
+  font-family: "Manrope", sans-serif;
   font-size: 22px;
   font-weight: 700;
   display: flex;
@@ -1537,7 +1537,7 @@ body {
 }
 
 .recent-amount {
-  font-family: "Poppins", sans-serif;
+  font-family: "Manrope", sans-serif;
   font-weight: 600;
   font-size: 14px;
 }
@@ -1567,7 +1567,7 @@ body {
 }
 
 .quick-stat-value {
-  font-family: "Poppins", sans-serif;
+  font-family: "Manrope", sans-serif;
   font-size: 16px;
   font-weight: 700;
 }
@@ -1918,7 +1918,7 @@ body {
 }
 
 .score-value {
-  font-family: "Poppins", sans-serif;
+  font-family: "Manrope", sans-serif;
   font-size: 32px;
   font-weight: 800;
   line-height: 1;
@@ -1974,7 +1974,7 @@ body {
 }
 
 .challenge-title {
-  font-family: "Poppins", sans-serif;
+  font-family: "Manrope", sans-serif;
   font-size: 16px;
   font-weight: 600;
   display: flex;
@@ -2195,7 +2195,7 @@ body {
 }
 
 .loan-amount {
-  font-family: "Poppins", sans-serif;
+  font-family: "Manrope", sans-serif;
   font-size: 22px;
   font-weight: 700;
 }
@@ -2250,7 +2250,7 @@ body {
 }
 
 .summary-card .amount {
-  font-family: "Poppins", sans-serif;
+  font-family: "Manrope", sans-serif;
   font-size: 24px;
   font-weight: 700;
   margin-top: 8px;
@@ -2710,7 +2710,7 @@ body {
 
 /* Summary Card Amount Styles */
 .summary-card .amount {
-    font-family: 'Poppins', sans-serif;
+    font-family: "Manrope", sans-serif;
     font-size: 24px;
     font-weight: 700;
     margin-top: 8px;

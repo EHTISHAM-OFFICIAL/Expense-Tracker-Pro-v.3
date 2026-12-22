@@ -327,7 +327,7 @@ EnhancedExpenseTracker.prototype.renderAnalytics = function() {
             let daysWithoutSpending = 0;
             
             if (datesWithSpending.length > 0) {
-                const lastSpendingDate = new Date(datesWithSpending[datesWithSpending.length - 1]);
+                const lastSpendingDate = new Date(`${datesWithSpending[datesWithSpending.length - 1]}T00:00:00`);
                 const diffTime = today - lastSpendingDate;
                 daysWithoutSpending = Math.floor(diffTime / (1000 * 60 * 60 * 24));
             }
