@@ -28,9 +28,9 @@ EnhancedExpenseTracker.prototype.initMonthlyChart = function() {
         data.push(monthExpenses);
     }
     
-    const textColor = getComputedStyle(document.documentElement).getPropertyValue('--text-secondary').trim();
-    const gridColor = getComputedStyle(document.documentElement).getPropertyValue('--border-color').trim();
-    const accentColor = getComputedStyle(document.documentElement).getPropertyValue('--accent-1').trim();
+    const textColor = getComputedStyle(document.body).getPropertyValue('--text-secondary').trim();
+    const gridColor = getComputedStyle(document.body).getPropertyValue('--border-color').trim();
+    const accentColor = getComputedStyle(document.body).getPropertyValue('--accent-1').trim();
     
     if (this.monthlyChart) {
         this.monthlyChart.destroy();
@@ -103,10 +103,15 @@ EnhancedExpenseTracker.prototype.initCategoryChart = function() {
     
     const labels = Object.keys(categoryTotals).map(cat => this.categories[cat].name);
     const data = Object.values(categoryTotals);
-    const colors = Object.keys(categoryTotals).map(cat => this.categories[cat].color);
+    const themePalette = ['--accent-1', '--accent-2', '--accent-3', '--accent-4', '--accent-5', '--accent-6', '--warning', '--error']
+        .map(variable => getComputedStyle(document.body).getPropertyValue(variable).trim())
+        .filter(Boolean);
+    const colors = Object.keys(categoryTotals).map((cat, index) =>
+        themePalette[index % themePalette.length] || this.categories[cat]?.color || '#64748b'
+    );
     
-    const textColor = getComputedStyle(document.documentElement).getPropertyValue('--text-secondary').trim();
-    const bgColor = getComputedStyle(document.documentElement).getPropertyValue('--bg-primary').trim();
+    const textColor = getComputedStyle(document.body).getPropertyValue('--text-secondary').trim();
+    const bgColor = getComputedStyle(document.body).getPropertyValue('--bg-primary').trim();
     
     if (this.categoryChart) {
         this.categoryChart.destroy();

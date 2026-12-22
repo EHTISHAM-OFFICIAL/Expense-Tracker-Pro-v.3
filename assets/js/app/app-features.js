@@ -1,17 +1,23 @@
 // app-features.js — Budget, heatmap, health score, challenges, alerts, predictive text
 
 EnhancedExpenseTracker.prototype.changeHeatmapSize = function(size) {
+    const allowedSizes = ['small', 'medium', 'large'];
+    if (!allowedSizes.includes(size)) return;
+
     this.heatmapSize = size;
-    localStorage.setItem('heatmapSize', size);
-    
+    this.saveAllData();
+
     document.querySelectorAll('.heatmap-size-btn').forEach(btn => {
-        btn.classList.remove('active');
-        if (btn.dataset.size === size) {
-            btn.classList.add('active');
-        }
+        const isActive = btn.dataset.size === size;
+        btn.classList.toggle('active', isActive);
+        btn.setAttribute('aria-pressed', String(isActive));
     });
-    
+
     this.generateSpendingHeatmap();
+
+    if (typeof this.saveToFirebase === 'function') {
+        this.saveToFirebase().catch(error => console.error('Could not save heatmap size:', error));
+    }
 };
 
 EnhancedExpenseTracker.prototype.createRandomChallenge = function() {
@@ -116,39 +122,48 @@ EnhancedExpenseTracker.prototype.generateSpendingHeatmap = function() {
     const container = document.getElementById('spendingHeatmap');
     const controls = document.getElementById('heatmapControls');
     if (!container) return;
-    
-    if (controls) controls.style.display = 'flex';
-    
+
+    if (controls) {
+        controls.style.display = 'flex';
+        if (!controls.dataset.sizeControlsBound) {
+            controls.dataset.sizeControlsBound = 'true';
+            controls.addEventListener('click', event => {
+                const button = event.target.closest('.heatmap-size-btn');
+                if (!button || !controls.contains(button)) return;
+                this.changeHeatmapSize(button.dataset.size);
+            });
+        }
+    }
+
     const currentYear = new Date().getFullYear();
     const yearData = {};
-    
-    const startDate = new Date(currentYear, 0, 1);
-    const endDate = new Date(currentYear, 11, 31);
-    
-    for (let d = new Date(startDate); d <= endDate; d.setDate(d.getDate() + 1)) {
-        const dateStr = d.toISOString().split('T')[0];
-        yearData[dateStr] = { amount: 0, count: 0 };
+
+    for (let month = 0; month < 12; month++) {
+        const daysInMonth = new Date(currentYear, month + 1, 0).getDate();
+        for (let day = 1; day <= daysInMonth; day++) {
+            const dateKey = `${currentYear}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+            yearData[dateKey] = { amount: 0, count: 0 };
+        }
     }
-    
+
     this.expenses.forEach(expense => {
-        const expenseDate = new Date(expense.date);
+        if (!expense.date) return;
+        const expenseDate = new Date(`${expense.date}T12:00:00`);
         if (expenseDate.getFullYear() === currentYear) {
-            const dateStr = expense.date;
-            if (!yearData[dateStr]) yearData[dateStr] = { amount: 0, count: 0 };
-            yearData[dateStr].amount += expense.amount;
-            yearData[dateStr].count++;
+            const dateKey = expense.date;
+            if (!yearData[dateKey]) yearData[dateKey] = { amount: 0, count: 0 };
+            yearData[dateKey].amount += Number(expense.amount) || 0;
+            yearData[dateKey].count++;
         }
     });
-    
-    const amounts = Object.values(yearData).map(d => d.amount);
-    const maxAmount = Math.max(...amounts);
+
+    const maxAmount = Math.max(0, ...Object.values(yearData).map(day => day.amount));
     const levels = {};
-    
+
     Object.keys(yearData).forEach(date => {
         const amount = yearData[date].amount;
         let level = 0;
-        
-        if (amount > 0) {
+        if (amount > 0 && maxAmount > 0) {
             const percentile = amount / maxAmount;
             if (percentile < 0.25) level = 1;
             else if (percentile < 0.5) level = 2;
@@ -158,73 +173,67 @@ EnhancedExpenseTracker.prototype.generateSpendingHeatmap = function() {
             else if (percentile < 1) level = 6;
             else level = 7;
         }
-        
         levels[date] = level;
     });
-    
-    const sizeClass = this.heatmapSize || 'small';
-    
+
+    const allowedSizes = ['small', 'medium', 'large'];
+    if (!allowedSizes.includes(this.heatmapSize)) this.heatmapSize = 'small';
+    const sizeClass = this.heatmapSize;
+
     document.querySelectorAll('.heatmap-size-btn').forEach(btn => {
-        btn.classList.remove('active');
-        if (btn.dataset.size === this.heatmapSize) {
-            btn.classList.add('active');
-        }
+        const isActive = btn.dataset.size === sizeClass;
+        btn.classList.toggle('active', isActive);
+        btn.setAttribute('aria-pressed', String(isActive));
     });
-    
-    let html = `<div class="heatmap-calendar ${sizeClass}">`;
-    
+
+    let html = `<div class="heatmap-calendar ${sizeClass}" role="group" aria-label="Daily spending heatmap for ${currentYear}">`;
+
     for (let month = 0; month < 12; month++) {
-        const monthName = new Date(currentYear, month, 1).toLocaleDateString('en-US', { month: 'short' });
-        html += `<div class="heatmap-month">${monthName}</div>`;
-        
+        const monthName = new Date(currentYear, month, 1).toLocaleDateString('en-US', { month: 'long' });
         const daysInMonth = new Date(currentYear, month + 1, 0).getDate();
         const firstDay = new Date(currentYear, month, 1).getDay();
-        
+
+        html += `
+            <section class="heatmap-month-block" aria-label="${monthName}">
+                <div class="heatmap-month">${monthName}</div>
+                <div class="heatmap-days-grid">
+        `;
+
         for (let i = 0; i < firstDay; i++) {
-            html += '<div class="heatmap-day" style="visibility: hidden;"></div>';
+            html += '<span class="heatmap-day heatmap-day-empty" aria-hidden="true"></span>';
         }
-        
+
         for (let day = 1; day <= daysInMonth; day++) {
-            const dateStr = `${currentYear}-${(month + 1).toString().padStart(2, '0')}-${day.toString().padStart(2, '0')}`;
-            const level = levels[dateStr] || 0;
-            const data = yearData[dateStr] || { amount: 0, count: 0 };
-            
-            const tooltip = data.amount > 0 ? 
-                `${this.formatAmount(data.amount)} • ${data.count} expense${data.count !== 1 ? 's' : ''}` :
-                'No spending';
-                
+            const dateKey = `${currentYear}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+            const level = levels[dateKey] || 0;
+            const data = yearData[dateKey] || { amount: 0, count: 0 };
+            const tooltip = data.amount > 0
+                ? `${this.formatAmount(data.amount)} • ${data.count} expense${data.count !== 1 ? 's' : ''}`
+                : 'No spending';
+
             html += `
-                <div class="heatmap-day" 
-                     data-amount="${level}" 
-                     title="${dateStr}: ${tooltip}"
-                     onclick="tracker.showDayExpenses('${dateStr}')">
-                </div>
+                <button type="button" class="heatmap-day" data-amount="${level}"
+                    title="${dateKey}: ${tooltip}" aria-label="${dateKey}: ${tooltip}"
+                    onclick="tracker.showDayExpenses('${dateKey}')"></button>
             `;
         }
-        
-        const totalCells = firstDay + daysInMonth;
-        const remainingCells = 7 - (totalCells % 7);
-        if (remainingCells < 7) {
-            for (let i = 0; i < remainingCells; i++) {
-                html += '<div class="heatmap-day" style="visibility: hidden;"></div>';
-            }
-        }
+
+        html += '</div></section>';
     }
-    
-    html += '</div>';
-    
+
     html += `
-        <div style="display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 20px;">
-            <span style="font-size: 12px; color: var(--text-secondary);">Less</span>
-            <div style="display: flex; gap: 2px;">
-                ${[0,1,2,3,4,5,6,7].map(level => 
-                    `<div class="heatmap-day" data-amount="${level}" style="width: 20px; height: 20px; cursor: default;"></div>`
+        </div>
+        <div class="heatmap-legend" aria-label="Spending intensity legend">
+            <span>Less</span>
+            <div class="heatmap-legend-swatches">
+                ${[0,1,2,3,4,5,6,7].map(level =>
+                    `<span class="heatmap-legend-swatch" data-amount="${level}"></span>`
                 ).join('')}
             </div>
-            <span style="font-size: 12px; color: var(--text-secondary);">More</span>
+            <span>More</span>
         </div>
     `;
-    
+
     container.innerHTML = html;
 };
 

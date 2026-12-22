@@ -471,14 +471,6 @@ EnhancedExpenseTracker.prototype.setupEventListeners = function () {
     });
   }
 
-  // Heatmap size controls
-  document.addEventListener("click", (e) => {
-    if (e.target.classList && e.target.classList.contains("heatmap-size-btn")) {
-      const size = e.target.dataset.size;
-      this.changeHeatmapSize(size);
-    }
-  });
-
   // Mobile menu
   this.setupMobileMenu();
 

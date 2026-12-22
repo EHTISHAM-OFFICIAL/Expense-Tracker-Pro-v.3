@@ -104,7 +104,67 @@
         .form-switch { text-align: center; margin-top: 20px; color: #94A3B8; font-size: 14px; }
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
         .fa-spin { animation: spin 1s linear infinite; }
-    </style>
+            /* Cohesive authentication-page polish */
+        body {
+            background:
+                radial-gradient(ellipse at 15% 15%, rgba(59, 130, 246, .22), transparent 42%),
+                radial-gradient(ellipse at 85% 80%, rgba(139, 92, 246, .2), transparent 44%),
+                linear-gradient(145deg, #080f20 0%, #111d34 55%, #10172b 100%);
+        }
+        .login-container { max-width: 460px; }
+        .login-card {
+            background: rgba(19, 31, 53, .78);
+            border: 1px solid rgba(148, 163, 184, .18);
+            border-radius: 26px;
+            padding: clamp(26px, 5vw, 42px);
+            box-shadow: 0 28px 80px rgba(0, 0, 0, .38);
+            backdrop-filter: blur(22px);
+            -webkit-backdrop-filter: blur(22px);
+        }
+        .logo-icon {
+            border-radius: 22px;
+            box-shadow: 0 12px 30px rgba(59, 130, 246, .28);
+        }
+        .logo-text { letter-spacing: -.7px; }
+        .tagline { color: #a8b7cc; }
+        .form-label { color: #c4d0e0; }
+        .form-input {
+            min-height: 50px;
+            background: rgba(8, 15, 32, .52);
+            border: 1px solid rgba(148, 163, 184, .2);
+            border-radius: 13px;
+            color: #f8fafc;
+        }
+        .form-input:focus {
+            border-color: #60a5fa;
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, .14);
+        }
+        .btn { min-height: 50px; border-radius: 13px; }
+        .btn-primary {
+            background: linear-gradient(120deg, #2563eb, #7c3aed);
+            box-shadow: 0 10px 24px rgba(59, 130, 246, .2);
+        }
+        .btn-primary:hover { box-shadow: 0 14px 30px rgba(59, 130, 246, .3); }
+        .btn-secondary { color: #e2e8f0; }
+        .link { color: #93c5fd; font-weight: 600; }
+        .info-box {
+            background: rgba(59, 130, 246, .09);
+            border-color: rgba(96, 165, 250, .22);
+            color: #b8c7db;
+        }
+        .alert-error { color: #fecdd3; }
+        .alert-success { color: #a7f3d0; }
+        @media (max-width: 480px) {
+            body { padding: 14px; }
+            .login-card { border-radius: 22px; }
+            .logo-text { font-size: 25px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+        }
+
+    
+</style>
 </head>
 <body>
     <div class="login-container">
