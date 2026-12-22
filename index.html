@@ -612,11 +612,11 @@
               <i class="fas fa-calendar-alt"></i> Spending Heatmap
             </h2>
             <div class="heatmap-controls" id="heatmapControls">
-              <button class="heatmap-size-btn active" data-size="small">
+              <button type="button" class="heatmap-size-btn active" data-size="small" aria-pressed="true" onclick="window.tracker && window.tracker.changeHeatmapSize('small')">
                 Small</button
-              ><button class="heatmap-size-btn" data-size="medium">
+              ><button type="button" class="heatmap-size-btn" data-size="medium" aria-pressed="false" onclick="window.tracker && window.tracker.changeHeatmapSize('medium')">
                 Medium</button
-              ><button class="heatmap-size-btn" data-size="large">Large</button>
+              ><button type="button" class="heatmap-size-btn" data-size="large" aria-pressed="false" onclick="window.tracker && window.tracker.changeHeatmapSize('large')">Large</button>
             </div>
           </div>
           <div class="heatmap-container"><div id="spendingHeatmap"></div></div>
