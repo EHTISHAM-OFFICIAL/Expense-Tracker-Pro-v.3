@@ -2734,3 +2734,269 @@ body {
     font-size: 11px;
     font-weight: 600;
 }
+
+/* ===== DASHBOARD POLISH & RECENT EXPENSE SCROLLING ===== */
+.container {
+  max-width: 1480px;
+  padding: clamp(14px, 2.2vw, 30px);
+}
+
+.header {
+  padding: 12px 0 18px;
+  margin-bottom: 18px;
+}
+
+.nav-tabs {
+  position: relative;
+  margin-bottom: 28px;
+  box-shadow: 0 10px 28px var(--shadow-sm);
+}
+
+.stats-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.stat-card {
+  min-width: 0;
+  min-height: 188px;
+  padding: 22px;
+  border-radius: 18px;
+}
+
+.stat-icon {
+  width: 44px;
+  height: 44px;
+  font-size: 20px;
+  margin-bottom: 3px;
+}
+
+.stat-value {
+  font-size: clamp(22px, 2vw, 30px);
+  overflow-wrap: anywhere;
+}
+
+.card {
+  border-radius: 18px;
+  padding: clamp(18px, 2vw, 26px);
+  box-shadow: 0 8px 26px var(--shadow-sm);
+}
+
+.card:hover {
+  transform: translateY(-2px);
+}
+
+.card-header {
+  margin-bottom: 18px;
+}
+
+.card-title {
+  font-size: clamp(17px, 1.4vw, 20px);
+  line-height: 1.4;
+}
+
+.main-content {
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
+  align-items: start;
+  gap: 20px;
+}
+
+.main-content > div {
+  min-width: 0;
+}
+
+.main-content > div > .card {
+  margin-bottom: 20px;
+}
+
+.filter-section {
+  margin-bottom: 18px;
+}
+
+.search-input,
+.filter-select,
+.filter-date {
+  border-radius: 11px;
+}
+
+.results-info {
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+}
+
+.expenses-list {
+  max-height: 640px;
+  overscroll-behavior-y: contain;
+  scrollbar-gutter: stable;
+  -webkit-overflow-scrolling: touch;
+}
+
+.recent-expenses {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  max-height: 390px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 2px 7px 4px 0;
+  overscroll-behavior-y: contain;
+  scrollbar-gutter: stable;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  pointer-events: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--accent-1) var(--bg-tertiary);
+}
+
+.recent-expenses::-webkit-scrollbar {
+  width: 7px;
+}
+
+.recent-expenses::-webkit-scrollbar-track {
+  background: var(--bg-tertiary);
+  border-radius: 10px;
+}
+
+.recent-expenses::-webkit-scrollbar-thumb {
+  background: var(--accent-1);
+  border-radius: 10px;
+}
+
+.recent-item {
+  flex: 0 0 auto;
+  min-width: 0;
+  min-height: 62px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  margin: 0;
+  border-radius: 12px;
+}
+
+.recent-item-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.recent-category-icon {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--bg-tertiary);
+  font-size: 17px;
+}
+
+.recent-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.recent-description {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.recent-meta {
+  margin-top: 3px;
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.recent-amount {
+  flex: 0 0 auto;
+  max-width: 42%;
+  overflow-wrap: anywhere;
+  text-align: right;
+  font-size: 13px;
+}
+
+.quick-stats-grid {
+  gap: 10px;
+}
+
+.quick-stat {
+  border-radius: 12px;
+  padding: 14px 10px;
+}
+
+@media (max-width: 1100px) {
+  .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .main-content {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .recent-expenses {
+    max-height: 360px;
+  }
+}
+
+@media (max-width: 600px) {
+  .container {
+    padding: 12px;
+  }
+
+  .header {
+    margin-bottom: 14px;
+  }
+
+  .header-controls {
+    gap: 8px;
+  }
+
+  .stats-grid {
+    gap: 10px;
+  }
+
+  .stat-card {
+    min-height: 158px;
+    padding: 15px;
+    gap: 9px;
+  }
+
+  .stat-label {
+    font-size: 11px;
+  }
+
+  .stat-value {
+    font-size: 22px;
+  }
+
+  .card {
+    padding: 16px;
+    border-radius: 15px;
+  }
+
+  .recent-item {
+    padding: 9px;
+  }
+
+  .recent-amount {
+    font-size: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .recent-item,
+  .stat-card,
+  .nav-tab {
+    transition: none !important;
+    animation: none !important;
+  }
+}
