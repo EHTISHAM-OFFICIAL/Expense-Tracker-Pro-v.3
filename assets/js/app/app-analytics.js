@@ -1751,3 +1751,47 @@ EnhancedExpenseTracker.prototype.generateAdvice = function() {
         item.icon + '"></i></div><div class="advice-title">' + item.title + '</div><div class="advice-content">' +
         item.content + '</div><span class="advice-tag">' + item.tag + '</span></article>').join('');
 };
+
+
+// Deterministic forecast: use recent observed months rather than random multipliers.
+EnhancedExpenseTracker.prototype.generatePredictions = function() {
+    const container = document.getElementById('monthlyPredictions');
+    if (!container) return;
+    const totals = {};
+    this.expenses.forEach(exp => {
+        if (!exp.date) return;
+        const date = new Date(exp.date + 'T12:00:00');
+        if (Number.isNaN(date.getTime())) return;
+        const key = date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0');
+        totals[key] = (totals[key] || 0) + (Number(exp.amount) || 0);
+    });
+    const now = new Date();
+    const monthlyValues = [];
+    for (let i = 5; i >= 1; i--) {
+        const date = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        const key = date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0');
+        if (totals[key] !== undefined) monthlyValues.push(totals[key]);
+    }
+    if (monthlyValues.length < 2) {
+        container.innerHTML = '<div class="prediction-card"><div class="prediction-date">Building your baseline</div><div class="prediction-amount">—</div><div class="prediction-confidence">Record at least two completed months for a useful forecast.</div></div>';
+        return;
+    }
+    const recent = monthlyValues.slice(-3);
+    const weights = recent.map((_, index) => index + 1);
+    const weightedAverage = recent.reduce((sum, value, index) => sum + value * weights[index], 0) /
+        weights.reduce((sum, value) => sum + value, 0);
+    const first = recent[0], last = recent[recent.length - 1];
+    const trend = first > 0 ? Math.max(-0.25, Math.min(0.25, (last - first) / first / Math.max(1, recent.length - 1))) : 0;
+    const forecast = weightedAverage * (1 + trend * 0.35);
+    let markup = '';
+    for (let i = 1; i <= 3; i++) {
+        const date = new Date(now.getFullYear(), now.getMonth() + i, 1);
+        const monthName = date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+        const amount = Math.max(0, forecast * (1 + trend * (i - 1) * 0.2));
+        const confidence = Math.max(50, 82 - (i - 1) * 12);
+        markup += '<div class="prediction-card"><div class="prediction-date">' + monthName +
+            '</div><div class="prediction-amount">' + this.formatAmount(amount) +
+            '</div><div class="prediction-confidence">' + confidence + '% indicative confidence · based on recent months</div></div>';
+    }
+    container.innerHTML = markup;
+};
