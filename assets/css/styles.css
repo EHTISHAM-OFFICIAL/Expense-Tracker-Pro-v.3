@@ -3240,3 +3240,6 @@ input::placeholder, textarea::placeholder { color: var(--text-muted); opacity: 1
 
 /* Decorative card glow must never intercept pointer input. */
 .card-glow::before, .card-glow::after { pointer-events: none !important; }
+
+/* Keep the streak summary compact instead of stretching to match neighbouring cards. */
+.streaks-card { height: auto !important; align-self: start; }
