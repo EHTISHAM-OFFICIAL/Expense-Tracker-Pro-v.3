@@ -16,7 +16,7 @@ class AuthManager {
 
     try {
       // Import Firebase modules
-      const firebaseModule = await import("./firebase-config.js");
+      const firebaseModule = await import("../firebase/firebase-config.js");
       this.auth = firebaseModule.auth;
       this.db = firebaseModule.db;
       this.doc = firebaseModule.doc;
@@ -149,7 +149,7 @@ class AuthManager {
       }
 
       // Import signOut dynamically
-      const firebaseModule = await import("./firebase-config.js");
+      const firebaseModule = await import("../firebase/firebase-config.js");
       await firebaseModule.signOut(this.auth);
       this.currentUser = null;
 
