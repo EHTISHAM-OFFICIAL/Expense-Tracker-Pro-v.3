@@ -746,15 +746,9 @@
               <div class="logo-text">Recurring Expenses</div>
             </div>
             <div class="header-controls">
-              <button
-                class="refresh-btn"
-                id="refreshRecurringBtn"
-                title="Refresh recurring expenses"
-              >
-                <i class="fas fa-redo"></i></button
-              ><button class="btn btn-primary" id="addRecurringBtn">
-                <i class="fas fa-plus-circle"></i> Add Recurring
-              </button>
+            <button class="refresh-btn" id="refreshRecurringBtn" title="Refresh recurring expenses" onclick="if(window.tracker) tracker.renderRecurringExpenses();">
+                <i class="fas fa-redo"></i>
+            </button>
             </div>
           </div>
         </header>

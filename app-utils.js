@@ -98,27 +98,54 @@ EnhancedExpenseTracker.prototype.downloadFile = function(content, filename, type
     URL.revokeObjectURL(url);
 };
 
-EnhancedExpenseTracker.prototype.refreshData = function() {
-    const refreshBtn = document.getElementById('refreshBtn');
-    if (!refreshBtn) return;
-    
+// Show visual feedback on refresh button click
+EnhancedExpenseTracker.prototype.showRefreshFeedback = function(button) {
+  if (!button) return;
+  const originalIcon = button.innerHTML;
+  button.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+  button.disabled = true;
+  setTimeout(() => {
+    button.innerHTML = originalIcon;
+    button.disabled = false;
+  }, 500);
+};
+
+// Refresh all data (main refresh button)
+EnhancedExpenseTracker.prototype.refreshAllData = function() {
+  console.log('Refreshing all data...');
+  
+  // Refresh dashboard data
+  this.applyFilters();
+  this.renderStats();
+  this.updateBudgetDisplay();
+  this.renderDashboardSidebar();
+  this.generateAnomalyAlerts();
+  this.calculateFinancialHealthScore();
+  
+  // Refresh charts
+  if (this.monthlyChart) {
+    this.monthlyChart.destroy();
+    this.initMonthlyChart();
+  }
+  if (this.categoryChart) {
+    this.categoryChart.destroy();
+    this.initCategoryChart();
+  }
+  
+  // Show feedback on main refresh button
+  const refreshBtn = document.getElementById('refreshBtn');
+  if (refreshBtn) {
     const originalIcon = refreshBtn.innerHTML;
     refreshBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
-    refreshBtn.classList.add('loading');
-    
     setTimeout(() => {
-        this.renderAll();
-        refreshBtn.innerHTML = originalIcon;
-        refreshBtn.classList.remove('loading');
-        
-        refreshBtn.style.background = 'var(--success)';
-        refreshBtn.style.color = 'white';
-        setTimeout(() => {
-            refreshBtn.style.background = '';
-            refreshBtn.style.color = '';
-        }, 1000);
+      refreshBtn.innerHTML = originalIcon;
     }, 500);
+  }
+  
+  console.log('Refresh complete');
 };
+
+
 
 // Add this method to app-utils.js - Import Data functionality
 

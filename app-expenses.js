@@ -126,9 +126,12 @@ EnhancedExpenseTracker.prototype.deleteExpense = function(id) {
 };
 
 EnhancedExpenseTracker.prototype.applyFilters = function() {
+    console.log('Applying filters...', this.filters);
+    
     let filtered = [...this.expenses];
     
-    if (this.filters.quickFilter !== 'all') {
+    // Apply quick filter (today, week, month, year, all)
+    if (this.filters.quickFilter && this.filters.quickFilter !== 'all') {
         const now = new Date();
         const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
         
@@ -153,6 +156,7 @@ EnhancedExpenseTracker.prototype.applyFilters = function() {
         });
     }
     
+    // Apply date range filter
     if (this.filters.dateFrom) {
         filtered = filtered.filter(exp => exp.date >= this.filters.dateFrom);
     }
@@ -160,21 +164,26 @@ EnhancedExpenseTracker.prototype.applyFilters = function() {
         filtered = filtered.filter(exp => exp.date <= this.filters.dateTo);
     }
     
+    // Apply category filter
     if (this.filters.category) {
         filtered = filtered.filter(exp => exp.category === this.filters.category);
     }
     
+    // Apply payment method filter
     if (this.filters.payment) {
         filtered = filtered.filter(exp => exp.paymentMethod === this.filters.payment);
     }
     
+    // Apply search filter
     if (this.filters.search) {
+        const searchLower = this.filters.search.toLowerCase();
         filtered = filtered.filter(exp => 
-            exp.description.toLowerCase().includes(this.filters.search) ||
-            (exp.notes && exp.notes.toLowerCase().includes(this.filters.search))
+            exp.description.toLowerCase().includes(searchLower) ||
+            (exp.notes && exp.notes.toLowerCase().includes(searchLower))
         );
     }
     
+    // Apply sorting
     switch(this.filters.sort) {
         case 'newest':
             filtered.sort((a, b) => new Date(b.date) - new Date(a.date));
@@ -188,13 +197,18 @@ EnhancedExpenseTracker.prototype.applyFilters = function() {
         case 'lowest':
             filtered.sort((a, b) => a.amount - b.amount);
             break;
+        default:
+            filtered.sort((a, b) => new Date(b.date) - new Date(a.date));
     }
     
     this.filteredExpenses = filtered;
+    console.log('Filtered expenses count:', this.filteredExpenses.length);
     this.renderExpenses();
 };
 
 EnhancedExpenseTracker.prototype.clearFilters = function() {
+    console.log('Clearing all filters...');
+    
     this.filters = {
         search: '',
         category: '',
@@ -205,19 +219,26 @@ EnhancedExpenseTracker.prototype.clearFilters = function() {
         quickFilter: 'all'
     };
     
+    // Reset UI elements
     const searchInput = document.getElementById('searchInput');
     if (searchInput) searchInput.value = '';
+    
     const categoryFilter = document.getElementById('categoryFilter');
     if (categoryFilter) categoryFilter.value = '';
+    
     const paymentFilter = document.getElementById('paymentFilter');
     if (paymentFilter) paymentFilter.value = '';
+    
     const dateFrom = document.getElementById('dateFrom');
     if (dateFrom) dateFrom.value = '';
+    
     const dateTo = document.getElementById('dateTo');
     if (dateTo) dateTo.value = '';
+    
     const sortOrder = document.getElementById('sortOrder');
     if (sortOrder) sortOrder.value = 'newest';
     
+    // Reset quick filter buttons
     document.querySelectorAll('.quick-filter-btn').forEach(btn => {
         btn.classList.remove('active');
         if (btn.dataset.filter === 'all') {
@@ -258,11 +279,6 @@ EnhancedExpenseTracker.prototype.renderDashboardSidebar = function() {
     } else {
         recentContainer.innerHTML = recentExpenses.map(expense => {
             const category = this.categories[expense.category];
-            const formattedDate = new Date(expense.date).toLocaleDateString('en-US', { 
-                month: 'short', 
-                day: 'numeric' 
-            });
-            
             return `
                 <div class="recent-item" onclick="tracker.openEditModal(${expense.id})" style="cursor: pointer;">
                     <div class="recent-description">${this.escapeHtml(expense.description)}</div>
@@ -527,6 +543,20 @@ EnhancedExpenseTracker.prototype.renderStats = function() {
     if (transactionCount) transactionCount.textContent = this.expenses.length;
     const lastTransactionEl = document.getElementById('lastTransaction');
     if (lastTransactionEl) lastTransactionEl.textContent = lastTransaction;
+    
+    const balanceChange = document.getElementById('balanceChange');
+    if (balanceChange) {
+        if (monthChange > 0) {
+            balanceChange.className = 'stat-change negative';
+            balanceChange.innerHTML = `<i class="fas fa-arrow-up"></i> ${monthChange}% vs last month`;
+        } else if (monthChange < 0) {
+            balanceChange.className = 'stat-change positive';
+            balanceChange.innerHTML = `<i class="fas fa-arrow-down"></i> ${Math.abs(monthChange)}% vs last month`;
+        } else {
+            balanceChange.className = 'stat-change';
+            balanceChange.innerHTML = `<i class="fas fa-minus"></i> No change vs last month`;
+        }
+    }
     
     const monthChangeEl = document.getElementById('monthChange');
     if (monthChangeEl) {

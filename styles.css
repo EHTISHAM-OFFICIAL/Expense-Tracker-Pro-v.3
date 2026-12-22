@@ -2734,3 +2734,46 @@ body {
     font-size: 11px;
     font-weight: 600;
 }
+
+/* FIX: Ensure dropdowns are clickable */
+.filter-select,
+.filter-date,
+#categoryFilter,
+#paymentFilter,
+#sortOrder,
+#dateFrom,
+#dateTo {
+    position: relative;
+    z-index: 100;
+    pointer-events: auto !important;
+    cursor: pointer !important;
+}
+
+/* FIX: Ensure filter section is above other elements */
+.filter-section {
+    position: relative;
+    z-index: 50;
+}
+
+/* FIX: Make sure dropdown options are visible and clickable */
+.filter-select option {
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    padding: 10px;
+}
+
+/* FIX: Ensure no parent element is blocking clicks */
+.filter-group {
+    position: relative;
+    z-index: 60;
+}
+
+/* FIX: Override any potential pointer-events issues */
+select, 
+input[type="date"],
+.filter-select,
+.filter-date {
+    pointer-events: auto !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+}

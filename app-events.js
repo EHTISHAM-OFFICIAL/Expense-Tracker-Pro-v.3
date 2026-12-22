@@ -150,90 +150,105 @@ EnhancedExpenseTracker.prototype.setupEventListeners = function () {
     });
   }
 
-  // Filter inputs
-  const searchInput = document.getElementById("searchInput");
-  if (searchInput) {
-    searchInput.addEventListener("input", (e) => {
-      this.filters.search = e.target.value.toLowerCase();
-      this.applyFilters();
-    });
-  }
-
-  const categoryFilter = document.getElementById("categoryFilter");
-  if (categoryFilter) {
-    categoryFilter.addEventListener("change", (e) => {
-      this.filters.category = e.target.value;
-      this.applyFilters();
-    });
-  }
-
-  const paymentFilter = document.getElementById("paymentFilter");
-  if (paymentFilter) {
-    paymentFilter.addEventListener("change", (e) => {
-      this.filters.payment = e.target.value;
-      this.applyFilters();
-    });
-  }
-
-  const dateFrom = document.getElementById("dateFrom");
-  if (dateFrom) {
-    dateFrom.addEventListener("change", (e) => {
-      this.filters.dateFrom = e.target.value;
-      this.applyFilters();
-    });
-  }
-
-  const dateTo = document.getElementById("dateTo");
-  if (dateTo) {
-    dateTo.addEventListener("change", (e) => {
-      this.filters.dateTo = e.target.value;
-      this.applyFilters();
-    });
-  }
-
-  const sortOrder = document.getElementById("sortOrder");
-  if (sortOrder) {
-    sortOrder.addEventListener("change", (e) => {
-      this.filters.sort = e.target.value;
-      this.applyFilters();
-    });
-  }
-
-  // Quick filters
-  document.querySelectorAll(".quick-filter-btn").forEach((btn) => {
-    btn.addEventListener("click", (e) => {
-      document.querySelectorAll(".quick-filter-btn").forEach((b) => {
-        b.classList.remove("active");
+  // ===== FILTER EVENT LISTENERS =====
+  // Use a small delay to ensure DOM is fully ready
+  setTimeout(() => {
+    // Search input
+    const searchInput = document.getElementById("searchInput");
+    if (searchInput) {
+      searchInput.addEventListener("input", (e) => {
+        this.filters.search = e.target.value.toLowerCase();
+        this.applyFilters();
       });
-      e.currentTarget.classList.add("active");
+    } else {
+      console.warn("searchInput element not found");
+    }
 
-      const filter = e.currentTarget.dataset.filter;
-      this.filters.quickFilter = filter;
-      this.applyFilters();
+    // Category filter
+    const categoryFilter = document.getElementById("categoryFilter");
+    if (categoryFilter) {
+      categoryFilter.addEventListener("change", (e) => {
+        this.filters.category = e.target.value;
+        this.applyFilters();
+      });
+    } else {
+      console.warn("categoryFilter element not found");
+    }
+
+    // Payment filter
+    const paymentFilter = document.getElementById("paymentFilter");
+    if (paymentFilter) {
+      paymentFilter.addEventListener("change", (e) => {
+        this.filters.payment = e.target.value;
+        this.applyFilters();
+      });
+    } else {
+      console.warn("paymentFilter element not found");
+    }
+
+    // Date from
+    const dateFrom = document.getElementById("dateFrom");
+    if (dateFrom) {
+      dateFrom.addEventListener("change", (e) => {
+        this.filters.dateFrom = e.target.value;
+        this.applyFilters();
+      });
+    }
+
+    // Date to
+    const dateTo = document.getElementById("dateTo");
+    if (dateTo) {
+      dateTo.addEventListener("change", (e) => {
+        this.filters.dateTo = e.target.value;
+        this.applyFilters();
+      });
+    }
+
+    // Sort order
+    const sortOrder = document.getElementById("sortOrder");
+    if (sortOrder) {
+      sortOrder.addEventListener("change", (e) => {
+        this.filters.sort = e.target.value;
+        this.applyFilters();
+      });
+    }
+
+    // Apply filters button
+    const applyFiltersBtn = document.getElementById("applyFiltersBtn");
+    if (applyFiltersBtn) {
+      applyFiltersBtn.addEventListener("click", () => {
+        this.applyFilters();
+      });
+    }
+
+    // Clear filters button
+    const clearFiltersBtn = document.getElementById("clearFilters");
+    if (clearFiltersBtn) {
+      clearFiltersBtn.addEventListener("click", () => {
+        this.clearFilters();
+      });
+    }
+
+    // Quick filters
+    document.querySelectorAll(".quick-filter-btn").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        document.querySelectorAll(".quick-filter-btn").forEach((b) => {
+          b.classList.remove("active");
+        });
+        e.currentTarget.classList.add("active");
+
+        const filter = e.currentTarget.dataset.filter;
+        this.filters.quickFilter = filter;
+        this.applyFilters();
+      });
     });
-  });
+  }, 100); // 100ms delay to ensure DOM is ready
 
-  // Clear filters
-  const clearFiltersBtn = document.getElementById("clearFilters");
-  if (clearFiltersBtn) {
-    clearFiltersBtn.addEventListener("click", () => {
-      this.clearFilters();
-    });
-  }
-
-  // Apply filters button
-  const applyFiltersBtn = document.getElementById("applyFiltersBtn");
-  if (applyFiltersBtn) {
-    applyFiltersBtn.addEventListener("click", () => {
-      this.applyFilters();
-    });
-  }
-
-  // Refresh buttons
+  // Refresh buttons - Using internal methods
   const refreshBtn = document.getElementById("refreshBtn");
   if (refreshBtn) {
     refreshBtn.addEventListener("click", () => {
-      this.refreshData();
+      this.refreshAllData();
     });
   }
 
@@ -241,6 +256,8 @@ EnhancedExpenseTracker.prototype.setupEventListeners = function () {
   if (refreshExpensesBtn) {
     refreshExpensesBtn.addEventListener("click", () => {
       this.applyFilters();
+      // Visual feedback
+      this.showRefreshFeedback(refreshExpensesBtn);
     });
   }
 
@@ -248,6 +265,7 @@ EnhancedExpenseTracker.prototype.setupEventListeners = function () {
   if (refreshAnalyticsBtn) {
     refreshAnalyticsBtn.addEventListener("click", () => {
       this.renderAnalytics();
+      this.showRefreshFeedback(refreshAnalyticsBtn);
     });
   }
 
@@ -255,6 +273,7 @@ EnhancedExpenseTracker.prototype.setupEventListeners = function () {
   if (refreshChallengesBtn) {
     refreshChallengesBtn.addEventListener("click", () => {
       this.renderChallenges();
+      this.showRefreshFeedback(refreshChallengesBtn);
     });
   }
 
@@ -262,6 +281,7 @@ EnhancedExpenseTracker.prototype.setupEventListeners = function () {
   if (refreshRecurringBtn) {
     refreshRecurringBtn.addEventListener("click", () => {
       this.renderRecurringExpenses();
+      this.showRefreshFeedback(refreshRecurringBtn);
     });
   }
 
@@ -269,9 +289,9 @@ EnhancedExpenseTracker.prototype.setupEventListeners = function () {
   if (refreshLoansBtn) {
     refreshLoansBtn.addEventListener("click", () => {
       this.renderLoans();
+      this.showRefreshFeedback(refreshLoansBtn);
     });
   }
-
   // Modals close buttons
   const closeModalBtn = document.getElementById("closeModalBtn");
   if (closeModalBtn) {
