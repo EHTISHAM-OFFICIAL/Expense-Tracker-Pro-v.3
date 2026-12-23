@@ -938,6 +938,13 @@ EnhancedExpenseTracker.prototype.generateSpendingHeatmap = function() {
     for (let i = 0; i <= 5; i++) markup += '<span class="heatmap-legend-swatch" data-amount="' + i + '"></span>';
     markup += '</div><span>More</span></div><div class="heatmap-day-details" id="heatmapDayDetails"><span class="heatmap-detail-hint">Select any date to inspect its transactions.</span></div>';
     container.innerHTML = markup;
+
+    // On narrow screens months scroll sideways: start at the current one, once laid out
+    requestAnimationFrame(() => {
+        const calendar = container.querySelector('.heatmap-calendar');
+        const month = calendar?.children[new Date().getMonth()];
+        if (month) calendar.scrollTo({ left: month.offsetLeft - calendar.offsetLeft, behavior: 'instant' });
+    });
 };
 
 EnhancedExpenseTracker.prototype.showDayExpenses = function(date) {

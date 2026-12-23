@@ -14,6 +14,7 @@
     />
     <link rel="stylesheet" href="assets/css/styles.css" />
     <link rel="stylesheet" href="assets/css/dashboard.css" />
+    <link rel="stylesheet" href="assets/css/analytics.css" />
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@4/dist/tesseract.min.js"></script>
@@ -376,200 +377,80 @@
 
       <!-- Analytics Page -->
       <div id="analyticsPage" class="page">
-        <header class="header">
-          <div class="header-content">
-            <div class="logo">
-              <div class="logo-icon"><i class="fas fa-chart-pie"></i></div>
-              <div class="logo-text">Advanced Analytics</div>
-            </div>
-            <div class="header-controls">
-              <button
-                class="refresh-btn"
-                id="refreshAnalyticsBtn"
-                title="Refresh analytics"
-              >
-                <i class="fas fa-redo"></i>
-              </button>
-            </div>
-          </div>
+        <header class="an-head">
+          <h1>Analytics</h1>
+          <p id="analyticsHeadline"></p>
         </header>
 
-        <div class="analytics-grid">
-          <div class="card analytics-card card-glow">
-            <h3 class="card-title">
-              <i class="fas fa-chart-pie"></i> Spending Overview
-            </h3>
-            <div class="insight-item">
-              <div class="insight-label">Average Transaction</div>
-              <div class="insight-value" id="avgTransaction">₨0.00</div>
+        <div id="analyticsPatternStats" class="an-stats"></div>
+
+          <section class="card ">
+            <div class="card-header">
+              <h2 class="card-title">Last 6 months</h2>
             </div>
-            <div class="insight-item">
-              <div class="insight-label">Highest Expense</div>
-              <div class="insight-value" id="highestExpense">₨0.00</div>
+            <div class="analytics-chart"><canvas id="monthlyChart"></canvas></div>
+            <div id="monthlyChartDetails" class="monthly-chart-details"><span class="heatmap-detail-hint">Click any bar to see that month’s expenses.</span></div>
+          </section>
+
+        <div class="an-split">
+          <section class="card ">
+            <div class="card-header">
+              <h2 class="card-title">Categories</h2>
+              <span class="card-note">All time</span>
             </div>
-            <div class="insight-item">
-              <div class="insight-label">Lowest Expense</div>
-              <div class="insight-value" id="lowestExpense">₨0.00</div>
+            <div class="analytics-chart"><canvas id="categoryChart"></canvas></div>
+          </section>
+          <div class="an-stack">
+          <section class="card ">
+            <div class="card-header">
+              <h2 class="card-title">By weekday</h2>
+              <span class="card-note">All time</span>
             </div>
-          </div>
-          <div class="card analytics-card card-glow">
-            <h3 class="card-title">
-              <i class="fas fa-calendar-alt"></i> Monthly Trends
-            </h3>
-            <div class="insight-item">
-              <div class="insight-label">This Month Total</div>
-              <div class="insight-value" id="analyticsMonthTotal">₨0.00</div>
-            </div>
-            <div class="insight-item">
-              <div class="insight-label">Last Month Total</div>
-              <div class="insight-value" id="analyticsLastMonthTotal">
-                ₨0.00
-              </div>
-            </div>
-            <div class="insight-item">
-              <div class="insight-label">Month-over-Month Change</div>
-              <div class="insight-value" id="monthOverMonth">0%</div>
-            </div>
-          </div>
-          <div class="card analytics-card card-glow">
-            <h3 class="card-title">
-              <i class="fas fa-tags"></i> Top Categories
-            </h3>
-            <div id="topCategories"></div>
-          </div>
-          <div class="card analytics-card card-glow">
-            <h3 class="card-title">
-              <i class="fas fa-credit-card"></i> Payment Methods
-            </h3>
-            <div id="paymentMethodStats"></div>
-          </div>
-          <div class="card analytics-card card-glow">
-            <h3 class="card-title">
-              <i class="fas fa-calendar-week"></i> Weekly Patterns
-            </h3>
             <div id="weeklyPatterns"></div>
-          </div>
-          <div class="card analytics-card streaks-card card-glow">
-            <h3 class="card-title">
-              <i class="fas fa-fire"></i> Spending Streaks
-            </h3>
-            <div class="insight-item">
-              <div class="insight-label">Days Without Spending</div>
-              <div class="insight-value" id="daysWithoutSpending">0</div>
+          </section>
+          <section class="card ">
+            <div class="card-header">
+              <h2 class="card-title">Payment methods</h2>
+              <span class="card-note">All time</span>
             </div>
-            <div class="insight-item">
-              <div class="insight-label">Most Active Day</div>
-              <div class="insight-value" id="mostActiveDay">-</div>
-            </div>
-            <div class="insight-item">
-              <div class="insight-label">Most Expensive Day</div>
-              <div class="insight-value" id="mostExpensiveDay">-</div>
-            </div>
+            <div id="paymentMethodStats"></div>
+          </section>
           </div>
         </div>
 
-        <div class="card mt-4 card-glow">
-          <div class="section-header">
-            <h2 class="section-title">
-              <i class="fas fa-calendar-alt"></i> Spending Heatmap
-            </h2>
-            <div class="heatmap-controls" id="heatmapControls">
+          <section class="card">
+            <div class="section-header">
+              <h2 class="card-title">Spending heatmap</h2>
+              <div class="heatmap-controls" id="heatmapControls">
               <button type="button" class="heatmap-size-btn" data-size="small" aria-pressed="false" onclick="window.tracker && window.tracker.changeHeatmapSize('small')">
                 Small</button
               ><button type="button" class="heatmap-size-btn" data-size="medium" aria-pressed="false" onclick="window.tracker && window.tracker.changeHeatmapSize('medium')">
                 Medium</button
               ><button type="button" class="heatmap-size-btn active" data-size="large" aria-pressed="true" onclick="window.tracker && window.tracker.changeHeatmapSize('large')">Large</button>
             </div>
-          </div>
-          <p class="heatmap-subtitle">Explore every day of the year. Select a date to inspect the transactions behind your spending.</p>
-          <div class="heatmap-container"><div id="spendingHeatmap"></div></div>
-        </div>
-
-        <section class="analytics-pattern-section"><div class="section-header"><h2 class="section-title"><i class="fas fa-wand-magic-sparkles"></i> Your Spending Patterns</h2><span class="pattern-section-note">Calculated from your recorded expenses</span></div><div id="analyticsPatternStats" class="analytics-pattern-grid"></div></section>
-
-        <div class="card mt-4 forecast-section card-glow">
-          <div class="section-header">
-            <h2 class="section-title">
-              <i class="fas fa-crystal-ball"></i> Spending Forecast
-            </h2>
-          </div>
-          <div class="insight-grid">
-            <div class="forecast-card">
-              <div class="forecast-header">
-                <div class="forecast-title">Next Month Forecast</div>
-              </div>
-              <div class="forecast-value" id="nextMonthForecast">₨0.00</div>
-              <div class="forecast-trend" id="nextMonthTrend">
-                <i class="fas fa-arrow-right"></i> Based on 3-month average
-              </div>
             </div>
-            <div class="forecast-card">
-              <div class="forecast-header">
-                <div class="forecast-title">Daily Average Forecast</div>
-              </div>
-              <div class="forecast-value" id="dailyForecast">₨0.00</div>
-              <div class="forecast-trend" id="dailyTrend">
-                <i class="fas fa-arrow-right"></i> Next 30 days
-              </div>
+            <div class="heatmap-container"><div id="spendingHeatmap"></div></div>
+          </section>
+
+          <section class="card ">
+            <div class="card-header">
+              <h2 class="card-title">What your spending says</h2>
             </div>
-            <div class="forecast-card">
-              <div class="forecast-header">
-                <div class="forecast-title">Year End Projection</div>
-              </div>
-              <div class="forecast-value" id="yearEndProjection">₨0.00</div>
-              <div class="forecast-trend" id="yearEndTrend">
-                <i class="fas fa-arrow-right"></i> Annual estimate
-              </div>
+            <div class="advice-grid" id="adviceSection"></div>
+          </section>
+          <section class="card ">
+            <div class="card-header">
+              <h2 class="card-title">Next 3 months</h2>
+              <span class="card-note">Estimate from your recent months</span>
             </div>
-          </div>
-        </div>
-
-        <div class="card mt-4 card-glow">
-          <div class="section-header">
-            <h2 class="section-title">
-              <i class="fas fa-chart-line"></i> Future Predictions
-            </h2>
-          </div>
-          <div class="insight-grid mb-3" id="monthlyPredictions"></div>
-        </div>
-
-        <div class="card mt-4 card-glow">
-          <div class="section-header">
-            <h2 class="section-title">
-              <i class="fas fa-lightbulb"></i> Personalized Advice
-            </h2>
-          </div>
-          <div class="advice-grid" id="adviceSection"></div>
-        </div>
-
-        <div class="card mt-4 card-glow">
-          <div class="section-header">
-            <h2 class="section-title">
-              <i class="fas fa-chart-bar"></i> Monthly Comparison
-            </h2>
-          </div>
-          <div class="analytics-chart"><canvas id="monthlyChart"></canvas></div><div id="monthlyChartDetails" class="monthly-chart-details"><span class="heatmap-detail-hint">Click any bar to explore that month’s expenses.</span></div>
-        </div>
-
-        <div class="card mt-4 card-glow">
-          <div class="section-header">
-            <h2 class="section-title">
-              <i class="fas fa-chart-pie"></i> Category Distribution
-            </h2>
-          </div>
-          <div class="analytics-chart">
-            <canvas id="categoryChart"></canvas>
-          </div>
-        </div>
-
-        <div class="card mt-4 card-glow">
-          <div class="section-header">
-            <h2 class="section-title">
-              <i class="fas fa-piggy-bank"></i> Savings Potential
-            </h2>
-          </div>
-          <div id="savingsPotential"></div>
-        </div>
+            <div class="insight-grid" id="monthlyPredictions"></div>
+          </section>
+          <section class="card ">
+            <div class="card-header">
+              <h2 class="card-title">Where you could save</h2>
+            </div>
+            <div id="savingsPotential"></div>
+          </section>
       </div>
 
       <!-- Challenges Page -->

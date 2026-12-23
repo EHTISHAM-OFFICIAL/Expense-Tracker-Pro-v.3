@@ -1,0 +1,88 @@
+/* Analytics page. Shares colours and type with dashboard.css. */
+.an-head { margin: 6px 0 18px; }
+.an-head h1 { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
+.an-head p { margin-top: 6px; color: var(--text-secondary); font-size: 16px; line-height: 1.5; max-width: 70ch; }
+
+#analyticsPage .card { background: var(--bg-secondary); border: 1px solid var(--glass-border); border-radius: 18px; box-shadow: none; padding: 22px; margin: 0 0 16px; min-width: 0; transform: none; }
+#analyticsPage .card::before, #analyticsPage .card::after { display: none; }
+#analyticsPage .card-title { font-size: 16px; font-weight: 700; margin: 0; }
+#analyticsPage .card-header, #analyticsPage .section-header { display: flex; flex-direction: row; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; padding: 0; border: 0; }
+
+.an-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: var(--border-color); border: 1px solid var(--glass-border); border-radius: 18px; overflow: hidden; margin-bottom: 16px; }
+.an-stats .pattern-stat-card { background: var(--bg-secondary); border: 0; border-radius: 0; padding: 16px 20px; }
+.an-stats .pattern-stat-icon { display: none; }
+.an-stats .pattern-stat-label { font-size: 12px; font-weight: 500; }
+.an-stats .pattern-stat-note { color: var(--text-secondary); }
+.an-stats .pattern-stat-empty { grid-column: 1 / -1; background: var(--bg-secondary); }
+
+#analyticsPage .analytics-chart { height: 280px; margin: 0; padding: 0; background: none; border: 0; }
+#analyticsPage .monthly-chart-details { background: none; border: 0; border-top: 1px solid var(--border-color); border-radius: 0; padding: 14px 0 0; }
+.an-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+.an-split > .card { display: flex; flex-direction: column; }
+.an-split > .card .analytics-chart { flex: 1; min-height: 300px; }
+.an-stack { min-width: 0; }
+
+#weeklyPatterns .insight-item, #paymentMethodStats .insight-item { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; background: none; border: 0; border-radius: 0; padding: 5px 0; margin: 0; transform: none; box-shadow: none; }
+#weeklyPatterns .insight-label { width: 96px; flex: none; font-size: 13px; margin: 0; }
+#weeklyPatterns .insight-value { font-size: 13px; margin: 0; }
+#paymentMethodStats .insight-label { font-size: 13px; margin: 0; }
+#paymentMethodStats .insight-value { font-size: 13px; margin: 0; }
+#analyticsPage .info-tooltip { display: none; }
+
+#analyticsPage .heatmap-controls { margin: 0; }
+#analyticsPage .heatmap-size-btn.active { color: var(--on-accent); }
+#analyticsPage .heatmap-calendar { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+#analyticsPage .heatmap-month-block { padding: 12px 10px; background: var(--bg-primary); }
+#analyticsPage .heatmap-weekdays, #analyticsPage .heatmap-days-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+#analyticsPage .heatmap-calendar .heatmap-day { min-width: 0; aspect-ratio: 1; min-height: 0; height: auto; font-size: 10px; }
+#analyticsPage .heatmap-calendar.small { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+#analyticsPage .heatmap-calendar.small .heatmap-day { font-size: 0; border-radius: 3px; }
+#analyticsPage .heatmap-calendar.small .heatmap-weekdays { display: none; }
+#analyticsPage .heatmap-calendar.large { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#analyticsPage .heatmap-calendar.large .heatmap-day { font-size: 12px; aspect-ratio: 1.25; }
+
+#analyticsPage .advice-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; }
+#analyticsPage .advice-card { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 2px 14px; background: none; border: 0; border-radius: 0; border-top: 1px solid var(--border-color); padding: 16px 0; margin: 0; box-shadow: none; transform: none; }
+#analyticsPage .advice-card::before { display: none; }
+#analyticsPage .advice-icon { width: 36px; height: 36px; font-size: 15px; margin: 0; grid-row: span 2; border-radius: 10px; color: var(--on-accent); }
+#analyticsPage .advice-title { font-size: 14.5px; margin: 0; }
+#analyticsPage .advice-content { font-size: 13px; line-height: 1.55; margin: 0; }
+#analyticsPage .advice-tag { display: none; }
+
+#analyticsPage .insight-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin: 0; }
+#analyticsPage .prediction-card { background: none; border: 0; border-radius: 0; padding: 4px 16px; box-shadow: none; transform: none; text-align: left; }
+#analyticsPage .prediction-card + .prediction-card { border-left: 1px solid var(--border-color); }
+#analyticsPage .prediction-card:first-child { padding-left: 0; }
+#analyticsPage .prediction-amount { font-size: clamp(16px, 4.4vw, 24px); }
+#analyticsPage .prediction-card:only-child { grid-column: 1 / -1; }
+
+#analyticsPage .savings-potential { display: flex; flex-direction: row; align-items: center; gap: 14px; background: none; border: 0; border-bottom: 1px solid var(--border-color); border-radius: 0; padding: 12px 0; margin: 0; text-align: left; }
+#analyticsPage .savings-info { flex: 1; min-width: 0; }
+#analyticsPage .savings-icon { width: 36px; height: 36px; flex: none; margin: 0; font-size: 15px; border-radius: 10px; color: var(--on-accent); }
+#analyticsPage .savings-amount { font-size: 15px; white-space: nowrap; margin: 0; }
+.savings-total { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding-top: 14px; font-size: 14px; }
+.savings-total strong { font-size: 22px; color: var(--accent-1); }
+
+@media (max-width: 1000px) {
+  #analyticsPage .heatmap-calendar, #analyticsPage .heatmap-calendar.large, #analyticsPage .heatmap-calendar.small { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .an-split { grid-template-columns: minmax(0, 1fr); gap: 0; }
+}
+@media (max-width: 768px) {
+  #analyticsPage .card { padding: 18px 16px; }
+  .an-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .an-stats .pattern-stat-card { padding: 12px 14px; }
+  #analyticsPage .analytics-chart { height: 240px; }
+  .an-split > .card .analytics-chart { min-height: 320px; }
+  /* Months scroll sideways instead of stacking twelve high */
+  #analyticsPage .heatmap-calendar, #analyticsPage .heatmap-calendar.large, #analyticsPage .heatmap-calendar.small { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 10px; }
+  #analyticsPage .heatmap-month-block { flex: 0 0 86%; scroll-snap-align: start; }
+  #analyticsPage .heatmap-calendar.medium .heatmap-month-block { flex-basis: 68%; }
+  #analyticsPage .heatmap-calendar.small .heatmap-month-block { flex-basis: 44%; }
+  #analyticsPage .advice-grid { grid-template-columns: minmax(0, 1fr); }
+  #analyticsPage .prediction-card { padding: 4px 8px; }
+  #analyticsPage .savings-icon { display: none; }
+}
+
+#analyticsPage .advice-card { min-height: 0; height: auto; align-content: start; grid-template-rows: auto auto; }
+#analyticsPage .advice-content { grid-column: 2; }
+#analyticsPage .prediction-card { min-height: 0; }
