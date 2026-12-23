@@ -17,6 +17,7 @@
     <link rel="stylesheet" href="assets/css/analytics.css" />
     <link rel="stylesheet" href="assets/css/challenges.css" />
     <link rel="stylesheet" href="assets/css/recurring.css" />
+    <link rel="stylesheet" href="assets/css/loans.css" />
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@4/dist/tesseract.min.js"></script>
@@ -492,33 +493,16 @@
 
       <!-- Loans & Debt Page -->
       <div id="loansPage" class="page">
-        <header class="header">
-          <div class="header-content">
-            <div class="logo">
-              <div class="logo-icon" style="background: var(--gradient-1)">
-                <i class="fas fa-hand-holding-usd"></i>
-              </div>
-              <div class="logo-text">Loans & Debt Tracker</div>
-            </div>
-            <div class="header-controls">
-              <button
-                class="refresh-btn"
-                id="refreshLoansBtn"
-                title="Refresh loans"
-              >
-                <i class="fas fa-redo"></i></button
-              ><button class="btn btn-primary" id="addLoanBtn">
-                <i class="fas fa-plus-circle"></i> Add Loan
-              </button>
-            </div>
+        <header class="ln-head">
+          <div>
+            <h1>Loans</h1>
+            <p id="loansHeadline"></p>
           </div>
+          <button class="btn btn-primary" id="addLoanBtn">
+            <i class="fas fa-plus"></i> New loan
+          </button>
         </header>
-        <div class="card mb-4 card-glow">
-          <div class="loan-summary" id="loanSummary"></div>
-        </div>
-        <!-- Loan Filter Tabs - ADD THIS LINE -->
-        <div id="loanFilterTabs"></div>
-        <div class="loan-grid" id="loansList"></div>
+        <div id="loansList"></div>
       </div>
 
     <!-- Modals -->
@@ -831,7 +815,7 @@
               ><select id="loanType" class="form-select" required>
                 <option value="">Select Type</option>
                 <option value="lent">Money Lent (Qard Hasan)</option>
-                <option value="owed">Money Owe</option>
+                <option value="owed">Money borrowed</option>
               </select>
             </div>
             <div class="form-group">
@@ -859,7 +843,7 @@
             </div>
             <div class="form-group">
               <label for="loanCurrentBalance" class="form-label"
-                >Current Balance *</label
+                >Still unpaid (leave blank if nothing is paid)</label
               ><input
                 type="number"
                 id="loanCurrentBalance"
@@ -867,7 +851,6 @@
                 step="0.01"
                 min="0"
                 placeholder="0.00"
-                required
               />
             </div>
             <div class="form-group">

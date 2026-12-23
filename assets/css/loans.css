@@ -1,0 +1,63 @@
+/* Loans page. Shares colours and type with dashboard.css. */
+.ln-head { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 14px; margin: 6px 0 18px; }
+.ln-head h1 { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
+.ln-head p { margin-top: 6px; color: var(--text-secondary); font-size: 16px; line-height: 1.5; }
+
+#loansPage .ln-owed { --side: var(--warning); }
+#loansPage .ln-lent { --side: var(--accent-1); }
+
+.ln-totals { display: grid; grid-template-columns: 1fr 1fr; background: var(--bg-secondary); border: 1px solid var(--glass-border); border-radius: 18px; }
+.ln-total { padding: 20px; min-width: 0; }
+.ln-total + .ln-total { border-left: 1px solid var(--border-color); }
+.ln-total span, .ln-total em { display: block; font-size: 13px; font-style: normal; color: var(--text-secondary); }
+.ln-total strong { display: block; margin: 4px 0; font-size: clamp(22px, 4.5vw, 34px); font-weight: 800; letter-spacing: -0.02em; color: var(--side); overflow-wrap: anywhere; }
+
+.ln-section { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; font-size: 16px; font-weight: 700; margin: 26px 0 12px; }
+.ln-section span { font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+.ln-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: 16px; align-items: start; }
+.ln-card { background: var(--bg-secondary); border: 1px solid var(--glass-border); border-radius: 18px; padding: 20px; min-width: 0; }
+
+.ln-top { display: flex; align-items: center; gap: 12px; }
+.ln-avatar { display: grid; place-items: center; flex: none; width: 42px; height: 42px; border-radius: 50%; background: var(--bg-tertiary); color: var(--side); font-size: 18px; font-weight: 800; text-transform: uppercase; }
+.ln-who { flex: 1; min-width: 0; }
+.ln-who h3 { font-size: 15.5px; font-weight: 700; overflow-wrap: anywhere; }
+.ln-who p { font-size: 12.5px; color: var(--text-secondary); margin-top: 2px; overflow-wrap: anywhere; }
+.ln-due { flex: none; font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 999px; background: var(--bg-tertiary); color: var(--text-secondary); }
+.is-soon .ln-due { color: var(--warning); }
+.is-late .ln-due { background: var(--error); color: #fff; }
+
+.ln-amount { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.ln-amount strong { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; }
+.ln-amount span { font-size: 14px; color: var(--text-secondary); }
+.ln-bar { height: 8px; margin: 10px 0 14px; border-radius: 4px; background: var(--bg-tertiary); overflow: hidden; }
+.ln-bar i { display: block; height: 100%; background: var(--side); }
+.ln-pay { display: flex; gap: 8px; }
+.ln-pay input { flex: 1; min-width: 0; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border-color); background: var(--bg-primary); color: var(--text-primary); font: inherit; font-size: 16px; }
+.ln-pay .btn { flex: none; padding: 10px 14px; }
+
+.ln-actions { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; }
+.ln-link { padding: 6px 0; border: 0; background: none; color: var(--text-secondary); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.ln-link:hover { color: var(--accent-1); }
+.ln-link.ln-danger:hover { color: var(--error); }
+
+.ln-details { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border-color); font-size: 13px; }
+.ln-details summary { cursor: pointer; font-weight: 600; color: var(--text-secondary); }
+.ln-details p { margin-top: 8px; line-height: 1.5; overflow-wrap: anywhere; }
+.ln-details p b { color: var(--text-secondary); font-weight: 600; margin-right: 4px; }
+.ln-details ul { list-style: none; margin: 12px 0 0; padding: 0; }
+.ln-details li { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; padding: 7px 0; border-top: 1px solid var(--border-color); }
+.is-settled .ln-amount strong { color: var(--text-secondary); }
+
+.ln-start { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 16px; }
+.ln-start button { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 24px; text-align: left; border-radius: 18px; border: 1px solid var(--glass-border); background: var(--bg-secondary); color: var(--text-primary); font: inherit; cursor: pointer; }
+.ln-start button:hover { border-color: var(--accent-1); }
+.ln-start i { font-size: 20px; color: var(--accent-1); margin-bottom: 6px; }
+.ln-start span { font-size: 13.5px; color: var(--text-secondary); }
+
+@media (max-width: 768px) {
+  .ln-head .btn { width: 100%; justify-content: center; }
+  .ln-total { padding: 14px; }
+  .ln-pay { flex-wrap: wrap; }
+  .ln-pay .btn { flex: 1; justify-content: center; }
+  .ln-pay input { flex-basis: 100%; }
+}

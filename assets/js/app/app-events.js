@@ -254,13 +254,6 @@ EnhancedExpenseTracker.prototype.setupEventListeners = function () {
     });
   }
 
-  const refreshLoansBtn = document.getElementById("refreshLoansBtn");
-  if (refreshLoansBtn) {
-    refreshLoansBtn.addEventListener("click", () => {
-      this.renderLoans();
-    });
-  }
-
   // Modals close buttons
   const closeModalBtn = document.getElementById("closeModalBtn");
   if (closeModalBtn) {

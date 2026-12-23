@@ -5,8 +5,6 @@ EnhancedExpenseTracker.prototype.migrateLoanStatuses = function () {
   let needsSave = false;
 
   this.loans.forEach((loan) => {
-    const originalStatus = loan.status;
-    const originalOverdueStatus = loan.isOverdue;
     const today = localDate();
     const dueDate = new Date(loan.dueDate);
     const todayDate = new Date(today);
@@ -27,58 +25,39 @@ EnhancedExpenseTracker.prototype.migrateLoanStatuses = function () {
       needsSave = true;
     }
 
-    // Determine payment status based on balance
-    if (loan.currentBalance === 0 || loan.currentBalance <= 0) {
-      if (loan.status !== "paid") {
-        loan.status = "paid";
-        if (!loan.completedDate) loan.completedDate = today;
-        loan.isOverdue = false;
-        needsSave = true;
-      }
-    } else if (loan.forgivenAsSadaqah === true || loan.status === "forgiven") {
-      if (loan.status !== "forgiven") {
-        loan.status = "forgiven";
-        loan.isOverdue = false;
-        needsSave = true;
-      }
-    } else if (loan.currentBalance < loan.amount) {
-      // PARTIAL condition - ANY amount paid
-      if (loan.status !== "partial") {
-        loan.status = "partial";
-        needsSave = true;
-      }
+    // Forgiven loans also have a zero balance, so check them first
+    let status;
+    if (loan.forgivenAsSadaqah === true || loan.status === "forgiven") {
+      status = "forgiven";
+      loan.completedDate = null;
+    } else if (loan.currentBalance <= 0) {
+      status = "paid";
+      if (!loan.completedDate) loan.completedDate = today;
     } else {
-      if (loan.status !== "active") {
-        loan.status = "active";
-        needsSave = true;
-      }
+      status = loan.currentBalance < loan.amount ? "partial" : "active";
+    }
+    if (status === "paid" || status === "forgiven") loan.isOverdue = false;
+    if (loan.status !== status) {
+      loan.status = status;
+      needsSave = true;
     }
 
-    if (
-      originalStatus !== loan.status ||
-      originalOverdueStatus !== loan.isOverdue
-    ) {
-      console.log(
-        `Loan ${loan.personName}: ${originalStatus} → ${loan.status}, Overdue: ${originalOverdueStatus} → ${loan.isOverdue} (Balance: ${loan.currentBalance}/${loan.amount})`,
-      );
-    }
   });
 
   if (needsSave) {
     this.saveAllData();
-    console.log("Loan statuses migrated successfully!");
   }
 };
 
-EnhancedExpenseTracker.prototype.openAddLoanModal = function (editId = null) {
+EnhancedExpenseTracker.prototype.openAddLoanModal = function (editId = null, type = "") {
   this.editingLoanId = editId;
 
   if (editId) {
     const loan = this.loans.find((l) => l.id === editId);
     if (!loan) return;
 
-    document.getElementById("loanModalTitle").textContent = "Edit Loan/Debt";
-    document.getElementById("loanSubmitBtnText").textContent = "Update Loan";
+    document.getElementById("loanModalTitle").textContent = "Edit loan";
+    document.getElementById("loanSubmitBtnText").textContent = "Save changes";
 
     document.getElementById("loanType").value = loan.type;
     document.getElementById("loanPersonName").value = loan.personName;
@@ -94,9 +73,10 @@ EnhancedExpenseTracker.prototype.openAddLoanModal = function (editId = null) {
     document.getElementById("loanNotes").value = loan.notes || "";
     document.getElementById("editingLoanId").value = editId;
   } else {
-    document.getElementById("loanModalTitle").textContent = "Add Loan/Debt";
-    document.getElementById("loanSubmitBtnText").textContent = "Add Loan";
+    document.getElementById("loanModalTitle").textContent = "New loan";
+    document.getElementById("loanSubmitBtnText").textContent = "Add loan";
     document.getElementById("loanForm").reset();
+    document.getElementById("loanType").value = type;
     document.getElementById("loanDate").value = localDate();
     document.getElementById("loanDueDate").value = this.getNextMonthDate();
     document.getElementById("editingLoanId").value = "";
@@ -120,7 +100,8 @@ EnhancedExpenseTracker.prototype.saveLoan = function () {
     personName: document.getElementById("loanPersonName").value.trim(),
     amount: parseFloat(document.getElementById("loanAmount").value),
     currentBalance: parseFloat(
-      document.getElementById("loanCurrentBalance").value,
+      document.getElementById("loanCurrentBalance").value ||
+        document.getElementById("loanAmount").value,
     ),
     date: document.getElementById("loanDate").value,
     dueDate: document.getElementById("loanDueDate").value,
@@ -160,6 +141,11 @@ EnhancedExpenseTracker.prototype.saveLoan = function () {
     return;
   }
 
+  if (loanData.dueDate < loanData.date) {
+    alert("The due date cannot be before the loan date.");
+    return;
+  }
+
   // Set initial payment status based on balance
   if (loanData.currentBalance === 0) {
     loanData.status = "paid";
@@ -185,6 +171,10 @@ EnhancedExpenseTracker.prototype.saveLoan = function () {
           ? { status: "forgiven", forgivenAsSadaqah: true, forgivenDate: this.loans[index].forgivenDate, completedDate: null }
           : {}),
         paymentHistory: existingHistory,
+        // Keep the original completion date of an already paid loan
+        ...(this.loans[index].completedDate && loanData.status === "paid"
+          ? { completedDate: this.loans[index].completedDate }
+          : {}),
         id: this.editingLoanId,
       };
     }
@@ -199,16 +189,14 @@ EnhancedExpenseTracker.prototype.saveLoan = function () {
   this.saveAllData();
   this.renderLoans();
   this.closeLoanModal();
-
-  alert("Loan/Debt saved successfully!");
 };
 
 EnhancedExpenseTracker.prototype.recordLoanPayment = function (loanId, amount) {
   const loan = this.loans.find((l) => l.id === loanId);
   if (!loan) return;
 
-  const paymentAmount = parseFloat(amount);
-  if (paymentAmount <= 0) {
+  const paymentAmount = Math.round(parseFloat(amount) * 100) / 100;
+  if (!(paymentAmount > 0)) {
     alert("Please enter a valid payment amount.");
     return;
   }
@@ -221,6 +209,8 @@ EnhancedExpenseTracker.prototype.recordLoanPayment = function (loanId, amount) {
   const today = localDate();
   const dueDate = new Date(loan.dueDate);
   const todayDate = new Date(today);
+
+  const before = JSON.stringify(loan);
 
   // Save to history before modification for undo
   if (!loan.paymentHistory) loan.paymentHistory = [];
@@ -241,9 +231,6 @@ EnhancedExpenseTracker.prototype.recordLoanPayment = function (loanId, amount) {
     loan.status = "paid";
     loan.completedDate = today;
     loan.isOverdue = false;
-    alert(
-      `🎉 Congratulations! The loan to/from ${loan.personName} has been fully paid!`,
-    );
   } else if (loan.currentBalance < loan.amount) {
     loan.status = "partial";
   } else {
@@ -273,10 +260,33 @@ EnhancedExpenseTracker.prototype.recordLoanPayment = function (loanId, amount) {
   this.saveAllData();
   this.renderLoans();
   this.renderAll();
-
-  alert(
-    `Payment of ${this.formatAmount(paymentAmount)} recorded successfully! Status: ${loan.status.toUpperCase()}${loan.isOverdue ? " (OVERDUE)" : ""}`,
+  this.showLoanUndo(
+    loan.status === "paid"
+      ? `${loan.personName}: fully paid`
+      : `Recorded ${this.formatAmount(paymentAmount)}`,
+    before,
   );
+};
+
+// Put a loan back as it was, removing the expense the action created
+EnhancedExpenseTracker.prototype.showLoanUndo = function (message, snapshot) {
+  const previous = JSON.parse(snapshot);
+  const current = this.loans.find((l) => l.id === previous.id);
+  const known = new Set((previous.paymentHistory || []).map((h) => h.id));
+  const created = new Set(
+    (current?.paymentHistory || [])
+      .filter((h) => !known.has(h.id) && h.expenseId)
+      .map((h) => h.expenseId),
+  );
+  this.showUndo(message, () => {
+    const index = this.loans.findIndex((l) => l.id === previous.id);
+    if (index === -1) return;
+    this.loans[index] = previous;
+    this.expenses = this.expenses.filter((e) => !created.has(e.id));
+    this.saveAllData();
+    this.renderLoans();
+    this.renderAll();
+  });
 };
 
 EnhancedExpenseTracker.prototype.undoLastAction = function (loanId) {
@@ -320,6 +330,7 @@ EnhancedExpenseTracker.prototype.undoLastAction = function (loanId) {
 
   // Remove last action from history
   loan.paymentHistory.pop();
+  if (loan.currentBalance > 0) loan.completedDate = null;
 
   // Update status based on new balance
   if (loan.currentBalance === 0) {
@@ -336,10 +347,6 @@ EnhancedExpenseTracker.prototype.undoLastAction = function (loanId) {
   this.saveAllData();
   this.renderLoans();
   this.renderAll();
-
-  alert(
-    `✅ Undo successful! Current balance: ${this.formatAmount(loan.currentBalance)}`,
-  );
 };
 
 EnhancedExpenseTracker.prototype.forgiveLoanAsSadaqah = function (loanId) {
@@ -360,12 +367,14 @@ EnhancedExpenseTracker.prototype.forgiveLoanAsSadaqah = function (loanId) {
 
   if (
     !confirm(
-      `Are you sure you want to forgive this loan as Sadaqah? This cannot be undone.\n\nAmount: ${this.formatAmount(loan.currentBalance)}\nPerson: ${loan.personName}\n\nMay Allah accept your charity.`,
+      `Are you sure you want to forgive this loan as Sadaqah?\n\nAmount: ${this.formatAmount(loan.currentBalance)}\nPerson: ${loan.personName}\n\nMay Allah accept your charity.`,
     )
   ) {
     return;
   }
 
+  const before = JSON.stringify(loan);
+  if (!loan.paymentHistory) loan.paymentHistory = [];
   const today = localDate();
   const forgivenAmount = loan.currentBalance;
 
@@ -385,8 +394,9 @@ EnhancedExpenseTracker.prototype.forgiveLoanAsSadaqah = function (loanId) {
   this.saveAllData();
   this.renderLoans();
 
-  alert(
-    `✨ Loan of ${this.formatAmount(forgivenAmount)} forgiven as Sadaqah on ${new Date(today).toLocaleDateString()}! May Allah accept your charity and reward you abundantly. ✨`,
+  this.showLoanUndo(
+    `Forgave ${this.formatAmount(forgivenAmount)}. May Allah accept it.`,
+    before,
   );
 };
 
@@ -399,13 +409,8 @@ EnhancedExpenseTracker.prototype.markLoanAsPaid = function (loanId) {
     return;
   }
 
-  if (
-    !confirm(
-      `Mark this loan as fully paid?\n\nRemaining amount: ${this.formatAmount(loan.currentBalance)}\nPerson: ${loan.personName}`,
-    )
-  ) {
-    return;
-  }
+  const before = JSON.stringify(loan);
+  if (!loan.paymentHistory) loan.paymentHistory = [];
 
   const today = localDate();
   const paymentAmount = loan.currentBalance;
@@ -443,9 +448,7 @@ EnhancedExpenseTracker.prototype.markLoanAsPaid = function (loanId) {
   this.renderLoans();
   this.renderAll();
 
-  alert(
-    `✅ Loan marked as fully paid! Total paid: ${this.formatAmount(loan.amount)}`,
-  );
+  this.showLoanUndo(`${loan.personName}: fully paid`, before);
 };
 
 EnhancedExpenseTracker.prototype.sendLoanReminder = function (loanId) {
@@ -525,456 +528,171 @@ EnhancedExpenseTracker.prototype.checkLoanReminders = function () {
   }
 };
 
-EnhancedExpenseTracker.prototype.filterLoansByStatus = function (status) {
-  this.currentLoanFilter = status;
-  this.renderLoans();
+const loanDay = (text) => new Date(text + "T12:00:00");
+const formatLoanDate = (text) => {
+  const date = loanDay(text);
+  return isNaN(date)
+    ? "no date"
+    : date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 };
 
-EnhancedExpenseTracker.prototype.getLoanStatusColor = function (
-  status,
-  isOverdue,
-) {
-  if (isOverdue) return "#F43F5E"; // Red for overdue
-  const colors = {
-    active: "#3B82F6",
-    paid: "#10B981",
-    forgiven: "#06B6D4",
-    partial: "#F59E0B",
-  };
-  return colors[status] || "#94A3B8";
-};
-
-EnhancedExpenseTracker.prototype.getLoanStatusIcon = function (
-  status,
-  isOverdue,
-) {
-  if (isOverdue) return "fa-exclamation-triangle";
-  const icons = {
-    active: "fa-clock",
-    paid: "fa-check-circle",
-    forgiven: "fa-heart",
-    partial: "fa-chart-line",
-  };
-  return icons[status] || "fa-circle";
-};
-
-// Helper function to format date
-function formatLoanDate(dateString) {
-  if (!dateString) return "N/A";
-  try {
-    const date = new Date(dateString);
-    if (isNaN(date.getTime())) return dateString;
-    return date.toLocaleDateString("en-US", {
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-    });
-  } catch (e) {
-    return dateString;
-  }
-}
-
-// MAIN RENDER LOANS METHOD
 EnhancedExpenseTracker.prototype.renderLoans = function () {
-  // Migrate old loan statuses first
   this.migrateLoanStatuses();
 
-  console.log("=== ALL LOANS ===");
-  this.loans.forEach((l) => {
-    console.log(
-      `- ${l.personName}: status=${l.status}, overdue=${l.isOverdue}, balance=${l.currentBalance}/${l.amount}`,
-    );
-  });
+  const container = document.getElementById("loansList");
+  if (!container) return;
+  const headline = document.getElementById("loansHeadline");
+  const money = (amount) => this.formatAmount(Math.round(amount * 100) / 100);
+  this.bindLoanEvents(container);
 
-  // Initialize current filter if not set
-  if (this.currentLoanFilter === undefined) {
-    this.currentLoanFilter = null;
-  }
-
-  // Filter loans by status if filter is active
-  let filteredLoans = this.loans;
-  if (this.currentLoanFilter && this.currentLoanFilter !== "all") {
-    filteredLoans = this.loans.filter((loan) => {
-      if (this.currentLoanFilter === "active") {
-        return (
-          loan.status === "active" &&
-          !loan.isOverdue &&
-          (loan.currentBalance || 0) > 0
-        );
-      } else if (this.currentLoanFilter === "partial") {
-        return (
-          loan.status === "partial" &&
-          !loan.isOverdue &&
-          (loan.currentBalance || 0) > 0
-        );
-      } else if (this.currentLoanFilter === "overdue") {
-        return loan.isOverdue === true && (loan.currentBalance || 0) > 0;
-      } else if (this.currentLoanFilter === "paid") {
-        return loan.status === "paid";
-      } else if (this.currentLoanFilter === "forgiven") {
-        return loan.status === "forgiven";
-      }
-      return false;
-    });
-    console.log(
-      `Filtered to ${filteredLoans.length} loans with status: ${this.currentLoanFilter}`,
-    );
-  }
-
-  // Calculate summary statistics
-  const totalOwed = this.loans
-    .filter(
-      (loan) =>
-        loan.type === "owed" &&
-        loan.status !== "paid" &&
-        loan.status !== "forgiven",
-    )
-    .reduce((sum, loan) => sum + (loan.currentBalance || 0), 0);
-
-  const totalLent = this.loans
-    .filter(
-      (loan) =>
-        loan.type === "lent" &&
-        loan.status !== "paid" &&
-        loan.status !== "forgiven",
-    )
-    .reduce((sum, loan) => sum + (loan.currentBalance || 0), 0);
-
-  const totalPaidOwed = this.loans
-    .filter((loan) => loan.type === "owed")
-    .reduce(
-      (sum, loan) => sum + ((loan.amount || 0) - (loan.currentBalance || 0)),
-      0,
-    );
-
-  const totalForgiven = this.loans
-    .filter((loan) => loan.forgivenAsSadaqah)
-    .reduce((sum, loan) => sum + (loan.amount || 0), 0);
-
-  // Calculate counts correctly - OVERDUE IS SEPARATE
-  const activeCount = this.loans.filter(
-    (loan) =>
-      loan.status === "active" &&
-      !loan.isOverdue &&
-      (loan.currentBalance || 0) > 0,
-  ).length;
-  const partialCount = this.loans.filter(
-    (loan) =>
-      loan.status === "partial" &&
-      !loan.isOverdue &&
-      (loan.currentBalance || 0) > 0,
-  ).length;
-  const overdueCount = this.loans.filter((loan) => {
-    return loan.isOverdue === true && (loan.currentBalance || 0) > 0;
-  }).length;
-  const paidCount = this.loans.filter((loan) => loan.status === "paid").length;
-  const forgivenCount = this.loans.filter(
-    (loan) => loan.status === "forgiven",
-  ).length;
-
-  console.log(
-    `Counts - Active: ${activeCount}, Partial: ${partialCount}, Overdue: ${overdueCount}, Paid: ${paidCount}, Forgiven: ${forgivenCount}`,
-  );
-
-  // Render summary cards
-  const summaryContainer = document.getElementById("loanSummary");
-  if (summaryContainer) {
-    summaryContainer.innerHTML = `
-            <div class="summary-card">
-                <div><i class="fas fa-arrow-down"></i> You Owe</div>
-                <div class="amount negative">${this.formatAmount(totalOwed)}</div>
-                <small>Active loans you owe</small>
-            </div>
-            <div class="summary-card">
-                <div><i class="fas fa-arrow-up"></i> Lent to Others</div>
-                <div class="amount positive">${this.formatAmount(totalLent)}</div>
-                <small>Active loans you gave</small>
-            </div>
-            <div class="summary-card">
-                <div><i class="fas fa-check-circle"></i> Total Paid</div>
-                <div class="amount positive">${this.formatAmount(totalPaidOwed)}</div>
-                <small>Total amount paid back</small>
-            </div>
-            <div class="summary-card">
-                <div><i class="fas fa-heart"></i> Forgiven as Sadaqah</div>
-                <div class="amount positive">${this.formatAmount(totalForgiven)}</div>
-                <small>Charity given through loan forgiveness</small>
-            </div>
-            <div class="summary-card">
-                <div><i class="fas fa-exclamation-triangle"></i> Overdue</div>
-                <div class="amount" style="color: var(--error); font-size: 28px;">${overdueCount}</div>
-                <small>Loans past due date</small>
-            </div>
-            <div class="summary-card">
-                <div><i class="fas fa-chart-line"></i> Active</div>
-                <div class="amount" style="color: var(--accent-1); font-size: 28px;">${activeCount + partialCount}</div>
-                <small>Active loans (${activeCount} active, ${partialCount} partial)</small>
-            </div>
-        `;
-  }
-
-  // Render filter tabs
-  const filterContainer = document.getElementById("loanFilterTabs");
-  if (filterContainer) {
-    filterContainer.innerHTML = `
-            <div class="loan-filter-tabs">
-                <button class="loan-filter-tab ${!this.currentLoanFilter || this.currentLoanFilter === "all" ? "active" : ""}" data-status="all">📋 All (${this.loans.length})</button>
-                <button class="loan-filter-tab ${this.currentLoanFilter === "active" ? "active" : ""}" data-status="active">🟢 Active (${activeCount})</button>
-                <button class="loan-filter-tab ${this.currentLoanFilter === "partial" ? "active" : ""}" data-status="partial">🟡 Partial (${partialCount})</button>
-                <button class="loan-filter-tab ${this.currentLoanFilter === "overdue" ? "active" : ""}" data-status="overdue">🔴 Overdue (${overdueCount})</button>
-                <button class="loan-filter-tab ${this.currentLoanFilter === "paid" ? "active" : ""}" data-status="paid">✅ Paid (${paidCount})</button>
-                <button class="loan-filter-tab ${this.currentLoanFilter === "forgiven" ? "active" : ""}" data-status="forgiven">💖 Forgiven (${forgivenCount})</button>
-            </div>
-        `;
-
-    // Add event listeners to filter tabs
-    document.querySelectorAll(".loan-filter-tab").forEach((tab) => {
-      tab.removeEventListener("click", this._loanFilterHandler);
-      this._loanFilterHandler = (e) => {
-        const status = e.currentTarget.dataset.status;
-        this.filterLoansByStatus(status === "all" ? null : status);
-      };
-      tab.addEventListener("click", this._loanFilterHandler);
-    });
-  }
-
-  // Render loans list
-  const loansContainer = document.getElementById("loansList");
-  if (!loansContainer) return;
-
-  if (filteredLoans.length === 0) {
-    loansContainer.innerHTML = `
-            <div class="card" style="grid-column: 1 / -1; text-align: center; padding: 50px;">
-                <div style="font-size: 48px; color: var(--text-secondary); margin-bottom: 15px;">
-                    <i class="fas fa-hand-holding-usd"></i>
-                </div>
-                <h3 style="margin-bottom: 10px; color: var(--text-primary);">No Loans Found</h3>
-                <p style="color: var(--text-secondary); margin-bottom: 25px;">
-                    ${this.currentLoanFilter ? `No ${this.currentLoanFilter} loans to display.` : "Start tracking your loans and debts."}
-                </p>
-                <button class="btn btn-primary" onclick="tracker.openAddLoanModal()">
-                    <i class="fas fa-plus-circle"></i> Add Your First Loan
-                </button>
-            </div>
-        `;
+  if (!this.loans.length) {
+    if (headline) headline.textContent = "Keep a clear record of what you lend and what you borrow.";
+    container.innerHTML = `<div class="ln-start">
+        <button type="button" data-action="new" data-type="lent"><i class="fas fa-arrow-up-right-from-square"></i>
+          <strong>I lent money</strong><span>Qard Hasan. Track what comes back to you.</span></button>
+        <button type="button" data-action="new" data-type="owed"><i class="fas fa-arrow-down"></i>
+          <strong>I borrowed money</strong><span>Track what you still have to repay.</span></button>
+      </div>`;
     return;
   }
 
-  const today = localDate();
+  const settled = (loan) => loan.status === "paid" || loan.status === "forgiven";
+  const sum = (list) => list.reduce((total, loan) => total + (Number(loan.currentBalance) || 0), 0);
+  const byDue = (a, b) => String(a.dueDate).localeCompare(String(b.dueDate));
+  const owed = this.loans.filter((l) => !settled(l) && l.type === "owed").sort(byDue);
+  const lent = this.loans.filter((l) => !settled(l) && l.type !== "owed").sort(byDue);
+  const done = this.loans.filter(settled);
+  const forgiven = done.reduce((total, loan) => {
+    if (loan.status !== "forgiven") return total;
+    const entry = (loan.paymentHistory || []).filter((h) => h.type === "forgiven").pop();
+    return total + (Number(entry ? entry.amount : loan.amount) || 0);
+  }, 0);
+  const overdue = [...owed, ...lent].filter((l) => l.isOverdue).length;
 
-  loansContainer.innerHTML = filteredLoans
-    .map((loan) => {
-      const dueDate = new Date(loan.dueDate);
-      const todayDate = new Date(today);
-      const diffTime = dueDate - todayDate;
-      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+  if (headline) {
+    headline.textContent = overdue
+      ? `${overdue} ${overdue === 1 ? "loan is" : "loans are"} past the due date.`
+      : "Nothing is past its due date.";
+  }
 
-      const progress =
-        ((loan.amount - loan.currentBalance) / loan.amount) * 100;
+  const total = (label, list, kind) => `<div class="ln-total ln-${kind}">
+      <span>${label}</span><strong>${money(sum(list))}</strong>
+      <em>${list.length ? `${list.length} open, ${list[0].isOverdue ? "overdue since" : "next due"} ${formatLoanDate(list[0].dueDate)}` : "Nothing open"}</em>
+    </div>`;
+  const section = (title, list, note = "") =>
+    list.length ? `<h2 class="ln-section">${title}${note ? `<span>${note}</span>` : ""}</h2>
+      <div class="ln-grid">${list.map((loan) => this.loanCard(loan)).join("")}</div>` : "";
 
-      // Show overdue badge even if loan is partial/active
-      const displayStatus = loan.isOverdue ? "overdue" : loan.status;
-      const statusIcon = this.getLoanStatusIcon(loan.status, loan.isOverdue);
-      const statusColor = this.getLoanStatusColor(loan.status, loan.isOverdue);
+  container.innerHTML =
+    `<div class="ln-totals">${total("You owe", owed, "owed")}${total("Owed to you", lent, "lent")}</div>` +
+    section("You owe", owed) +
+    section("Owed to you", lent) +
+    section("Settled", done, forgiven ? `${money(forgiven)} forgiven as Sadaqah` : "");
+};
 
-      let statusText = "";
-      if (loan.isOverdue) {
-        statusText = "Overdue";
-      } else if (loan.status === "partial") {
-        statusText = "Partially Paid";
-      } else if (loan.status === "active") {
-        statusText = "Active";
-      } else if (loan.status === "paid") {
-        statusText = "Paid";
-      } else if (loan.status === "forgiven") {
-        statusText = "Forgiven";
-      }
+EnhancedExpenseTracker.prototype.loanCard = function (loan) {
+  const money = (amount) => this.formatAmount(Math.round(amount * 100) / 100);
+  const amount = Number(loan.amount) || 0;
+  const balance = Number(loan.currentBalance) || 0;
+  const open = loan.status !== "paid" && loan.status !== "forgiven";
+  const percent = amount ? Math.min(100, Math.max(0, ((amount - balance) / amount) * 100)) : 0;
+  const days = Math.round((loanDay(loan.dueDate) - loanDay(localDate())) / 86400000);
+  const plural = (n) => `${n} ${n === 1 ? "day" : "days"}`;
 
-      return `
-            <div class="loan-card">
-                <div class="loan-header">
-                    <div>
-                        <div style="font-weight: 600; font-size: 17px; margin-bottom: 5px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                            ${this.escapeHtml(loan.personName)}
-                            <span class="loan-status-badge" style="background: ${statusColor}; color: white; padding: 4px 10px; border-radius: 20px; font-size: 11px;">
-                                <i class="fas ${statusIcon}"></i> ${statusText}
-                            </span>
-                        </div>
-                        <div style="font-size: 13px; color: var(--text-secondary);">
-                            <i class="fas fa-tag"></i> ${this.escapeHtml(loan.purpose)}
-                        </div>
-                    </div>
-                    <div style="text-align: right;">
-                        <div class="loan-amount ${loan.type === "lent" ? "positive" : "negative"}">
-                            ${this.formatAmount(loan.currentBalance)}
-                        </div>
-                        <div style="font-size: 11px; color: var(--text-muted);">
-                            of ${this.formatAmount(loan.amount)}
-                        </div>
-                    </div>
-                </div>
-                
-                <div>
-                    <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--text-secondary); margin-bottom: 8px;">
-                        <div>
-                            <i class="fas fa-calendar"></i> Due: ${formatLoanDate(loan.dueDate)}
-                        </div>
-                        <div>
-                            ${
-                              loan.isOverdue
-                                ? `<i class="fas fa-exclamation-circle" style="color: var(--error);"></i> ${Math.abs(diffDays)} days overdue`
-                                : diffDays > 0
-                                  ? `<i class="fas fa-hourglass-half"></i> Due in ${diffDays} days`
-                                  : diffDays === 0
-                                    ? '<i class="fas fa-clock"></i> Due today'
-                                    : ""
-                            }
-                        </div>
-                    </div>
-                    
-                    <div class="loan-progress">
-                        <div class="loan-progress-bar" style="width: ${Math.min(progress, 100)}%;"></div>
-                    </div>
-                    
-                    <div style="display: flex; justify-content: space-between; font-size: 11px; margin-top: 5px; color: var(--text-secondary);">
-                        <span>Paid: ${this.formatAmount(loan.amount - loan.currentBalance)}</span>
-                        <span>${progress.toFixed(0)}% complete</span>
-                    </div>
-                </div>
-                
-                ${
-                  loan.paymentHistory && loan.paymentHistory.length > 0
-                    ? `
-                    <div class="payment-history">
-                        <div class="payment-history-title">
-                            <i class="fas fa-history"></i> Payment History (${loan.paymentHistory.length})
-                        </div>
-                        <div class="payment-history-list">
-                            ${loan.paymentHistory
-                              .slice(-3)
-                              .reverse()
-                              .map(
-                                (payment) => `
-                                <div class="payment-item">
-                                    <span class="payment-date">${formatLoanDate(payment.date)}</span>
-                                    <span class="payment-amount">${this.formatAmount(payment.amount)}</span>
-                                    <span class="payment-type">${payment.type === "forgiven" ? "Forgiven" : payment.type === "mark_paid" ? "Marked Paid" : "Payment"}</span>
-                                </div>
-                            `,
-                              )
-                              .join("")}
-                            ${loan.paymentHistory.length > 3 ? `<div style="text-align: center; margin-top: 5px;"><small>+${loan.paymentHistory.length - 3} more payments</small></div>` : ""}
-                        </div>
-                    </div>
-                `
-                    : ""
-                }
-                
-                <div style="margin-top: 10px; font-size: 12px; color: var(--text-muted); line-height: 1.4;">
-                    <div><strong>Intention:</strong> ${this.escapeHtml(loan.intention.substring(0, 80))}${loan.intention.length > 80 ? "..." : ""}</div>
-                    ${
-                      loan.witnesses && loan.witnesses.length > 0
-                        ? `<div><strong>Witnesses:</strong> ${this.escapeHtml(loan.witnesses.join(", "))}</div>`
-                        : ""
-                    }
-                    ${loan.forgivenAsSadaqah ? `<div><strong><i class="fas fa-heart" style="color: var(--success);"></i> Forgiven as Sadaqah on ${formatLoanDate(loan.forgivenDate)}</strong></div>` : ""}
-                    ${loan.completedDate && loan.status === "paid" ? `<div><strong><i class="fas fa-check-circle" style="color: var(--success);"></i> Completed on ${formatLoanDate(loan.completedDate)}</strong></div>` : ""}
-                </div>
-                
-                <div class="loan-actions">
-                    ${
-                      loan.status !== "paid" &&
-                      loan.status !== "forgiven" &&
-                      loan.currentBalance > 0
-                        ? `
-                        <button class="btn btn-secondary btn-sm" onclick="tracker.recordLoanPaymentPrompt(${loan.id})">
-                            <i class="fas fa-money-bill-wave"></i> Record Payment
-                        </button>
-                        <button class="btn btn-success btn-sm" onclick="tracker.markLoanAsPaid(${loan.id})">
-                            <i class="fas fa-check-double"></i> Mark Paid
-                        </button>
-                    `
-                        : ""
-                    }
-                    
-                    ${
-                      loan.type === "lent" &&
-                      loan.status !== "forgiven" &&
-                      loan.status !== "paid" &&
-                      loan.currentBalance > 0
-                        ? `
-                        <button class="btn btn-warning btn-sm" onclick="tracker.forgiveLoanAsSadaqah(${loan.id})">
-                            <i class="fas fa-heart"></i> Forgive as Sadaqah
-                        </button>
-                    `
-                        : ""
-                    }
-                    
-                    ${
-                      loan.paymentHistory && loan.paymentHistory.length > 0
-                        ? `
-                        <button class="btn btn-secondary btn-sm" onclick="tracker.undoLastAction(${loan.id})" title="Undo last action">
-                            <i class="fas fa-undo-alt"></i> Undo
-                        </button>
-                    `
-                        : ""
-                    }
-                    
-                    <button class="icon-btn" onclick="tracker.sendLoanReminder(${loan.id})" title="Send reminder">
-                        <i class="fas fa-bell"></i>
-                    </button>
-                    <button class="icon-btn" onclick="tracker.openEditLoanModal(${loan.id})" title="Edit">
-                        <i class="fas fa-edit"></i>
-                    </button>
-                    <button class="icon-btn" onclick="tracker.deleteLoan(${loan.id})" title="Delete">
-                        <i class="fas fa-trash"></i>
-                    </button>
-                </div>
-            </div>
-        `;
-    })
-    .join("");
+  let due, tone = "";
+  if (loan.status === "forgiven") due = `Forgiven ${formatLoanDate(loan.forgivenDate)}`;
+  else if (loan.status === "paid") due = `Paid ${formatLoanDate(loan.completedDate)}`;
+  else if (days < 0) { due = `${plural(-days)} overdue`; tone = "is-late"; }
+  else if (days === 0) { due = "Due today"; tone = "is-soon"; }
+  else { due = `Due in ${plural(days)}`; if (days <= 7) tone = "is-soon"; }
+  if (isNaN(days) && open) due = "No due date";
+
+  const name = this.escapeHtml(loan.personName);
+  const button = (action, icon, label, cls = "ln-link") =>
+    `<button type="button" class="${cls}" data-action="${action}" data-id="${loan.id}"><i class="fas ${icon}"></i> ${label}</button>`;
+  const labels = { forgiven: "Forgiven", mark_paid: "Paid in full", payment: "Payment" };
+  const history = [...(loan.paymentHistory || [])].reverse();
+  const line = (label, value) => (value ? `<p><b>${label}</b> ${this.escapeHtml(value)}</p>` : "");
+
+  return `<article class="ln-card ln-${loan.type === "owed" ? "owed" : "lent"} ${tone} ${open ? "" : "is-settled"}">
+    <header class="ln-top">
+      <span class="ln-avatar" aria-hidden="true">${this.escapeHtml(Array.from(String(loan.personName || "?").trim())[0] || "?")}</span>
+      <div class="ln-who"><h3>${name}</h3><p>${this.escapeHtml(loan.purpose)}</p></div>
+      <span class="ln-due">${due}</span>
+    </header>
+    <div class="ln-amount">
+      <strong>${money(open ? balance : amount)}</strong>
+      <span>${open ? `left of ${money(amount)}` : loan.type === "owed" ? "borrowed" : "lent"}</span>
+    </div>
+    ${open ? `<div class="ln-bar" title="${Math.floor(percent)}% paid back"><i style="width:${percent}%"></i></div>
+    <form class="ln-pay" data-id="${loan.id}">
+      <input type="number" step="0.01" min="0.01" max="${balance}" inputmode="decimal" required placeholder="Amount paid" aria-label="Amount paid on ${name}'s loan">
+      <button type="submit" class="btn btn-primary">Record payment</button>
+    </form>
+    <div class="ln-actions">
+      ${button("paid", "fa-check-double", "Paid in full")}
+      ${loan.type === "lent" ? button("remind", "fa-bell", "Copy reminder") + button("forgive", "fa-heart", "Forgive as Sadaqah") : ""}
+    </div>` : ""}
+    <details class="ln-details" data-id="${loan.id}" ${this.openLoanId === loan.id ? "open" : ""}>
+      <summary>Details and history</summary>
+      ${line("Given on", formatLoanDate(loan.date))}
+      ${line("Due", formatLoanDate(loan.dueDate))}
+      ${line("Intention", loan.intention)}
+      ${line("Witnesses", (loan.witnesses || []).join(", "))}
+      ${line("Notes", loan.notes)}
+      ${history.length ? `<ul>${history.map((h) =>
+        `<li><span>${formatLoanDate(h.date)}</span><span>${labels[h.type] || "Payment"}</span><b>${money(h.amount)}</b></li>`).join("")}</ul>` : ""}
+      <div class="ln-actions">
+        ${history.length ? button("undo", "fa-rotate-left", "Undo last entry") : ""}
+        ${button("edit", "fa-pen", "Edit")}
+        ${button("delete", "fa-trash", "Delete", "ln-link ln-danger")}
+      </div>
+    </details>
+  </article>`;
+};
+
+// One delegated listener for everything inside the loan list
+EnhancedExpenseTracker.prototype.bindLoanEvents = function (container) {
+  container.onclick = (event) => {
+    const summary = event.target.closest("summary");
+    if (summary) {
+      // Remember which card is expanded so it survives a re-render
+      const details = summary.parentElement;
+      this.openLoanId = details.open ? null : Number(details.dataset.id);
+      return;
+    }
+    const button = event.target.closest("[data-action]");
+    if (!button) return;
+    const id = Number(button.dataset.id);
+    const action = button.dataset.action;
+    if (action === "new") this.openAddLoanModal(null, button.dataset.type);
+    if (action === "paid") this.markLoanAsPaid(id);
+    if (action === "remind") this.sendLoanReminder(id);
+    if (action === "forgive") this.forgiveLoanAsSadaqah(id);
+    if (action === "undo") this.undoLastAction(id);
+    if (action === "edit") this.openEditLoanModal(id);
+    if (action === "delete") this.deleteLoan(id);
+  };
+  container.onsubmit = (event) => {
+    event.preventDefault();
+    const form = event.target;
+    this.recordLoanPayment(Number(form.dataset.id), form.querySelector("input").value);
+  };
 };
 
 EnhancedExpenseTracker.prototype.openEditLoanModal = function (id) {
   this.openAddLoanModal(id);
 };
 
-EnhancedExpenseTracker.prototype.recordLoanPaymentPrompt = function (loanId) {
-  const loan = this.loans.find((l) => l.id === loanId);
-  if (!loan) return;
-
-  const amount = prompt(
-    `Record payment for ${loan.personName}\nCurrent balance: ${this.formatAmount(loan.currentBalance)}\nOriginal amount: ${this.formatAmount(loan.amount)}\n${loan.isOverdue ? "⚠️ This loan is OVERDUE!" : ""}\n\nEnter payment amount:`,
-    Math.min(loan.currentBalance, loan.currentBalance).toString(),
-  );
-
-  if (amount && !isNaN(parseFloat(amount))) {
-    this.recordLoanPayment(loanId, parseFloat(amount));
-  }
-};
-
 EnhancedExpenseTracker.prototype.deleteLoan = function (id) {
-  const loan = this.loans.find((l) => l.id === id);
-  if (!loan) return;
-
-  if (
-    !confirm(
-      `Are you sure you want to delete this loan record?\n\nPerson: ${loan.personName}\nAmount: ${this.formatAmount(loan.amount)}\nStatus: ${loan.status}${loan.isOverdue ? " (OVERDUE)" : ""}\n\nThis action cannot be undone.`,
-    )
-  ) {
-    return;
-  }
-
-  this.loans = this.loans.filter((loan) => loan.id !== id);
+  const index = this.loans.findIndex((l) => l.id === id);
+  if (index === -1) return;
+  const [removed] = this.loans.splice(index, 1);
   this.saveAllData();
   this.renderLoans();
-  alert("Loan deleted successfully!");
-};
-
-// Refresh loans method
-EnhancedExpenseTracker.prototype.refreshLoans = function () {
-  this.migrateLoanStatuses();
-  this.renderLoans();
-  alert("Loans page refreshed!");
+  this.showUndo(`Deleted loan: ${removed.personName}`, () => {
+    this.loans.splice(index, 0, removed);
+    this.saveAllData();
+    this.renderLoans();
+  });
 };
