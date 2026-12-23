@@ -102,9 +102,6 @@ class EnhancedExpenseTracker {
         // Apply theme
         this.applyTheme(this.theme);
         
-        // Check for due recurring expenses
-        this.checkRecurringExpenses();
-        
         // Check for due loans
         this.checkLoanReminders();
         

@@ -71,6 +71,7 @@ EnhancedExpenseTracker.prototype.loadFromFirebase = async function(userData) {
         this.buildMerchantHistory();
         this.saveLocal();
         this.cloudReady = true;
+        const autoAdded = this.addDueRecurring();
         
         // Apply settings
         this.applyTheme(this.theme);
@@ -82,6 +83,7 @@ EnhancedExpenseTracker.prototype.loadFromFirebase = async function(userData) {
         this.renderChallenges();
         this.renderRecurringExpenses();
         this.renderLoans();
+        this.announceRecurring(autoAdded);
         
         console.log('Data loaded from Firebase successfully');
         return true;

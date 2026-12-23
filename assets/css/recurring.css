@@ -1,0 +1,44 @@
+/* Recurring page. Shares colours and type with dashboard.css. */
+.rc-head { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 14px; margin: 6px 0 4px; }
+.rc-head h1 { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
+.rc-head p { margin-top: 6px; color: var(--text-secondary); font-size: 16px; line-height: 1.5; max-width: 70ch; }
+
+.rc-section { font-size: 16px; font-weight: 700; margin: 24px 0 10px; }
+.rc-list { list-style: none; margin: 0; padding: 0 20px; background: var(--bg-secondary); border: 1px solid var(--glass-border); border-radius: 18px; }
+.rc-row { display: grid; grid-template-columns: 54px minmax(0, 1fr) auto auto; grid-template-areas: "date main money actions"; align-items: center; gap: 16px; padding: 16px 0; }
+.rc-row + .rc-row { border-top: 1px solid var(--border-color); }
+
+.rc-date { grid-area: date; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 54px; height: 58px; border-radius: 12px; background: var(--bg-tertiary); line-height: 1.15; }
+.rc-date strong { font-size: 21px; font-weight: 800; }
+.rc-date span { font-size: 12px; color: var(--text-secondary); }
+.is-soon .rc-date { background: var(--accent-1); color: var(--on-accent); }
+.is-soon .rc-date span { color: inherit; }
+.is-late .rc-date { background: var(--warning); color: #2b1d00; }
+.is-late .rc-date span { color: inherit; }
+.is-ended { opacity: .65; }
+
+.rc-main { grid-area: main; min-width: 0; }
+.rc-main h3 { font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
+.rc-main p { font-size: 12.5px; color: var(--text-secondary); margin-top: 2px; }
+.rc-money { grid-area: money; text-align: right; }
+.rc-money strong { display: block; font-size: 17px; font-weight: 800; white-space: nowrap; }
+.rc-money span { font-size: 12.5px; color: var(--text-secondary); white-space: nowrap; }
+.is-late .rc-money span { color: var(--warning); font-weight: 700; }
+.rc-actions { grid-area: actions; display: flex; align-items: center; justify-content: flex-end; gap: 2px; }
+.rc-pay { margin-right: 6px; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--border-color); background: none; color: var(--text-primary); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.rc-pay:hover { border-color: var(--accent-1); color: var(--accent-1); }
+.rc-tool { width: 34px; height: 34px; border: 0; border-radius: 8px; background: none; color: var(--text-muted); cursor: pointer; }
+.rc-tool:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+.rc-tool[data-action="delete"]:hover { color: var(--error); }
+
+.rc-ideas { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-top: 18px; }
+.rc-idea { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; padding: 18px; border-radius: 16px; border: 1px solid var(--glass-border); background: var(--bg-secondary); color: var(--text-primary); font: inherit; font-weight: 700; cursor: pointer; }
+.rc-idea i { font-size: 18px; color: var(--accent-1); }
+.rc-idea:hover { border-color: var(--accent-1); }
+
+@media (max-width: 768px) {
+  .rc-head .btn { width: 100%; justify-content: center; }
+  .rc-list { padding: 0 14px; }
+  .rc-row { grid-template-columns: 54px minmax(0, 1fr) auto; grid-template-areas: "date main money" "actions actions actions"; gap: 10px 12px; }
+  .rc-pay { margin-right: auto; }
+}

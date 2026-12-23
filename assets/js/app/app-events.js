@@ -254,13 +254,6 @@ EnhancedExpenseTracker.prototype.setupEventListeners = function () {
     });
   }
 
-  const refreshRecurringBtn = document.getElementById("refreshRecurringBtn");
-  if (refreshRecurringBtn) {
-    refreshRecurringBtn.addEventListener("click", () => {
-      this.renderRecurringExpenses();
-    });
-  }
-
   const refreshLoansBtn = document.getElementById("refreshLoansBtn");
   if (refreshLoansBtn) {
     refreshLoansBtn.addEventListener("click", () => {

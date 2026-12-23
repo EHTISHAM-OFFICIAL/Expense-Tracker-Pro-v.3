@@ -16,6 +16,7 @@
     <link rel="stylesheet" href="assets/css/dashboard.css" />
     <link rel="stylesheet" href="assets/css/analytics.css" />
     <link rel="stylesheet" href="assets/css/challenges.css" />
+    <link rel="stylesheet" href="assets/css/recurring.css" />
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@4/dist/tesseract.min.js"></script>
@@ -475,26 +476,14 @@
 
       <!-- Recurring Expenses Page -->
       <div id="recurringPage" class="page">
-        <header class="header">
-          <div class="header-content">
-            <div class="logo">
-              <div class="logo-icon" style="background: var(--gradient-3)">
-                <i class="fas fa-sync-alt"></i>
-              </div>
-              <div class="logo-text">Recurring Expenses</div>
-            </div>
-            <div class="header-controls">
-              <button
-                class="refresh-btn"
-                id="refreshRecurringBtn"
-                title="Refresh recurring expenses"
-              >
-                <i class="fas fa-redo"></i></button
-              ><button class="btn btn-primary" id="addRecurringBtn">
-                <i class="fas fa-plus-circle"></i> Add Recurring
-              </button>
-            </div>
+        <header class="rc-head">
+          <div>
+            <h1>Recurring</h1>
+            <p id="recurringHeadline"></p>
           </div>
+          <button class="btn btn-primary" id="addRecurringBtn">
+            <i class="fas fa-plus"></i> New payment
+          </button>
         </header>
         <div id="recurringExpensesList"></div>
       </div>
@@ -810,10 +799,6 @@
                 <label style="display: flex; align-items: center; gap: 10px"
                   ><input type="checkbox" id="recurringAutoAdd" checked /><span
                     >Auto-add to expenses when due</span
-                  ></label
-                ><label style="display: flex; align-items: center; gap: 10px"
-                  ><input type="checkbox" id="recurringReminder" /><span
-                    >Send reminder before due date</span
                   ></label
                 >
               </div>
@@ -1139,6 +1124,7 @@
     <script src="assets/js/app/app-events.js"></script>
     <script src="assets/js/app/app-loans.js"></script>
     <script src="assets/js/app/app-analytics.js"></script>
+    <script src="assets/js/app/app-recurring.js"></script>
     <script src="assets/js/app/app-modals.js"></script>
   </body>
 </html>
