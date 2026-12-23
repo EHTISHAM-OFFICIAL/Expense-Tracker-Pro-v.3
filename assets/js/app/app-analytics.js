@@ -822,111 +822,140 @@ EnhancedExpenseTracker.prototype.generateSavingsPotential = function() {
     container.innerHTML = html;
 };
 
+// Figures shown on a challenge card
+EnhancedExpenseTracker.prototype.challengeStatus = function(challenge) {
+    const day = text => new Date(text + 'T12:00:00');
+    const elapsed = Math.round((day(localDate()) - day(challenge.startDate)) / 86400000);
+    const duration = Number(challenge.duration) || 1;
+    const goal = Number(challenge.goal) || 0;
+    const saved = Number(challenge.totalSaved) || 0;
+    const done = challenge.completed || (goal > 0 && saved >= goal);
+    const remaining = Math.max(0, goal - saved);
+    const daysLeft = Math.max(0, duration - Math.max(0, elapsed));
+    const expected = goal * Math.min(Math.max(elapsed, 0), duration) / duration;
+
+    // Consecutive days with savings, counting back from today (or yesterday)
+    const dates = new Set((challenge.progress || []).filter(p => p.amount > 0).map(p => p.date));
+    const cursor = day(localDate());
+    if (!dates.has(localDate(cursor))) cursor.setDate(cursor.getDate() - 1);
+    let streak = 0;
+    while (dates.has(localDate(cursor))) { streak++; cursor.setDate(cursor.getDate() - 1); }
+
+    const week = Array.from({ length: 7 }, (_, i) => {
+        const date = day(localDate());
+        date.setDate(date.getDate() - (6 - i));
+        return { label: date.toLocaleDateString('en-US', { weekday: 'narrow' }),
+                 name: date.toLocaleDateString('en-US', { weekday: 'long' }),
+                 saved: dates.has(localDate(date)) };
+    });
+
+    const starts = day(challenge.startDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    const state = done ? 'done' : elapsed < 0 ? 'upcoming' : daysLeft === 0 ? 'ended' : 'active';
+    return { elapsed, duration, goal, saved, done, remaining, daysLeft, expected, streak, week, starts, state };
+};
+
 EnhancedExpenseTracker.prototype.renderChallenges = function() {
     const container = document.getElementById('savingsChallenges');
     if (!container) return;
-    
-    if (this.challenges.length === 0) {
-        container.innerHTML = `
-            <div class="card" style="grid-column: 1 / -1; text-align: center; padding: 60px;">
-                <div style="font-size: 48px; color: var(--text-secondary); margin-bottom: 20px;">
-                    <i class="fas fa-trophy"></i>
-                </div>
-                <h3 style="margin-bottom: 10px; color: var(--text-primary);">No Challenges Yet</h3>
-                <p style="color: var(--text-secondary); margin-bottom: 30px;">
-                    Start a savings challenge to reach your financial goals faster!
-                </p>
-                <button class="btn btn-primary" onclick="tracker.openAddChallengeModal()">
-                    <i class="fas fa-plus-circle"></i> Create Your First Challenge
-                </button>
-                <button class="btn btn-secondary" onclick="tracker.createRandomChallenge()" style="margin-left: 10px;">
-                    <i class="fas fa-random"></i> Random Challenge
-                </button>
-            </div>
-        `;
+    const headline = document.getElementById('challengesHeadline');
+    const money = amount => this.formatAmount(Math.round(amount * 100) / 100);
+    const icons = { '52week': 'fa-calendar-week', noSpendWeekend: 'fa-ban', cookAtHome: 'fa-utensils',
+                    coffeeDetox: 'fa-mug-hot', subscriptionAudit: 'fa-file-invoice-dollar' };
+
+    if (!this.challenges.length) {
+        if (headline) headline.textContent = 'Pick a challenge to start saving. You can change the goal and length first.';
+        container.innerHTML = '<div class="ch-templates">' + Object.keys(icons).concat('custom').map(type => {
+            const preset = this.getChallengeDefaults(type);
+            return `<button type="button" class="ch-template" data-action="template" data-type="${type}">
+                <span class="ch-icon"><i class="fas ${icons[type] || 'fa-bullseye'}"></i></span>
+                <strong>${type === 'custom' ? 'Your own challenge' : this.getChallengeName(type)}</strong>
+                <span>${type === 'custom' ? 'Set the name, goal and length yourself.' : preset.description}</span>
+                ${type === 'custom' ? '' : `<em>${money(preset.goal)} in ${preset.duration} days</em>`}
+            </button>`;
+        }).join('') + '</div>';
+        this.bindChallengeEvents(container);
         return;
     }
-    
-    container.innerHTML = this.challenges.map(challenge => {
-        const progress = challenge.totalSaved / challenge.goal * 100;
-        const daysSinceStart = Math.floor((new Date() - new Date(challenge.startDate)) / (1000 * 60 * 60 * 24));
-        const daysLeft = Math.max(0, challenge.duration - daysSinceStart);
-        const dailyGoal = (challenge.goal - challenge.totalSaved) / Math.max(daysLeft, 1);
-        
-        let challengeIcon = 'fas fa-bullseye';
-        if (challenge.type === '52week') challengeIcon = 'fas fa-calendar-week';
-        if (challenge.type === 'noSpendWeekend') challengeIcon = 'fas fa-ban';
-        if (challenge.type === 'cookAtHome') challengeIcon = 'fas fa-utensils';
-        if (challenge.type === 'coffeeDetox') challengeIcon = 'fas fa-coffee';
-        if (challenge.type === 'subscriptionAudit') challengeIcon = 'fas fa-file-invoice-dollar';
-        
-        return `
-            <div class="challenge-card">
-                <div class="challenge-header">
-                    <div class="challenge-title">
-                        <i class="${challengeIcon}"></i>
-                        ${this.escapeHtml(challenge.name)}
-                    </div>
-                    <div class="challenge-badge" style="background: ${challenge.completed ? 'var(--success)' : 'var(--gradient-1)'};">
-                        ${challenge.completed ? 'Completed' : `${daysLeft} days left`}
-                    </div>
-                </div>
-                
-                <div>
-                    <div style="display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 14px;">
-                        <span style="color: var(--text-secondary);">Progress:</span>
-                        <span style="font-weight: 600;">
-                            ${this.formatAmount(challenge.totalSaved)} / ${this.formatAmount(challenge.goal)}
-                        </span>
-                    </div>
-                    <div class="challenge-progress">
-                        <div class="challenge-progress-bar" style="width: ${Math.min(progress, 100)}%;"></div>
-                    </div>
-                    <div style="display: flex; justify-content: space-between; font-size: 12px; margin-top: 5px; color: var(--text-secondary);">
-                        <span>${progress.toFixed(1)}% complete</span>
-                        <span>${challenge.streak} day streak</span>
-                    </div>
-                </div>
-                
-                <div style="margin-top: 15px; font-size: 13px; color: var(--text-secondary); line-height: 1.5;">
-                    ${this.escapeHtml(challenge.description)}
-                </div>
-                
-                <div style="margin-top: 15px; font-size: 12px; color: var(--text-muted);">
-                    <i class="fas fa-calendar"></i> Started: ${new Date(challenge.startDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-                    <br>
-                    ${challenge.completed ? 
-                        `<i class="fas fa-check-circle" style="color: var(--success);"></i> Completed!` :
-                        `<i class="fas fa-bullseye"></i> Daily goal: ${this.formatAmount(dailyGoal)}`
-                    }
-                </div>
-                
-                <div style="display: flex; gap: 10px; margin-top: 20px;">
-                    ${!challenge.completed ? `
-                        <button class="btn btn-secondary" onclick="tracker.updateChallengeProgressPrompt(${challenge.id})" style="flex: 1; padding: 10px;">
-                            <i class="fas fa-plus-circle"></i> Add Progress
-                        </button>
-                    ` : ''}
-                    
-                    <div class="challenge-action-buttons">
-                        <button class="challenge-delete-btn" onclick="tracker.deleteChallenge(${challenge.id})">
-                            <i class="fas fa-trash"></i> Delete
-                        </button>
-                        <button class="challenge-reset-btn" onclick="tracker.resetChallenge(${challenge.id})">
-                            <i class="fas fa-redo"></i> Reset
-                        </button>
-                    </div>
-                </div>
+
+    const items = this.challenges.map(challenge => ({ challenge, status: this.challengeStatus(challenge) }));
+    const open = items.filter(item => item.status.state !== 'done');
+    const done = items.filter(item => item.status.state === 'done');
+    const total = items.reduce((sum, item) => sum + item.status.saved, 0);
+    if (headline) {
+        headline.textContent = `You have saved ${money(total)} through challenges. ${open.length} in progress, ${done.length} completed.`;
+    }
+
+    const card = ({ challenge, status }) => {
+        const percent = status.goal ? Math.min(100, status.saved / status.goal * 100) : 0;
+        const when = {
+            done: 'Completed',
+            upcoming: `Starts ${status.starts}`,
+            ended: 'Time is up',
+            active: `${status.daysLeft} ${status.daysLeft === 1 ? 'day' : 'days'} left`
+        }[status.state];
+        let note;
+        if (status.state === 'done') note = 'Goal reached. Well done.';
+        else if (status.state === 'ended') note = `Ended ${money(status.remaining)} short. Restart it to try again.`;
+        else if (status.state === 'upcoming') note = `Save about ${money(Math.ceil(status.goal / status.duration))} a day once it starts.`;
+        else {
+            const behind = status.expected - status.saved;
+            const daily = money(Math.ceil(status.remaining / status.daysLeft));
+            note = behind >= 1 ? `${money(Math.ceil(behind))} behind. Save ${daily} a day to finish on time.`
+                               : `On pace. Save ${daily} a day to finish on time.`;
+        }
+        const behindClass = status.state === 'active' && status.expected - status.saved >= 1 ? ' is-behind' : '';
+        const name = this.escapeHtml(challenge.name);
+        const tool = (action, icon, label) =>
+            `<button type="button" class="ch-tool" data-action="${action}" data-id="${challenge.id}" title="${label}" aria-label="${label} ${name}"><i class="fas ${icon}"></i></button>`;
+
+        return `<article class="ch-card is-${status.state}${behindClass}">
+            <header class="ch-top">
+                <span class="ch-icon"><i class="fas ${icons[challenge.type] || 'fa-bullseye'}"></i></span>
+                <div class="ch-title"><h3>${name}</h3><p>${when}</p></div>
+                <div class="ch-tools">${tool('edit', 'fa-pen', 'Edit')}${tool('reset', 'fa-rotate-left', 'Restart')}${tool('delete', 'fa-trash', 'Delete')}</div>
+            </header>
+            <div class="ch-amount"><strong>${money(status.saved)}</strong><span>of ${money(status.goal)}</span><b>${Math.floor(percent)}%</b></div>
+            <div class="ch-bar">
+                <i style="width:${percent}%"></i>
+                ${status.state === 'active' && status.elapsed > 0 ? `<span class="ch-marker" style="left:${status.elapsed / status.duration * 100}%" title="Where you would be today at a steady pace"></span>` : ''}
             </div>
-        `;
-    }).join('');
+            <p class="ch-note">${note}</p>
+            ${challenge.description ? `<p class="ch-desc">${this.escapeHtml(challenge.description)}</p>` : ''}
+            ${status.state === 'active' ? `
+            <div class="ch-week">
+                <ul>${status.week.map(d => `<li class="${d.saved ? 'saved' : ''}" title="${d.name}: ${d.saved ? 'saved' : 'nothing added'}">${d.label}</li>`).join('')}</ul>
+                <span>${status.streak ? `${status.streak} day streak` : 'Add savings to start a streak'}</span>
+            </div>
+            <form class="ch-add" data-id="${challenge.id}">
+                <input type="number" step="0.01" min="0.01" inputmode="decimal" required placeholder="Amount saved" aria-label="Amount saved for ${name}">
+                <button type="submit" class="btn btn-primary">Add savings</button>
+            </form>` : ''}
+        </article>`;
+    };
+
+    container.innerHTML =
+        (open.length ? `<div class="ch-grid">${open.map(card).join('')}</div>` : '') +
+        (done.length ? `<h2 class="ch-section">Completed</h2><div class="ch-grid">${done.map(card).join('')}</div>` : '');
+    this.bindChallengeEvents(container);
 };
 
-EnhancedExpenseTracker.prototype.updateChallengeProgressPrompt = function(challengeId) {
-    const amount = prompt('How much did you save today?', '0.00');
-    if (amount && !isNaN(parseFloat(amount))) {
-        this.updateChallengeProgress(challengeId, parseFloat(amount));
-    }
+// One delegated listener for everything inside the challenge list
+EnhancedExpenseTracker.prototype.bindChallengeEvents = function(container) {
+    container.onclick = event => {
+        const button = event.target.closest('[data-action]');
+        if (!button) return;
+        const id = Number(button.dataset.id);
+        const action = button.dataset.action;
+        if (action === 'template') this.openAddChallengeModal(null, button.dataset.type);
+        if (action === 'edit') this.openAddChallengeModal(id);
+        if (action === 'reset') this.resetChallenge(id);
+        if (action === 'delete') this.deleteChallenge(id);
+    };
+    container.onsubmit = event => {
+        event.preventDefault();
+        const form = event.target;
+        this.updateChallengeProgress(Number(form.dataset.id), form.querySelector('input').value);
+    };
 };
 
 EnhancedExpenseTracker.prototype.renderRecurringExpenses = function() {

@@ -15,6 +15,7 @@
     <link rel="stylesheet" href="assets/css/styles.css" />
     <link rel="stylesheet" href="assets/css/dashboard.css" />
     <link rel="stylesheet" href="assets/css/analytics.css" />
+    <link rel="stylesheet" href="assets/css/challenges.css" />
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@4/dist/tesseract.min.js"></script>
@@ -455,30 +456,21 @@
 
       <!-- Challenges Page -->
       <div id="challengesPage" class="page">
-        <header class="header">
-          <div class="header-content">
-            <div class="logo">
-              <div class="logo-icon" style="background: var(--gradient-2)">
-                <i class="fas fa-trophy"></i>
-              </div>
-              <div class="logo-text">Savings Challenges</div>
-            </div>
-            <div class="header-controls">
-              <button
-                class="refresh-btn"
-                id="refreshChallengesBtn"
-                title="Refresh challenges"
-              >
-                <i class="fas fa-redo"></i></button
-              ><button class="btn btn-primary" id="createChallengeBtn">
-                <i class="fas fa-plus-circle"></i> Create Challenge</button
-              ><button class="btn btn-secondary" id="randomChallengeBtn">
-                <i class="fas fa-random"></i> Random Challenge
-              </button>
-            </div>
+        <header class="ch-head">
+          <div>
+            <h1>Challenges</h1>
+            <p id="challengesHeadline"></p>
+          </div>
+          <div class="ch-head-actions">
+            <button class="btn btn-secondary" id="randomChallengeBtn">
+              Surprise me
+            </button>
+            <button class="btn btn-primary" id="createChallengeBtn">
+              <i class="fas fa-plus"></i> New challenge
+            </button>
           </div>
         </header>
-        <div class="challenges-grid" id="savingsChallenges"></div>
+        <div id="savingsChallenges"></div>
       </div>
 
       <!-- Recurring Expenses Page -->

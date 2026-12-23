@@ -17,32 +17,13 @@ EnhancedExpenseTracker.prototype.changeHeatmapSize = function(size) {
 };
 
 EnhancedExpenseTracker.prototype.createRandomChallenge = function() {
-    const challengeTypes = [
-        '52week', 'noSpendWeekend', 'cookAtHome', 'coffeeDetox', 'subscriptionAudit'
-    ];
-    
-    const randomType = challengeTypes[Math.floor(Math.random() * challengeTypes.length)];
-    const defaults = this.getChallengeDefaults(randomType);
-    
-    const challenge = {
-        id: Date.now(),
-        type: randomType,
-        name: this.getChallengeName(randomType),
-        goal: defaults.goal,
-        duration: defaults.duration,
-        startDate: localDate(),
-        description: defaults.description,
-        progress: [],
-        totalSaved: 0,
-        streak: 0,
-        completed: false
-    };
-    
-    this.challenges.push(challenge);
-    this.saveAllData();
-    this.renderChallenges();
-    
-    alert(`Random challenge "${challenge.name}" created!`);
+    const types = ['52week', 'noSpendWeekend', 'cookAtHome', 'coffeeDetox', 'subscriptionAudit'];
+    const unused = types.filter(type => !this.challenges.some(c => c.type === type && !c.completed));
+    const pool = unused.length ? unused : types;
+    const type = pool[Math.floor(Math.random() * pool.length)];
+
+    // Open the form prefilled, so the goal can be adjusted before it is created
+    this.openAddChallengeModal(null, type);
 };
 
 EnhancedExpenseTracker.prototype.setBudget = function(amount) {
@@ -383,63 +364,47 @@ EnhancedExpenseTracker.prototype.calculateFinancialHealthScore = function() {
     return { score, breakdown };
 };
 
-EnhancedExpenseTracker.prototype.openAddChallengeModal = function(editId = null) {
+EnhancedExpenseTracker.prototype.openAddChallengeModal = function(editId = null, presetType = '') {
+    const challenge = editId ? this.challenges.find(c => c.id === editId) : null;
+    if (editId && !challenge) return;
     this.editingChallengeId = editId;
-    
-    if (editId) {
-        const challenge = this.challenges.find(c => c.id === editId);
-        if (!challenge) return;
-        
-        const modalTitle = document.getElementById('challengeModalTitle');
-        if (modalTitle) modalTitle.textContent = 'Edit Challenge';
-        const submitBtnText = document.getElementById('challengeSubmitBtnText');
-        if (submitBtnText) submitBtnText.textContent = 'Update Challenge';
-        
-        const challengeType = document.getElementById('challengeType');
-        if (challengeType) challengeType.value = challenge.type;
-        const challengeGoal = document.getElementById('challengeGoal');
-        if (challengeGoal) challengeGoal.value = challenge.goal;
-        const challengeDuration = document.getElementById('challengeDuration');
-        if (challengeDuration) challengeDuration.value = challenge.duration;
-        const challengeStartDate = document.getElementById('challengeStartDate');
-        if (challengeStartDate) challengeStartDate.value = challenge.startDate;
-        const challengeDescription = document.getElementById('challengeDescription');
-        if (challengeDescription) challengeDescription.value = challenge.description || '';
-        
-        if (challenge.type === 'custom') {
-            const customNameGroup = document.getElementById('customChallengeNameGroup');
-            if (customNameGroup) customNameGroup.style.display = 'block';
-            const customChallengeName = document.getElementById('customChallengeName');
-            if (customChallengeName) customChallengeName.value = challenge.name;
-        }
-        
-        const editingChallengeId = document.getElementById('editingChallengeId');
-        if (editingChallengeId) editingChallengeId.value = editId;
+
+    const field = id => document.getElementById(id);
+    const typeSelect = field('challengeType');
+    const nameGroup = field('customChallengeNameGroup');
+    if (!typeSelect) return;
+
+    field('challengeForm').reset();
+    field('challengeModalTitle').textContent = challenge ? 'Edit challenge' : 'New challenge';
+    field('challengeSubmitBtnText').textContent = challenge ? 'Save changes' : 'Create challenge';
+    field('editingChallengeId').value = editId || '';
+    field('challengeStartDate').value = challenge ? challenge.startDate : localDate();
+
+    const showName = () => nameGroup.style.display = typeSelect.value === 'custom' ? 'block' : 'none';
+    const fillPreset = () => {
+        showName();
+        if (!typeSelect.value) return;
+        const preset = this.getChallengeDefaults(typeSelect.value);
+        const custom = typeSelect.value === 'custom';
+        field('challengeGoal').value = custom ? '' : preset.goal;
+        field('challengeDuration').value = custom ? '' : preset.duration;
+        field('challengeDescription').value = preset.description;
+    };
+    typeSelect.onchange = fillPreset;
+
+    if (challenge) {
+        typeSelect.value = challenge.type;
+        field('challengeGoal').value = challenge.goal;
+        field('challengeDuration').value = challenge.duration;
+        field('challengeDescription').value = challenge.description || '';
+        field('customChallengeName').value = challenge.type === 'custom' ? challenge.name : '';
+        showName();
     } else {
-        const modalTitle = document.getElementById('challengeModalTitle');
-        if (modalTitle) modalTitle.textContent = 'Create Savings Challenge';
-        const submitBtnText = document.getElementById('challengeSubmitBtnText');
-        if (submitBtnText) submitBtnText.textContent = 'Create Challenge';
-        const form = document.getElementById('challengeForm');
-        if (form) form.reset();
-        const startDate = document.getElementById('challengeStartDate');
-        if (startDate) startDate.value = localDate();
-        const customNameGroup = document.getElementById('customChallengeNameGroup');
-        if (customNameGroup) customNameGroup.style.display = 'none';
+        typeSelect.value = presetType;
+        fillPreset();
     }
-    
-    const challengeType = document.getElementById('challengeType');
-    if (challengeType) {
-        challengeType.addEventListener('change', (e) => {
-            const customNameGroup = document.getElementById('customChallengeNameGroup');
-            if (customNameGroup) {
-                customNameGroup.style.display = e.target.value === 'custom' ? 'block' : 'none';
-            }
-        });
-    }
-    
-    const modal = document.getElementById('challengeModal');
-    if (modal) modal.classList.add('active');
+
+    field('challengeModal').classList.add('active');
 };
 
 EnhancedExpenseTracker.prototype.closeChallengeModal = function() {
@@ -450,54 +415,30 @@ EnhancedExpenseTracker.prototype.closeChallengeModal = function() {
 
 EnhancedExpenseTracker.prototype.saveChallenge = function() {
     const type = document.getElementById('challengeType').value;
-    const name = type === 'custom' ? 
-        document.getElementById('customChallengeName').value.trim() :
-        this.getChallengeName(type);
-        
-    const challengeData = {
+    const data = {
         type: type,
-        name: name,
+        name: type === 'custom' ?
+            document.getElementById('customChallengeName').value.trim() :
+            this.getChallengeName(type),
         goal: parseFloat(document.getElementById('challengeGoal').value),
-        duration: parseInt(document.getElementById('challengeDuration').value),
+        duration: parseInt(document.getElementById('challengeDuration').value, 10),
         startDate: document.getElementById('challengeStartDate').value,
-        description: document.getElementById('challengeDescription').value.trim(),
-        progress: [],
-        totalSaved: 0,
-        streak: 0,
-        completed: false
+        description: document.getElementById('challengeDescription').value.trim()
     };
-    
-    if (type !== 'custom') {
-        const defaults = this.getChallengeDefaults(type);
-        challengeData.goal = defaults.goal;
-        challengeData.duration = defaults.duration;
-        challengeData.description = defaults.description;
-    }
-    
-    if (!challengeData.name || !challengeData.goal || !challengeData.duration || !challengeData.startDate) {
+
+    if (!type || !data.name || !(data.goal > 0) || !(data.duration > 0) || !data.startDate) {
         alert('Please fill in all required fields.');
         return;
     }
-    
-    if (this.editingChallengeId) {
-        const index = this.challenges.findIndex(c => c.id === this.editingChallengeId);
-        if (index !== -1) {
-            const existingProgress = this.challenges[index].progress;
-            this.challenges[index] = { 
-                ...this.challenges[index], 
-                ...challengeData,
-                progress: existingProgress,
-                id: this.editingChallengeId
-            };
-        }
+
+    const existing = this.challenges.find(c => c.id === this.editingChallengeId);
+    if (existing) {
+        // Editing keeps whatever has already been saved
+        Object.assign(existing, data, { completed: (existing.totalSaved || 0) >= data.goal });
     } else {
-        const challenge = {
-            id: Date.now(),
-            ...challengeData
-        };
-        this.challenges.push(challenge);
+        this.challenges.push({ id: Date.now(), ...data, progress: [], totalSaved: 0, streak: 0, completed: false });
     }
-    
+
     this.saveAllData();
     this.renderChallenges();
     this.closeChallengeModal();
@@ -518,7 +459,7 @@ EnhancedExpenseTracker.prototype.getChallengeDefaults = function(type) {
     const defaults = {
         '52week': {
             goal: 1378,
-            duration: 52,
+            duration: 364,
             description: 'Save increasing amounts each week for a year'
         },
         'noSpendWeekend': {
@@ -548,70 +489,62 @@ EnhancedExpenseTracker.prototype.getChallengeDefaults = function(type) {
 EnhancedExpenseTracker.prototype.updateChallengeProgress = function(challengeId, amount) {
     const challenge = this.challenges.find(c => c.id === challengeId);
     if (!challenge) return;
-    
-    const paymentAmount = parseFloat(amount);
-    if (paymentAmount <= 0) {
+
+    const paymentAmount = Math.round(parseFloat(amount) * 100) / 100;
+    if (!(paymentAmount > 0)) {
         alert('Please enter a valid amount.');
         return;
     }
-    
+
+    const before = JSON.stringify(challenge);
     const today = localDate();
-    
+    challenge.progress = challenge.progress || [];
     const todayProgress = challenge.progress.find(p => p.date === today);
     if (todayProgress) {
         todayProgress.amount += paymentAmount;
     } else {
-        challenge.progress.push({
-            date: today,
-            amount: paymentAmount,
-            saved: true
-        });
-        challenge.streak++;
+        challenge.progress.push({ date: today, amount: paymentAmount, saved: true });
     }
-    
-    challenge.totalSaved += paymentAmount;
-    
-    if (challenge.totalSaved >= challenge.goal && !challenge.completed) {
-        challenge.completed = true;
-        alert(`🎉 Congratulations! You completed the "${challenge.name}" challenge!`);
-    }
-    
+    challenge.totalSaved = Math.round(((challenge.totalSaved || 0) + paymentAmount) * 100) / 100;
+    challenge.completed = challenge.totalSaved >= challenge.goal;
+    challenge.streak = this.challengeStatus(challenge).streak;
+
+    this.saveAllData();
+    this.renderChallenges();
+    this.showUndo(
+        challenge.completed ? `You completed "${challenge.name}"` : `Added ${this.formatAmount(paymentAmount)}`,
+        () => this.restoreChallenge(before));
+};
+
+// Put a challenge back as it was before the last action
+EnhancedExpenseTracker.prototype.restoreChallenge = function(snapshot, index) {
+    const challenge = JSON.parse(snapshot);
+    const current = this.challenges.findIndex(c => c.id === challenge.id);
+    if (current === -1) this.challenges.splice(index ?? this.challenges.length, 0, challenge);
+    else this.challenges[current] = challenge;
     this.saveAllData();
     this.renderChallenges();
 };
 
 EnhancedExpenseTracker.prototype.deleteChallenge = function(challengeId) {
-    const challenge = this.challenges.find(c => c.id === challengeId);
-    if (!challenge) return;
-    
-    if (!confirm(`Are you sure you want to delete the challenge "${challenge.name}"? This action cannot be undone.`)) {
-        return;
-    }
-    
-    this.challenges = this.challenges.filter(c => c.id !== challengeId);
+    const index = this.challenges.findIndex(c => c.id === challengeId);
+    if (index === -1) return;
+    const [removed] = this.challenges.splice(index, 1);
     this.saveAllData();
     this.renderChallenges();
-    
-    alert('Challenge deleted successfully!');
+    this.showUndo(`Deleted "${removed.name}"`, () => this.restoreChallenge(JSON.stringify(removed), index));
 };
 
 EnhancedExpenseTracker.prototype.resetChallenge = function(challengeId) {
     const challenge = this.challenges.find(c => c.id === challengeId);
     if (!challenge) return;
-    
-    if (!confirm(`Are you sure you want to reset the challenge "${challenge.name}"? All progress will be lost.`)) {
-        return;
-    }
-    
-    challenge.progress = [];
-    challenge.totalSaved = 0;
-    challenge.streak = 0;
-    challenge.completed = false;
-    
+    const before = JSON.stringify(challenge);
+
+    Object.assign(challenge, { progress: [], totalSaved: 0, streak: 0, completed: false, startDate: localDate() });
+
     this.saveAllData();
     this.renderChallenges();
-    
-    alert('Challenge reset successfully!');
+    this.showUndo(`Restarted "${challenge.name}"`, () => this.restoreChallenge(before));
 };
 
 EnhancedExpenseTracker.prototype.generateAnomalyAlerts = function() {
