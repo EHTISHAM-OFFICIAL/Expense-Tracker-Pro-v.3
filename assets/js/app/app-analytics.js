@@ -858,6 +858,7 @@ EnhancedExpenseTracker.prototype.challengeStatus = function(challenge) {
 EnhancedExpenseTracker.prototype.renderChallenges = function() {
     const container = document.getElementById('savingsChallenges');
     if (!container) return;
+    this.renderChallengeStats?.();
     const headline = document.getElementById('challengesHeadline');
     const money = amount => this.formatAmount(Math.round(amount * 100) / 100);
     const icons = { '52week': 'fa-calendar-week', noSpendWeekend: 'fa-ban', cookAtHome: 'fa-utensils',

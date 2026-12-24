@@ -315,3 +315,93 @@ EnhancedExpenseTracker.prototype.renderAnalyticsInsights = function() {
     const stat = (value, label) => `<div><strong>${value}<em>${value === 1 ? 'day' : 'days'}</em></strong><span>${label}</span></div>`;
     streaks.innerHTML = `<div class="streak-row">${stat(run, 'Current run without spending')}${stat(longest, 'Longest run, last 90 days')}</div>`;
 };
+
+// ---- Challenges: overall ring, saving-day calendar, badges ----
+
+EnhancedExpenseTracker.prototype.challengeSummary = function() {
+    const perDay = {};
+    let saved = 0, goal = 0, towards = 0, completed = 0;
+    this.challenges.forEach(c => {
+        const amount = Number(c.totalSaved) || 0;
+        const target = Number(c.goal) || 0;
+        saved += amount;
+        goal += target;
+        towards += Math.min(amount, target);
+        if (c.completed || (target > 0 && amount >= target)) completed++;
+        (c.progress || []).forEach(p => {
+            if (p.amount > 0) perDay[p.date] = (perDay[p.date] || 0) + Number(p.amount);
+        });
+    });
+    let best = 0, run = 0, previous = null;
+    Object.keys(perDay).sort().forEach(date => {
+        run = previous && insightShift(previous, 1) === date ? run + 1 : 1;
+        best = Math.max(best, run);
+        previous = date;
+    });
+    return { perDay, saved, goal, percent: goal ? towards / goal * 100 : 0, completed, best };
+};
+
+EnhancedExpenseTracker.prototype.renderChallengeStats = function() {
+    const container = document.getElementById('challengeStats');
+    if (!container) return;
+    if (!this.challenges.length) { container.innerHTML = ''; return; }
+    const s = this.challengeSummary();
+    const money = amount => this.formatAmount(Math.round(amount * 100) / 100);
+    const today = localDate();
+
+    // Five calendar weeks, Monday first, ending with this week
+    const weekday = (insightDay(today).getDay() + 6) % 7;
+    const start = insightShift(today, -(weekday + 28));
+    const max = Math.max(...Object.values(s.perDay), 1);
+    let savedDays = 0;
+    const cells = Array.from({ length: 35 }, (_, i) => {
+        const date = insightShift(start, i);
+        if (date > today) return '<span class="cal-cell is-future"></span>';
+        const amount = s.perDay[date] || 0;
+        if (amount) savedDays++;
+        const level = amount ? Math.ceil(amount / max * 3) : 0;
+        const label = `${insightDay(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}: ${amount ? money(amount) + ' saved' : 'nothing saved'}`;
+        return `<button type="button" class="cal-cell level-${level}${date === today ? ' is-today' : ''}" title="${label}" aria-label="${label}"></button>`;
+    }).join('');
+
+    const badges = [
+        ['fa-seedling', 'First deposit', s.saved > 0],
+        ['fa-coins', `${money(1000)} saved`, s.saved >= 1000],
+        ['fa-sack-dollar', `${money(10000)} saved`, s.saved >= 10000],
+        ['fa-gem', `${money(50000)} saved`, s.saved >= 50000],
+        ['fa-fire', '3 days in a row', s.best >= 3],
+        ['fa-bolt', '7 days in a row', s.best >= 7],
+        ['fa-flag-checkered', 'First goal reached', s.completed >= 1],
+        ['fa-trophy', '3 goals reached', s.completed >= 3]
+    ];
+    const earned = badges.filter(b => b[2]).length;
+    const circle = 2 * Math.PI * 52;
+
+    container.innerHTML = `
+        <section class="ci-card ci-ring">
+            <div class="ring">
+                <svg viewBox="0 0 120 120" aria-hidden="true">
+                    <circle class="ring-track" cx="60" cy="60" r="52"/>
+                    ${s.percent ? `<circle class="ring-value" cx="60" cy="60" r="52" stroke-dasharray="${circle * s.percent / 100} ${circle}"/>` : ''}
+                </svg>
+                <strong>${Math.floor(s.percent)}%</strong>
+            </div>
+            <div><h2>All goals together</h2><p><b>${money(s.saved)}</b> saved of ${money(s.goal)}</p></div>
+        </section>
+        <section class="ci-card">
+            <h2>Saving days</h2>
+            <div class="cal-head" aria-hidden="true"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
+            <div class="cal-grid">${cells}</div>
+            <p class="cal-readout" aria-live="polite">${savedDays} saving ${savedDays === 1 ? 'day' : 'days'} in the last five weeks</p>
+        </section>
+        <section class="ci-card ci-badges">
+            <h2>Badges <span>${earned} of ${badges.length}</span></h2>
+            <ul>${badges.map(([icon, label, done]) =>
+                `<li class="${done ? 'earned' : ''}"><i class="fas ${done ? icon : 'fa-lock'}" aria-hidden="true"></i><span>${label}</span><em class="sr-only">${done ? 'earned' : 'locked'}</em></li>`).join('')}</ul>
+        </section>`;
+
+    container.onclick = event => {
+        const cell = event.target.closest('button.cal-cell');
+        if (cell) container.querySelector('.cal-readout').textContent = cell.title;
+    };
+};
