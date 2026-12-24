@@ -123,3 +123,29 @@
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (max-width: 960px) { #challengeStats:not(:empty) { grid-template-columns: 1fr 1fr; } .ci-badges { grid-column: 1 / -1; } }
 @media (max-width: 620px) { #challengeStats:not(:empty) { grid-template-columns: minmax(0, 1fr); } }
+
+/* Recurring insights */
+#recurringStats:not(:empty) { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; align-items: start; margin-top: 16px; }
+.bill-head, .bill-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.bill-head { margin-bottom: 6px; font-size: 11px; color: var(--text-muted); text-align: center; }
+.bill-cell { position: relative; height: 52px; border: 1px solid transparent; border-radius: 10px; background: var(--bg-tertiary); color: var(--text-primary); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.bill-cell small { position: absolute; top: 3px; left: 0; right: 0; font-size: 9.5px; font-weight: 600; color: var(--text-muted); }
+.bill-cell i { position: absolute; bottom: 5px; left: 50%; transform: translateX(-50%); min-width: 6px; height: 6px; border-radius: 6px; background: var(--accent-1); box-shadow: 0 0 8px var(--accent-1); font-style: normal; }
+.bill-cell i:not(:empty) { height: 13px; padding: 0 4px; bottom: 2px; font-size: 9px; line-height: 13px; color: var(--on-accent); }
+.bill-cell.has-bill { border-color: var(--accent-1); }
+.bill-cell.is-today { background: var(--accent-1); color: var(--on-accent); }
+.bill-cell.is-today small { color: inherit; }
+.bill-cell.is-today i { background: var(--on-accent); color: var(--accent-1); box-shadow: none; }
+.bill-cell.is-past { opacity: .45; }
+.bill-readout { margin-top: 12px; font-size: 13px; color: var(--text-secondary); line-height: 1.5; min-height: 20px; overflow-wrap: anywhere; }
+.year-total { padding-bottom: 16px; margin-bottom: 16px; border-bottom: 1px solid var(--border-color); }
+.year-total span, .year-total em { display: block; font-size: 13px; font-style: normal; color: var(--text-secondary); }
+.year-total strong { display: block; margin: 2px 0; font-size: 34px; font-weight: 800; letter-spacing: -0.02em; color: var(--accent-1); overflow-wrap: anywhere; }
+.share-list { list-style: none; margin: 0; padding: 0; }
+.share-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto 36px; gap: 6px 10px; align-items: baseline; padding: 7px 0; font-size: 14px; }
+.share-list b { font-weight: 800; }
+.share-list em { font-style: normal; font-size: 12px; color: var(--text-muted); text-align: right; }
+.share-bar { grid-column: 1 / -1; height: 5px; border-radius: 3px; background: var(--bg-tertiary); overflow: hidden; }
+.share-bar i { display: block; height: 100%; background: var(--accent-1); }
+@media (max-width: 900px) { #recurringStats:not(:empty) { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 480px) { .bill-head, .bill-grid { gap: 4px; } .bill-cell { height: 44px; } }

@@ -405,3 +405,82 @@ EnhancedExpenseTracker.prototype.renderChallengeStats = function() {
         if (cell) container.querySelector('.cal-readout').textContent = cell.title;
     };
 };
+
+// ---- Recurring: bill calendar, cost by category, yearly total ----
+
+EnhancedExpenseTracker.prototype.recurringSummary = function() {
+    const today = localDate();
+    const weekday = (insightDay(today).getDay() + 6) % 7;
+    const start = insightShift(today, -weekday);
+    const end = insightShift(start, 34);
+    const perMonth = { daily: 365 / 12, weekly: 52 / 12, monthly: 1, yearly: 1 / 12 };
+    const dates = {};
+    const categories = {};
+    let monthly = 0;
+    this.recurringExpenses.forEach(item => {
+        if (!item.startDate) return;
+        let date = item.nextDueDate || this.nextOccurrence(item, insightShift(today, -1));
+        if (item.endDate && date > item.endDate) return;
+        const amount = Number(item.amount) || 0;
+        const share = amount * (perMonth[item.frequency] || 1);
+        const category = this.getValidCategory(item.category);
+        monthly += share;
+        categories[category] = (categories[category] || 0) + share;
+        for (let i = 0; i < 60 && date <= end; i++) {
+            if (item.endDate && date > item.endDate) break;
+            if (date >= start) (dates[date] = dates[date] || []).push({ name: item.description, amount });
+            date = this.nextOccurrence(item, date);
+        }
+    });
+    return { today, start, dates, categories, monthly };
+};
+
+EnhancedExpenseTracker.prototype.renderRecurringStats = function() {
+    const container = document.getElementById('recurringStats');
+    if (!container) return;
+    const s = this.recurringSummary();
+    if (!s.monthly) { container.innerHTML = ''; return; }
+    const money = amount => this.formatAmount(Math.round(amount));
+    const long = date => insightDay(date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+    const describe = date => {
+        const due = s.dates[date] || [];
+        return `${long(date)}: ${due.length ? due.map(d => `${d.name} ${money(d.amount)}`).join(', ') : 'nothing due'}`;
+    };
+
+    const cells = Array.from({ length: 35 }, (_, i) => {
+        const date = insightShift(s.start, i);
+        const due = s.dates[date] || [];
+        const day = insightDay(date);
+        const month = i === 0 || day.getDate() === 1 ? `<small>${day.toLocaleDateString('en-US', { month: 'short' })}</small>` : '';
+        return `<button type="button" class="bill-cell${due.length ? ' has-bill' : ''}${date === s.today ? ' is-today' : ''}${date < s.today ? ' is-past' : ''}" data-date="${date}" aria-label="${this.escapeHtml(describe(date))}">
+            ${month}<span>${day.getDate()}</span>${due.length ? `<i>${due.length > 1 ? due.length : ''}</i>` : ''}</button>`;
+    }).join('');
+
+    const next = Object.keys(s.dates).filter(date => date >= s.today).sort()[0];
+    const rows = Object.entries(s.categories).sort((a, b) => b[1] - a[1]);
+
+    container.innerHTML = `
+        <section class="ci-card">
+            <h2>Bill calendar <span>Next five weeks</span></h2>
+            <div class="bill-head" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+            <div class="bill-grid">${cells}</div>
+            <p class="bill-readout" aria-live="polite"></p>
+        </section>
+        <section class="ci-card">
+            <div class="year-total"><span>Over a year</span><strong>${money(s.monthly * 12)}</strong><em>${money(s.monthly)} a month on average</em></div>
+            <h2>By category <span>Per month</span></h2>
+            <ul class="share-list">${rows.map(([key, amount]) => {
+                const category = this.categories[key];
+                const percent = amount / s.monthly * 100;
+                return `<li><span>${category.icon} ${category.name}</span><b>${money(amount)}</b><em>${percent < 1 ? '<1' : Math.round(percent)}%</em>
+                    <span class="share-bar"><i style="width:${percent}%"></i></span></li>`;
+            }).join('')}</ul>
+        </section>`;
+
+    const readout = container.querySelector('.bill-readout');
+    readout.textContent = next ? `Next: ${describe(next)}` : 'Nothing due in the next five weeks.';
+    container.onclick = event => {
+        const cell = event.target.closest('.bill-cell');
+        if (cell) readout.textContent = describe(cell.dataset.date);
+    };
+};

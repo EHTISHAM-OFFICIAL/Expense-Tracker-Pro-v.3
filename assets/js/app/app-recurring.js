@@ -105,6 +105,7 @@ EnhancedExpenseTracker.prototype.announceRecurring = function(added) {
 EnhancedExpenseTracker.prototype.renderRecurringExpenses = function() {
     const container = document.getElementById('recurringExpensesList');
     if (!container) return;
+    this.renderRecurringStats?.();
     const headline = document.getElementById('recurringHeadline');
     const money = amount => this.formatAmount(Math.round(amount * 100) / 100);
     const today = localDate();
