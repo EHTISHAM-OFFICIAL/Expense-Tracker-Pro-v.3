@@ -367,6 +367,7 @@ EnhancedExpenseTracker.prototype.renderAnalytics = function() {
     
     this.renderPatternStats();
     this.renderAnalyticsHeadline();
+    this.renderAnalyticsInsights?.();
     this.generateSpendingHeatmap();
     this.generateForecasts();
     this.generatePredictions();

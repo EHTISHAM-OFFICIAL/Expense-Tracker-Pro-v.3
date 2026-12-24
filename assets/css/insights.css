@@ -60,3 +60,33 @@
 }
 
 .theme-light .mc-headline.is-over, .theme-light .qs-note .up, .theme-light #upcomingList .is-late small { color: #8a5a00; }
+
+/* Analytics insights */
+.an-insights { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; align-items: start; margin-bottom: 16px; }
+#analyticsPage .an-insights .card { margin: 0; }
+.an-insights-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.an-empty { font-size: 13px; color: var(--text-muted); }
+.cmp-key { display: flex; gap: 16px; list-style: none; margin: 0 0 8px; padding: 0; font-size: 12px; color: var(--text-muted); }
+.cmp-key li::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; background: var(--accent-1); }
+.cmp-key .before::before { background: var(--text-muted); opacity: .5; }
+.cmp-list, .freq-list { list-style: none; margin: 0; padding: 0; }
+.cmp-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto 92px; column-gap: 12px; row-gap: 6px; align-items: baseline; padding: 11px 0; }
+.cmp-list li + li, .freq-list li + li { border-top: 1px solid var(--border-color); }
+.cmp-name { font-size: 14px; font-weight: 600; }
+.cmp-amount { font-size: 14px; font-weight: 800; }
+.cmp-change { font-size: 12px; text-align: right; color: var(--text-muted); white-space: nowrap; }
+.cmp-change.up { color: var(--warning); }
+.cmp-change.down { color: var(--accent-1); }
+.theme-light .cmp-change.up { color: #8a5a00; }
+.cmp-bars { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 3px; }
+.cmp-bars i { height: 6px; border-radius: 3px; background: var(--accent-1); }
+.cmp-bars .before { height: 4px; background: var(--text-muted); opacity: .5; }
+.freq-list li { display: flex; align-items: center; gap: 12px; padding: 10px 0; counter-increment: none; }
+.freq-name { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.freq-name small { display: block; font-size: 12px; font-weight: 500; color: var(--text-muted); }
+.freq-list b { font-size: 14px; white-space: nowrap; }
+.streak-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.streak-row strong { display: block; font-size: 30px; font-weight: 800; color: var(--accent-1); }
+.streak-row em { font-style: normal; font-size: 13px; font-weight: 600; color: var(--text-muted); margin-left: 4px; }
+.streak-row span { font-size: 12px; color: var(--text-secondary); }
+@media (max-width: 900px) { .an-insights { grid-template-columns: minmax(0, 1fr); } }

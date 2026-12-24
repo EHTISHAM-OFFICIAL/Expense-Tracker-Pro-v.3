@@ -232,3 +232,86 @@ EnhancedExpenseTracker.prototype.countUp = function(element) {
     };
     requestAnimationFrame(step);
 };
+
+// ---- Analytics: month comparison, frequent purchases, no-spend streaks ----
+
+EnhancedExpenseTracker.prototype.renderAnalyticsInsights = function() {
+    const compare = document.getElementById('categoryCompare');
+    const frequent = document.getElementById('frequentList');
+    const streaks = document.getElementById('streakStats');
+    if (!compare || !frequent || !streaks) return;
+    const money = amount => this.formatAmount(Math.round(amount));
+    const today = localDate();
+    const day = Number(today.slice(8));
+    const now = insightDay(today);
+    const lastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1, 12);
+
+    // Same number of days in both months, so the comparison is fair
+    const byCategory = month => {
+        const totals = {};
+        this.expenses.forEach(e => {
+            if (String(e.date).slice(0, 7) !== month || Number(e.date.slice(8)) > day) return;
+            const key = this.getValidCategory(e.category);
+            totals[key] = (totals[key] || 0) + (Number(e.amount) || 0);
+        });
+        return totals;
+    };
+    const current = byCategory(today.slice(0, 7));
+    const previous = byCategory(localDate(lastMonth).slice(0, 7));
+    const keys = Object.keys({ ...previous, ...current })
+        .sort((a, b) => (current[b] || 0) - (current[a] || 0) || (previous[b] || 0) - (previous[a] || 0));
+    const max = Math.max(...keys.map(k => Math.max(current[k] || 0, previous[k] || 0)), 1);
+    const thisName = now.toLocaleDateString('en-US', { month: 'long' });
+    const lastName = lastMonth.toLocaleDateString('en-US', { month: 'long' });
+
+    compare.innerHTML = !keys.length
+        ? `<p class="an-empty">Record expenses to compare ${thisName} with ${lastName}.</p>`
+        : `<ul class="cmp-key"><li class="now">${thisName}</li><li class="before">${lastName}</li></ul>
+           <ul class="cmp-list">${keys.map(key => {
+            const a = current[key] || 0, b = previous[key] || 0;
+            const diff = a - b;
+            const change = !b ? 'New' : !a ? 'None yet' : diff === 0 ? 'Same' : `${diff > 0 ? '▲' : '▼'} ${money(Math.abs(diff))}`;
+            const category = this.categories[key];
+            return `<li>
+                <span class="cmp-name">${category.icon} ${category.name}</span>
+                <span class="cmp-amount">${money(a)}</span>
+                <span class="cmp-change ${diff > 0 ? 'up' : diff < 0 ? 'down' : ''}">${change}</span>
+                <span class="cmp-bars" title="${lastName}: ${money(b)}"><i class="now" style="width:${a / max * 100}%"></i><i class="before" style="width:${b / max * 100}%"></i></span>
+            </li>`;
+        }).join('')}</ul>`;
+
+    // Descriptions that repeat in the last 90 days
+    const since = insightShift(today, -89);
+    const groups = new Map();
+    this.expenses.forEach(e => {
+        const name = String(e.description || '').trim();
+        if (!name || e.date < since || e.date > today) return;
+        const key = name.toLowerCase().replace(/\s+/g, ' ');
+        const group = groups.get(key) || { name, count: 0, total: 0 };
+        group.count++;
+        group.total += Number(e.amount) || 0;
+        groups.set(key, group);
+    });
+    const top = [...groups.values()].filter(g => g.count > 1)
+        .sort((a, b) => b.count - a.count || b.total - a.total).slice(0, 5);
+    frequent.innerHTML = top.length
+        ? `<ol class="freq-list">${top.map(g => `<li>
+              <span class="freq-name">${this.escapeHtml(g.name)}<small>${g.count} times, about ${money(g.total / g.count)} each</small></span>
+              <b>${money(g.total)}</b></li>`).join('')}</ol>`
+        : '<p class="an-empty">Purchases you repeat will show up here.</p>';
+
+    // Runs of days without any spending, counted only since records began
+    const spendDays = new Set(this.expenses.filter(e => e.date <= today).map(e => e.date));
+    if (!spendDays.size) {
+        streaks.innerHTML = '<p class="an-empty">Add an expense to start counting.</p>';
+        return;
+    }
+    const first = [...spendDays].sort()[0];
+    let run = 0, longest = 0;
+    for (let date = first > since ? first : since; date <= today; date = insightShift(date, 1)) {
+        run = spendDays.has(date) ? 0 : run + 1;
+        longest = Math.max(longest, run);
+    }
+    const stat = (value, label) => `<div><strong>${value}<em>${value === 1 ? 'day' : 'days'}</em></strong><span>${label}</span></div>`;
+    streaks.innerHTML = `<div class="streak-row">${stat(run, 'Current run without spending')}${stat(longest, 'Longest run, last 90 days')}</div>`;
+};
