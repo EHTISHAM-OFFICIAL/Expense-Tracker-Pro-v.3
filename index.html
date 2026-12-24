@@ -18,6 +18,7 @@
     <link rel="stylesheet" href="assets/css/challenges.css" />
     <link rel="stylesheet" href="assets/css/recurring.css" />
     <link rel="stylesheet" href="assets/css/loans.css" />
+    <link rel="stylesheet" href="assets/css/insights.css" />
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@4/dist/tesseract.min.js"></script>
@@ -203,6 +204,13 @@
           <div><dt>Last expense</dt><dd id="lastTransaction">No expenses yet</dd></div>
         </dl>
 
+        <section class="mc-card" aria-labelledby="outlookTitle">
+          <h2 id="outlookTitle">This month, day by day</h2>
+          <p class="mc-headline" id="outlookHeadline"></p>
+          <div id="monthChart"></div>
+        </section>
+        <div class="qs-grid" id="quickStats"></div>
+
         <!-- Main Content -->
         <div class="main-content">
           <div>
@@ -320,6 +328,13 @@
           </div>
 
           <div>
+            <div class="card mb-4" id="upcomingCard" hidden>
+              <div class="card-header">
+                <h2 class="card-title">Coming up</h2>
+                <span class="card-note" id="upcomingTotal"></span>
+              </div>
+              <ul id="upcomingList"></ul>
+            </div>
         <!-- Financial Health Score -->
             <div class="card mb-4">
               <div class="card-header">
@@ -336,8 +351,7 @@
             <div class="info-tooltip">
               <div class="info-icon">?</div>
               <div class="tooltip-content">
-                Based on budget adherence, savings rate, spending consistency,
-                debt management, and emergency fund status.
+                Based on budget adherence, spending consistency and debt.
               </div>
             </div>
           </div>
@@ -1108,6 +1122,7 @@
     <script src="assets/js/app/app-loans.js"></script>
     <script src="assets/js/app/app-analytics.js"></script>
     <script src="assets/js/app/app-recurring.js"></script>
+    <script src="assets/js/app/app-insights.js"></script>
     <script src="assets/js/app/app-modals.js"></script>
   </body>
 </html>

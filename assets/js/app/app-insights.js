@@ -1,0 +1,234 @@
+// app-insights.js — Dashboard insights: month chart, forecast, quick stats, coming up.
+// Read-only: nothing here changes or saves data.
+
+const insightDay = text => new Date(text + 'T12:00:00');
+const insightShift = (text, days) => {
+    const date = insightDay(text);
+    date.setDate(date.getDate() + days);
+    return localDate(date);
+};
+const insightSum = list => list.reduce((total, e) => total + (Number(e.amount) || 0), 0);
+
+// Numbers behind the chart. `forecast` is null until there is a week of history.
+EnhancedExpenseTracker.prototype.monthOutlook = function() {
+    const today = localDate();
+    const month = today.slice(0, 7);
+    const day = Number(today.slice(8));
+    const length = new Date(Number(month.slice(0, 4)), Number(month.slice(5)), 0).getDate();
+    const monthEnd = `${month}-${String(length).padStart(2, '0')}`;
+    const inMonth = this.expenses.filter(e => String(e.date).startsWith(month));
+
+    const daily = Array(day).fill(0);
+    inMonth.forEach(e => {
+        const d = Number(String(e.date).slice(8));
+        if (d >= 1 && d <= day) daily[d - 1] += Number(e.amount) || 0;
+    });
+    let running = 0;
+    const cumulative = daily.map(amount => (running += amount));
+
+    // Everyday pace ignores bills and loan payments, so rent is not repeated daily
+    const first = this.expenses.reduce((min, e) => (e.date && e.date < min ? e.date : min), today);
+    const span = Math.min(30, Math.round((insightDay(today) - insightDay(first)) / 86400000) + 1);
+    const since = insightShift(today, -(span - 1));
+    const everyday = this.expenses.filter(e => e.date >= since && e.date <= today && !e.recurringId && !e.loanId);
+    const rate = insightSum(everyday) / span;
+
+    let bills = 0;
+    this.recurringExpenses.forEach(item => {
+        if (!item.startDate) return;
+        let date = item.nextDueDate || this.nextOccurrence(item, insightShift(today, -1));
+        for (let i = 0; i < 40 && date <= monthEnd; i++) {
+            if (item.endDate && date > item.endDate) break;
+            bills += Number(item.amount) || 0;
+            date = this.nextOccurrence(item, date);
+        }
+    });
+
+    const spent = insightSum(inMonth);
+    const forecast = span >= 7 ? spent + rate * (length - day) + bills : null;
+    return { today, day, length, daily, cumulative, spent, rate, bills, forecast, inMonth };
+};
+
+// Bills and loans you have to pay: overdue ones and the next 14 days
+EnhancedExpenseTracker.prototype.upcomingPayments = function() {
+    const today = localDate();
+    const limit = insightShift(today, 14);
+    const list = [];
+    this.recurringExpenses.forEach(item => {
+        if (!item.startDate) return;
+        const date = item.nextDueDate || this.nextOccurrence(item, insightShift(today, -1));
+        if (date <= limit && !(item.endDate && date > item.endDate)) {
+            list.push({ date, name: item.description, amount: Number(item.amount) || 0, page: 'recurring', icon: 'fa-rotate' });
+        }
+    });
+    this.loans.forEach(loan => {
+        if (loan.type !== 'owed' || loan.status === 'paid' || loan.status === 'forgiven') return;
+        if (loan.dueDate && loan.dueDate <= limit && loan.currentBalance > 0) {
+            list.push({ date: loan.dueDate, name: `Repay ${loan.personName}`, amount: Number(loan.currentBalance), page: 'loans', icon: 'fa-hand-holding-dollar' });
+        }
+    });
+    return list.sort((a, b) => a.date.localeCompare(b.date));
+};
+
+EnhancedExpenseTracker.prototype.renderInsights = function() {
+    const panel = document.getElementById('monthChart');
+    if (!panel) return;
+    this.renderMonthChart(panel);
+    this.renderQuickStats();
+    this.renderUpcoming();
+    this.countUp(document.getElementById('monthExpenses'));
+};
+
+EnhancedExpenseTracker.prototype.renderMonthChart = function(panel) {
+    const o = this.monthOutlook();
+    const money = amount => this.formatAmount(Math.round(amount));
+    const monthName = insightDay(o.today).toLocaleDateString('en-US', { month: 'long' });
+    const short = insightDay(o.today).toLocaleDateString('en-US', { month: 'short' });
+
+    const headline = document.getElementById('outlookHeadline');
+    let text;
+    if (!o.spent) text = `Nothing spent yet in ${monthName}. Add an expense to start the chart.`;
+    else if (o.forecast === null) text = 'A month-end forecast appears after a week of records.';
+    else {
+        text = `At this pace ${monthName} ends near ${money(o.forecast)}`;
+        if (this.budget > 0) {
+            const gap = this.budget - o.forecast;
+            text += gap >= 0 ? `, ${money(gap)} under budget.` : `, ${money(-gap)} over budget.`;
+        } else text += '.';
+        if (o.bills) text += ` That includes ${money(o.bills)} of bills still to pay.`;
+    }
+    if (headline) {
+        headline.textContent = text;
+        headline.classList.toggle('is-over', this.budget > 0 && o.forecast !== null && o.forecast > this.budget);
+    }
+
+    const top = Math.max(o.spent, o.forecast || 0, this.budget, 1) * 1.08;
+    const x = d => ((d - 1) / (o.length - 1)) * 1000;
+    const y = v => 240 - (v / top) * 232;
+    const line = o.cumulative.map((v, i) => `${i ? 'L' : 'M'}${x(i + 1).toFixed(1)} ${y(v).toFixed(1)}`).join(' ');
+    const end = o.cumulative[o.day - 1] || 0;
+    const area = `${line} L${x(o.day).toFixed(1)} 240 L0 240 Z`;
+
+    panel.innerHTML = `
+        <div class="mc-plot" tabindex="0" role="img" aria-label="Spending so far in ${monthName}: ${money(o.spent)}. ${text}">
+            <svg viewBox="0 0 1000 240" preserveAspectRatio="none" aria-hidden="true">
+                <defs><linearGradient id="mcFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" class="mc-stop-a"/><stop offset="1" class="mc-stop-b"/></linearGradient></defs>
+                ${[60, 120, 180].map(g => `<line class="mc-grid" x1="0" x2="1000" y1="${g}" y2="${g}"/>`).join('')}
+                ${this.budget > 0 ? `<line class="mc-budget" x1="0" y1="240" x2="1000" y2="${y(this.budget)}"/>` : ''}
+                <path class="mc-area" d="${area}" fill="url(#mcFill)"/>
+                <path class="mc-line" d="${line}"/>
+                ${o.forecast !== null && o.day < o.length ? `<line class="mc-forecast" x1="${x(o.day)}" y1="${y(end)}" x2="1000" y2="${y(o.forecast)}"/>` : ''}
+            </svg>
+            <span class="mc-cursor"></span>
+            <span class="mc-dot" style="left:${x(o.day) / 10}%;top:${y(end) / 2.4}%"></span>
+        </div>
+        <div class="mc-axis"><span>1 ${short}</span><span>${o.length} ${short}</span></div>
+        <p class="mc-readout" aria-live="polite"></p>
+        <ul class="mc-key">
+            <li class="k-spent">Spent</li>
+            ${o.forecast !== null ? '<li class="k-forecast">Forecast</li>' : ''}
+            ${this.budget > 0 ? '<li class="k-budget">Even budget pace</li>' : ''}
+        </ul>`;
+
+    // Point or use arrow keys to read any day
+    const plot = panel.querySelector('.mc-plot');
+    const readout = panel.querySelector('.mc-readout');
+    const cursor = panel.querySelector('.mc-cursor');
+    const dot = panel.querySelector('.mc-dot');
+    let selected = o.day;
+    const show = d => {
+        selected = Math.min(o.day, Math.max(1, d));
+        const total = o.cumulative[selected - 1] || 0;
+        cursor.style.left = dot.style.left = `${x(selected) / 10}%`;
+        dot.style.top = `${y(total) / 2.4}%`;
+        readout.innerHTML = `<b>${selected} ${short}</b> <span>${money(o.daily[selected - 1] || 0)} that day</span> <span>${money(total)} so far</span>`;
+    };
+    plot.onpointermove = plot.onpointerdown = event => {
+        const box = plot.getBoundingClientRect();
+        show(Math.round((event.clientX - box.left) / box.width * (o.length - 1)) + 1);
+    };
+    plot.onpointerleave = () => show(o.day);
+    plot.onkeydown = event => {
+        if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+            event.preventDefault();
+            show(selected + (event.key === 'ArrowLeft' ? -1 : 1));
+        }
+    };
+    show(o.day);
+};
+
+EnhancedExpenseTracker.prototype.renderQuickStats = function() {
+    const container = document.getElementById('quickStats');
+    if (!container) return;
+    const o = this.monthOutlook();
+    const money = amount => this.formatAmount(Math.round(amount * 100) / 100);
+    const on = date => this.expenses.filter(e => e.date === date);
+
+    const todays = on(o.today);
+    const week = Array.from({ length: 7 }, (_, i) => insightSum(on(insightShift(o.today, i - 6))));
+    const weekTotal = week.reduce((a, b) => a + b, 0);
+    const prior = insightSum(this.expenses.filter(e => e.date >= insightShift(o.today, -13) && e.date <= insightShift(o.today, -7)));
+    const change = prior ? Math.round((weekTotal - prior) / prior * 100) : null;
+    const peak = Math.max(...week, 1);
+
+    const quiet = o.daily.filter(amount => !amount).length;
+    const biggest = o.inMonth.reduce((max, e) => (!max || e.amount > max.amount ? e : max), null);
+
+    const tile = (label, value, note, extra = '') =>
+        `<div class="qs-tile"><span class="qs-label">${label}</span><strong>${value}</strong><span class="qs-note">${note}</span>${extra}</div>`;
+
+    container.innerHTML =
+        tile('Today', money(insightSum(todays)),
+            todays.length ? `${todays.length} ${todays.length === 1 ? 'expense' : 'expenses'}` : 'Nothing recorded') +
+        tile('Last 7 days', money(weekTotal),
+            change === null ? 'No earlier week to compare'
+                : change === 0 ? 'Same as the week before'
+                : `<span class="${change > 0 ? 'up' : 'down'}">${change > 0 ? '▲' : '▼'} ${Math.abs(change)}%</span> vs week before`,
+            `<span class="qs-bars" aria-hidden="true">${week.map(v => `<i style="height:${Math.max(6, v / peak * 100)}%"></i>`).join('')}</span>`) +
+        tile('No-spend days', this.expenses.length ? quiet : 0, `of ${o.day} so far this month`) +
+        tile('Biggest this month', biggest ? money(biggest.amount) : '—',
+            biggest ? this.escapeHtml(biggest.description) : 'No expenses yet');
+};
+
+EnhancedExpenseTracker.prototype.renderUpcoming = function() {
+    const card = document.getElementById('upcomingCard');
+    const list = document.getElementById('upcomingList');
+    if (!card || !list) return;
+    const all = this.upcomingPayments();
+    card.hidden = !all.length;
+    if (!all.length) return;
+
+    const today = insightDay(localDate());
+    const total = document.getElementById('upcomingTotal');
+    if (total) total.textContent = this.formatAmount(Math.round(insightSum(all)));
+    list.innerHTML = all.slice(0, 5).map(item => {
+        const days = Math.round((insightDay(item.date) - today) / 86400000);
+        const when = days < 0 ? `${-days} ${days === -1 ? 'day' : 'days'} late` : days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : `In ${days} days`;
+        return `<li><button type="button" data-page-link="${item.page}" class="${days < 0 ? 'is-late' : ''}">
+            <i class="fas ${item.icon}" aria-hidden="true"></i>
+            <span class="up-name">${this.escapeHtml(item.name)}<small>${when}</small></span>
+            <b>${this.formatAmount(item.amount)}</b></button></li>`;
+    }).join('') + (all.length > 5 ? `<li class="up-more">and ${all.length - 5} more</li>` : '');
+    list.onclick = event => {
+        const button = event.target.closest('[data-page-link]');
+        if (button) this.switchPage(button.dataset.pageLink);
+    };
+};
+
+// Roll the headline figure up to its value when it changes
+EnhancedExpenseTracker.prototype.countUp = function(element) {
+    if (!element || !window.matchMedia || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const target = this.monthOutlook().spent;
+    if (this.countedUp === target || !target) return;
+    this.countedUp = target;
+    const start = performance.now();
+    const step = now => {
+        const t = Math.min(1, (now - start) / 700);
+        // Stop if something else has written to the element in the meantime
+        if (this.countedUp !== target) return;
+        element.textContent = this.formatAmount(t < 1 ? Math.round(target * (1 - Math.pow(1 - t, 3))) : target);
+        if (t < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+};

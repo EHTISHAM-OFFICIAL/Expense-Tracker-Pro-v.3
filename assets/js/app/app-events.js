@@ -528,6 +528,10 @@ EnhancedExpenseTracker.prototype.switchPage = function (page) {
   if (pageElement) pageElement.classList.add("active");
 
   switch (page) {
+    case "dashboard":
+      // Bills and loans may have changed on their own pages
+      this.renderInsights?.();
+      break;
     case "analytics":
       this.renderAnalytics();
       break;

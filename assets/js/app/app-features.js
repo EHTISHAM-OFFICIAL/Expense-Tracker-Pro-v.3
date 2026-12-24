@@ -99,6 +99,7 @@ EnhancedExpenseTracker.prototype.updateBudgetDisplay = function() {
             progressBar.classList.add('warning');
         }
     }
+    this.renderInsights?.();
 };
 
 EnhancedExpenseTracker.prototype.generateSpendingHeatmap = function() {
@@ -268,15 +269,6 @@ EnhancedExpenseTracker.prototype.calculateFinancialHealthScore = function() {
             'No budget set'
     });
     
-    const savingsScore = 15;
-    score += savingsScore;
-    breakdown.push({
-        name: 'Savings Rate',
-        score: savingsScore,
-        max: 25,
-        description: 'Track income to get accurate score'
-    });
-    
     const thirtyDaysAgo = new Date();
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
     
@@ -295,9 +287,11 @@ EnhancedExpenseTracker.prototype.calculateFinancialHealthScore = function() {
         const amounts = Object.values(dailyTotals);
         const avg = amounts.reduce((a, b) => a + b, 0) / amounts.length;
         const variance = amounts.reduce((a, b) => a + Math.pow(b - avg, 2), 0) / amounts.length;
+        // How far a typical day strays from the average day
+        const spread = avg ? Math.sqrt(variance) / avg : 0;
         
-        if (variance < avg * 0.5) consistencyScore = 20;
-        else if (variance < avg) consistencyScore = 15;
+        if (spread < 0.5) consistencyScore = 20;
+        else if (spread < 1) consistencyScore = 15;
         else consistencyScore = 5;
     }
     
@@ -306,7 +300,8 @@ EnhancedExpenseTracker.prototype.calculateFinancialHealthScore = function() {
         name: 'Spending Consistency',
         score: consistencyScore,
         max: 20,
-        description: recentExpenses.length >= 10 ? 'Good consistency' : 'Need more data'
+        description: recentExpenses.length < 10 ? 'Need more data' :
+            consistencyScore === 20 ? 'Very steady days' : consistencyScore === 15 ? 'Fairly steady days' : 'Big swings between days'
     });
     
     const totalDebt = this.loans
@@ -322,20 +317,9 @@ EnhancedExpenseTracker.prototype.calculateFinancialHealthScore = function() {
         description: totalDebt === 0 ? 'No debt' : `${this.formatAmount(totalDebt)} in debt`
     });
     
-    const avgMonthlyExpense = this.expenses.length > 0 ? 
-        this.expenses.reduce((sum, exp) => sum + exp.amount, 0) / 
-        (this.expenses.length / 30 * 30) : 0;
-    
-    const emergencyFundGoal = avgMonthlyExpense * 3;
-    let emergencyScore = emergencyFundGoal > 0 ? 10 : 5;
-    score += emergencyScore;
-    breakdown.push({
-        name: 'Emergency Fund',
-        score: emergencyScore,
-        max: 15,
-        description: `Goal: ${this.formatAmount(emergencyFundGoal)} (3 months expenses)`
-    });
-    
+    // The three measured parts add up to 60: show the result out of 100
+    score = Math.round(score / breakdown.reduce((sum, item) => sum + item.max, 0) * 100);
+
     const healthScore = document.getElementById('healthScore');
     if (healthScore) healthScore.textContent = this.expenses.length ? score : '—';
     
