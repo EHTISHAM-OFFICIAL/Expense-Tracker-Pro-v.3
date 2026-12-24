@@ -42,6 +42,9 @@
         .info-box { margin-top: 14px; padding: 0 8px; text-align: center; font-size: 13px; color: var(--muted); }
         #forgotPasswordForm + .info-box { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); }
         .info-box i { color: var(--accent); margin: 0 4px; }
+        .login-options { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
+        .keep { display: flex; align-items: center; gap: 9px; min-height: 32px; font-size: 14px; font-weight: 700; color: var(--soft); cursor: pointer; }
+        .keep input { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
         .form-switch { margin-top: 20px; text-align: center; font-size: 14px; color: var(--soft); }
         @keyframes spin { to { transform: rotate(360deg); } }
         .fa-spin { animation: spin 1s linear infinite; }
@@ -76,7 +79,8 @@
                         <input type="password" id="loginPassword" class="form-input" placeholder="••••••••">
                     </div>
                 </div>
-                <div style="text-align: right; margin-bottom: 20px;">
+                <div class="login-options">
+                    <label class="keep"><input type="checkbox" id="keepSignedIn"> Keep me signed in</label>
                     <a href="#" id="forgotPasswordLink" class="link">Forgot Password?</a>
                 </div>
                 <button id="loginBtn" class="btn btn-primary"><i class="fas fa-sign-in-alt"></i> Login</button>
@@ -145,7 +149,10 @@
             sendPasswordResetEmail,
             onAuthStateChanged,
             signOut,
-            deleteUser
+            deleteUser,
+            setPersistence,
+            browserLocalPersistence,
+            browserSessionPersistence
         } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
         import { 
             getFirestore,
@@ -181,6 +188,16 @@
             setTimeout(() => { alertDiv.style.display = 'none'; }, 5000);
         }
 
+        // "Keep me signed in": remembered on this device only when ticked.
+        // Otherwise the sign-in lasts for this browser tab.
+        const isRemembered = () => localStorage.getItem('etp_keep') === '1' || sessionStorage.getItem('etp_tab') === '1';
+        function rememberSignIn(keep) {
+            sessionStorage.setItem('etp_tab', '1');
+            if (keep) localStorage.setItem('etp_keep', '1');
+            else localStorage.removeItem('etp_keep');
+        }
+        let loginInProgress = false;
+
         // Check if already logged in - PREVENT DOUBLE REDIRECT
         let authChecked = false;
         let redirectExecuted = false;
@@ -191,10 +208,16 @@
             if (authChecked) return;
             authChecked = true;
 
-            if (registrationInProgress) return;
+            if (registrationInProgress || loginInProgress) return;
 
             if (user && !redirectExecuted) {
                 try {
+                    // An earlier sign-in that was not asked to be kept
+                    if (!isRemembered()) {
+                        await signOut(auth);
+                        return;
+                    }
+
                     const profileSnapshot = await getDoc(doc(db, 'users', user.uid));
                     if (!profileSnapshot.exists()) {
                         await signOut(auth);
@@ -203,8 +226,6 @@
                     }
 
                     redirectExecuted = true;
-                    sessionStorage.removeItem('redirectPrevent');
-                    sessionStorage.removeItem('auth_redirect_attempt');
                     window.location.replace('index.html');
                 } catch (error) {
                     console.error('Could not verify account profile:', error);
@@ -224,7 +245,10 @@
             btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Logging in...';
             btn.disabled = true;
             
+            const keep = document.getElementById('keepSignedIn').checked;
+            loginInProgress = true;
             try {
+                await setPersistence(auth, keep ? browserLocalPersistence : browserSessionPersistence);
                 const userCredential = await signInWithEmailAndPassword(auth, email, password);
                 const userDocRef = doc(db, 'users', userCredential.user.uid);
                 const profileSnapshot = await getDoc(userDocRef);
@@ -235,6 +259,7 @@
                 }
 
                 await updateDoc(userDocRef, { lastLogin: new Date().toISOString() });
+                rememberSignIn(keep);
                 showAlert('Login successful! Redirecting...', 'success');
                 setTimeout(() => { window.location.href = 'index.html'; }, 1000);
             } catch (error) {
@@ -248,6 +273,7 @@
                 }
                 showAlert(message, 'error');
             } finally {
+                loginInProgress = false;
                 btn.innerHTML = originalHtml;
                 btn.disabled = false;
             }
@@ -299,6 +325,7 @@
                     throw new Error('Invalid or already-used invitation token.');
                 }
 
+                await setPersistence(auth, browserSessionPersistence);
                 registrationInProgress = true;
                 btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Creating account...';
                 userCredential = await createUserWithEmailAndPassword(auth, email, password);
@@ -330,6 +357,7 @@
                 await batch.commit();
 
                 registrationCompleted = true;
+                rememberSignIn(false);
                 showAlert('Account created successfully! Redirecting...', 'success');
                 setTimeout(() => { window.location.replace('index.html'); }, 900);
             } catch (error) {
@@ -340,7 +368,8 @@
                         const profileSnapshot = await getDoc(doc(db, 'users', userCredential.user.uid));
                         if (profileSnapshot.exists()) {
                             registrationCompleted = true;
-                            showAlert('Account created successfully! Redirecting...', 'success');
+                            rememberSignIn(false);
+                showAlert('Account created successfully! Redirecting...', 'success');
                             setTimeout(() => { window.location.replace('index.html'); }, 900);
                             return;
                         }
@@ -439,6 +468,7 @@
         });
 
         // Enter key handlers
+        document.getElementById('loginEmail').addEventListener('keypress', (e) => { if (e.key === 'Enter') document.getElementById('loginBtn').click(); });
         document.getElementById('loginPassword').addEventListener('keypress', (e) => { if (e.key === 'Enter') document.getElementById('loginBtn').click(); });
         document.getElementById('registerPassword').addEventListener('keypress', (e) => { if (e.key === 'Enter') document.getElementById('registerBtn').click(); });
         document.getElementById('resetEmail').addEventListener('keypress', (e) => { if (e.key === 'Enter') document.getElementById('resetPasswordBtn').click(); });

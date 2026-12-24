@@ -2,6 +2,32 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      // Runs before anything is drawn. Only a tab that just logged in, or a
+      // device with "Keep me signed in" ticked, may open the app.
+      (function () {
+        function allowed() {
+          try {
+            return localStorage.getItem("etp_keep") === "1" || sessionStorage.getItem("etp_tab") === "1";
+          } catch (e) { return false; }
+        }
+        if (!allowed()) { window.location.replace("login.html"); }
+        // Stays covered until Firebase confirms the account
+        document.documentElement.classList.add("auth-pending");
+        setTimeout(function () { document.documentElement.classList.add("auth-slow"); }, 8000);
+        // The back button must not bring the app back after logout
+        window.addEventListener("pageshow", function (e) {
+          if (e.persisted && !allowed()) window.location.replace("login.html");
+        });
+      })();
+    </script>
+    <style>
+      html.auth-pending { background: #091211; }
+      html.auth-pending body { visibility: hidden; }
+      html.auth-pending::after { content: ""; position: fixed; top: 50%; left: 50%; width: 40px; height: 40px; margin: -20px 0 0 -20px; border: 3px solid rgba(69, 214, 160, 0.2); border-top-color: #45d6a0; border-radius: 50%; animation: auth-spin 0.8s linear infinite; }
+      html.auth-slow.auth-pending::before { content: "Still signing you in. Check your internet connection, then reload."; position: fixed; top: calc(50% + 40px); left: 24px; right: 24px; text-align: center; color: #bdd0c9; font: 600 14px sans-serif; }
+      @keyframes auth-spin { to { transform: rotate(360deg); } }
+    </style>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Expense Tracker Pro - Dashboard</title>
     <link
@@ -1078,63 +1104,6 @@
       ></i>
       <p>Loading your data...</p>
     </div>
-
-    <!-- Auth Check - Simplified to prevent loop -->
-    <script>
-        (function() {
-            // Clear old flags on fresh page load
-            if (!sessionStorage.getItem('pageLoaded')) {
-                sessionStorage.removeItem('redirectPrevent');
-                sessionStorage.removeItem('auth_redirect_attempt');
-                sessionStorage.setItem('pageLoaded', 'true');
-            }
-            
-            // If already on login page, don't redirect
-            if (window.location.pathname.includes('login.html')) {
-                return;
-            }
-            
-            let redirectAttempted = false;
-            let checkCount = 0;
-            const maxChecks = 20; // 2 seconds max
-            
-            function doRedirect() {
-                if (redirectAttempted) return;
-                if (sessionStorage.getItem('redirectPrevent') === 'true') return;
-                
-                redirectAttempted = true;
-                sessionStorage.setItem('redirectPrevent', 'true');
-                console.log('No authenticated user, redirecting to login...');
-                window.location.replace('login.html');
-            }
-            
-            // If authManager already has user, stay
-            if (window.authManager && window.authManager.currentUser) {
-                console.log('User already authenticated');
-                sessionStorage.removeItem('redirectPrevent');
-                return;
-            }
-            
-            // Wait for authManager to initialize
-            const interval = setInterval(function() {
-                checkCount++;
-                
-                if (window.authManager && window.authManager.authInitialized) {
-                    clearInterval(interval);
-                    if (!window.authManager.currentUser) {
-                        doRedirect();
-                    } else {
-                        // User is authenticated, clear redirect flag
-                        sessionStorage.removeItem('redirectPrevent');
-                        console.log('User authenticated, staying on page');
-                    }
-                } else if (checkCount >= maxChecks) {
-                    clearInterval(interval);
-                    doRedirect();
-                }
-            }, 100);
-        })();
-    </script>
 
     <!-- Firebase and Authentication -->
     <script type="module" src="assets/js/firebase/firebase-config.js"></script>

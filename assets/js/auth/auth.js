@@ -31,53 +31,15 @@ class AuthManager {
         this.authInitialized = true;
 
         if (user) {
-          console.log("User logged in:", user.email);
-
-          // Clear any redirect flags
-          sessionStorage.removeItem("redirectPrevent");
-          sessionStorage.removeItem("auth_redirect_attempt");
-          this.isRedirecting = false;
-
-          // Only load data and redirect if we're on login page
-          if (
-            window.location.pathname.includes("login.html") ||
-            window.location.pathname === "/" ||
-            window.location.pathname.endsWith("/")
-          ) {
-            console.log("On login page, redirecting to dashboard...");
-            // Small delay to ensure everything is loaded
-            setTimeout(() => {
-              if (!this.isRedirecting) {
-                this.isRedirecting = true;
-                window.location.replace("index.html");
-              }
-            }, 500);
-          } else if (!window.location.pathname.includes("login.html")) {
-            // Load user data for dashboard
-            const profileLoaded = await this.loadUserData();
-            if (!profileLoaded) return;
-
-            // Dispatch event that user data is loaded
-            const event = new CustomEvent("userDataLoaded");
-            window.dispatchEvent(event);
-          }
-        } else {
-          console.log("User logged out");
-
-          // Only redirect to login if we're not already on login page
-          const isOnLoginPage = window.location.pathname.includes("login.html");
-          const hasRedirected =
-            sessionStorage.getItem("redirectPrevent") === "true";
-
-          if (!isOnLoginPage && !hasRedirected && !this.isRedirecting) {
-            console.log("Redirecting to login page...");
-            sessionStorage.setItem("redirectPrevent", "true");
-            this.isRedirecting = true;
-
-            setTimeout(() => {
-              window.location.replace("login.html");
-            }, 100);
-          }
+          const profileLoaded = await this.loadUserData();
+          if (this.isRedirecting) return;
+          // Account confirmed: uncover the app
+          document.documentElement.classList.remove("auth-pending", "auth-slow");
+          if (profileLoaded) window.dispatchEvent(new CustomEvent("userDataLoaded"));
+        } else if (!this.isRedirecting) {
+          this.isRedirecting = true;
+          forgetSignIn();
+          window.location.replace("login.html");
         }
       });
     } catch (error) {
@@ -104,9 +66,10 @@ class AuthManager {
       }
 
       console.warn("Authenticated account has no approved application profile.");
+      this.isRedirecting = true;
+      forgetSignIn();
       await this.signOut(this.auth);
       this.currentUser = null;
-      this.isRedirecting = true;
       sessionStorage.setItem("auth_notice", "This account is not approved for Expense Tracker Pro.");
       window.location.replace("login.html");
       return false;
@@ -128,6 +91,8 @@ class AuthManager {
 
       // Import signOut dynamically
       const firebaseModule = await import("../firebase/firebase-config.js");
+      this.isRedirecting = true;
+      forgetSignIn();
       await firebaseModule.signOut(this.auth);
       this.currentUser = null;
 
@@ -138,12 +103,7 @@ class AuthManager {
           .forEach((key) => localStorage.removeItem(key));
       }
 
-      // Clear all session storage flags
-      sessionStorage.removeItem("redirectPrevent");
-      sessionStorage.removeItem("auth_redirect_attempt");
-
       // Use replace to prevent going back to dashboard
-      this.isRedirecting = true;
       window.location.replace("login.html");
       return { success: true };
     } catch (error) {
@@ -151,6 +111,11 @@ class AuthManager {
       return { success: false, error: error.message };
     }
   }
+}
+
+function forgetSignIn() {
+  localStorage.removeItem("etp_keep");
+  sessionStorage.removeItem("etp_tab");
 }
 
 // Create global auth manager
@@ -191,14 +156,3 @@ if (!window.location.pathname.includes("login.html")) {
     }, 500);
   });
 }
-
-// Clear redirect flags on page load
-window.addEventListener("load", () => {
-  // Clear redirect flags after successful page load
-  setTimeout(() => {
-    if (window.authManager && window.authManager.currentUser) {
-      sessionStorage.removeItem("redirectPrevent");
-      sessionStorage.removeItem("auth_redirect_attempt");
-    }
-  }, 1000);
-});
