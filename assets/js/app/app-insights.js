@@ -484,3 +484,86 @@ EnhancedExpenseTracker.prototype.renderRecurringStats = function() {
         if (cell) readout.textContent = describe(cell.dataset.date);
     };
 };
+
+// ---- Loans: paid-back progress, due-date timeline and pace estimate ----
+
+// Money actually paid back on one side; forgiven amounts are not repayments
+EnhancedExpenseTracker.prototype.loanProgress = function(type) {
+    let total = 0, paid = 0, forgiven = 0;
+    this.loans.filter(l => (l.type === 'owed') === (type === 'owed')).forEach(l => {
+        const amount = Number(l.amount) || 0;
+        const gone = (l.paymentHistory || []).filter(h => h.type === 'forgiven')
+            .reduce((sum, h) => sum + (Number(h.amount) || 0), 0);
+        total += amount;
+        forgiven += gone;
+        paid += Math.max(0, amount - (Number(l.currentBalance) || 0) - gone);
+    });
+    const due = total - forgiven;
+    return { total, paid, forgiven, percent: due > 0 ? Math.min(100, paid / due * 100) : 0 };
+};
+
+// When the balance would reach zero at the average speed so far
+EnhancedExpenseTracker.prototype.loanClearDate = function(loan) {
+    const paid = (loan.paymentHistory || []).filter(h => h.type === 'payment')
+        .reduce((sum, h) => sum + (Number(h.amount) || 0), 0);
+    if (!paid || !loan.date || !(loan.currentBalance > 0)) return null;
+    const today = localDate();
+    const age = Math.max(30, Math.round((insightDay(today) - insightDay(loan.date)) / 86400000));
+    const days = Math.ceil(loan.currentBalance / (paid / age));
+    return days > 3650 ? null : insightShift(today, days);
+};
+
+EnhancedExpenseTracker.prototype.renderLoanStats = function() {
+    const container = document.getElementById('loanStats');
+    if (!container) return;
+    if (!this.loans.length) { container.innerHTML = ''; return; }
+    const money = amount => this.formatAmount(Math.round(amount));
+    const short = date => insightDay(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    const today = insightDay(localDate());
+    const circle = 2 * Math.PI * 52;
+
+    const ring = (type, title, verb) => {
+        const p = this.loanProgress(type);
+        return `<div class="pb ${type === 'owed' ? 'ln-owed' : 'ln-lent'}">
+            <div class="ring">
+                <svg viewBox="0 0 120 120" aria-hidden="true">
+                    <circle class="ring-track" cx="60" cy="60" r="52"/>
+                    ${p.percent ? `<circle class="ring-value" cx="60" cy="60" r="52" stroke-dasharray="${circle * p.percent / 100} ${circle}"/>` : ''}
+                </svg>
+                <strong>${Math.floor(p.percent)}%</strong>
+            </div>
+            <h3>${title}</h3>
+            <p>${p.total ? `${money(p.paid)} ${verb} of ${money(p.total - p.forgiven)}` : 'Nothing yet'}</p>
+        </div>`;
+    };
+
+    const open = this.loans
+        .filter(l => l.status !== 'paid' && l.status !== 'forgiven' && l.currentBalance > 0 && l.dueDate)
+        .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+    // Each marker sits by how far off the due date is, on a shared scale
+    const offsets = open.map(l => Math.round((insightDay(l.dueDate) - today) / 86400000));
+    const furthest = Math.max(30, ...offsets);
+
+    const rows = open.map((loan, i) => {
+        const days = offsets[i];
+        const clear = this.loanClearDate(loan);
+        const when = days < 0 ? `${-days} ${days === -1 ? 'day' : 'days'} late` : days === 0 ? 'Today' : `${days} ${days === 1 ? 'day' : 'days'}`;
+        const pace = !clear ? 'No payments yet to estimate from'
+            : `At your pace, clear by ${short(clear)}${clear > loan.dueDate ? ', after the due date' : ''}`;
+        return `<li class="${loan.type === 'owed' ? 'ln-owed' : 'ln-lent'}${days < 0 ? ' is-late' : ''}">
+            <span class="tl-name">${this.escapeHtml(loan.personName)}<small>${loan.type === 'owed' ? 'You owe' : 'Owes you'} ${money(loan.currentBalance)}</small></span>
+            <span class="tl-when">${when}<small>${short(loan.dueDate)}</small></span>
+            <span class="tl-track"><i style="left:${Math.max(0, days) / furthest * 100}%"></i></span>
+            <span class="tl-pace">${pace}</span></li>`;
+    }).join('');
+
+    container.innerHTML = `
+        <section class="ci-card">
+            <h2>Paid back</h2>
+            <div class="pb-row">${ring('owed', 'You borrowed', 'repaid')}${ring('lent', 'You lent', 'returned')}</div>
+        </section>
+        <section class="ci-card">
+            <h2>Due dates <span>Today to ${insightDay(insightShift(localDate(), furthest)).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span></h2>
+            ${rows ? `<ul class="tl-list">${rows}</ul>` : '<p class="an-empty">Every loan is settled.</p>'}
+        </section>`;
+};

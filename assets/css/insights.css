@@ -149,3 +149,27 @@
 .share-bar i { display: block; height: 100%; background: var(--accent-1); }
 @media (max-width: 900px) { #recurringStats:not(:empty) { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 480px) { .bill-head, .bill-grid { gap: 4px; } .bill-cell { height: 44px; } }
+
+/* Loan insights */
+#loanStats:not(:empty) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 16px; align-items: start; margin-top: 16px; }
+#loanStats .ln-owed { --side: var(--warning); }
+#loanStats .ln-lent { --side: var(--accent-1); }
+.pb-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; text-align: center; }
+.pb { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.pb .ring { width: 116px; height: 116px; margin-bottom: 10px; }
+.pb .ring strong { font-size: 24px; }
+.pb .ring-value { stroke: var(--side); filter: drop-shadow(0 0 6px var(--side)); }
+.pb h3 { font-size: 14px; font-weight: 700; }
+.pb p { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+.tl-list { list-style: none; margin: 0; padding: 0; }
+.tl-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; padding: 12px 0; }
+.tl-list li + li { border-top: 1px solid var(--border-color); }
+.tl-name { font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
+.tl-name small, .tl-when small { display: block; font-size: 12px; font-weight: 500; color: var(--text-muted); }
+.tl-when { text-align: right; font-size: 14px; font-weight: 800; color: var(--side); }
+.tl-list .is-late .tl-when { color: var(--error); }
+.tl-track { grid-column: 1 / -1; position: relative; height: 4px; margin: 2px 6px; border-radius: 2px; background: var(--bg-tertiary); }
+.tl-track i { position: absolute; top: -4px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--side); box-shadow: 0 0 8px var(--side); }
+.tl-list .is-late .tl-track i { background: var(--error); box-shadow: 0 0 8px var(--error); }
+.tl-pace { grid-column: 1 / -1; font-size: 12px; color: var(--text-secondary); }
+@media (max-width: 900px) { #loanStats:not(:empty) { grid-template-columns: minmax(0, 1fr); } }

@@ -585,9 +585,11 @@ EnhancedExpenseTracker.prototype.renderLoans = function () {
 
   container.innerHTML =
     `<div class="ln-totals">${total("You owe", owed, "owed")}${total("Owed to you", lent, "lent")}</div>` +
+    `<div id="loanStats"></div>` +
     section("You owe", owed) +
     section("Owed to you", lent) +
     section("Settled", done, forgiven ? `${money(forgiven)} forgiven as Sadaqah` : "");
+  this.renderLoanStats?.();
 };
 
 EnhancedExpenseTracker.prototype.loanCard = function (loan) {
