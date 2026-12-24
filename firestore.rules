@@ -24,6 +24,13 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == userId;
     }
 
+    // Signed in as this user AND already let in through an invitation.
+    // An Auth account on its own has no profile document.
+    function isMember(userId) {
+      return ownsUser(userId)
+        && exists(/databases/$(database)/documents/users/$(userId));
+    }
+
     function hasValidInvitationClaim() {
       let invitationId = request.resource.data.invitationId;
       let invitationPath = /databases/$(database)/documents/invitations/$(invitationId);
@@ -43,19 +50,19 @@ service cloud.firestore {
       allow create: if ownsUser(userId) && hasValidInvitationClaim();
 
       match /expenses/{expenseId} {
-        allow read, write: if ownsUser(userId);
+        allow read, write: if isMember(userId);
       }
       match /recurringExpenses/{recurringId} {
-        allow read, write: if ownsUser(userId);
+        allow read, write: if isMember(userId);
       }
       match /loans/{loanId} {
-        allow read, write: if ownsUser(userId);
+        allow read, write: if isMember(userId);
       }
       match /challenges/{challengeId} {
-        allow read, write: if ownsUser(userId);
+        allow read, write: if isMember(userId);
       }
       match /backups/{backupId} {
-        allow read, write: if ownsUser(userId);
+        allow read, write: if isMember(userId);
       }
     }
 
