@@ -198,6 +198,12 @@
         }
         let loginInProgress = false;
 
+        // Signed out, or a sign-in that was not kept: drop cached financial data
+        function forgetCachedData() {
+            ['expenses', 'recurringExpenses', 'loans', 'challenges', 'merchantHistory', 'budget']
+                .forEach(key => localStorage.removeItem(key));
+        }
+
         // Check if already logged in - PREVENT DOUBLE REDIRECT
         let authChecked = false;
         let redirectExecuted = false;
@@ -210,11 +216,14 @@
 
             if (registrationInProgress || loginInProgress) return;
 
-            if (user && !redirectExecuted) {
+            if (!user) return forgetCachedData();
+
+            if (!redirectExecuted) {
                 try {
                     // An earlier sign-in that was not asked to be kept
                     if (!isRemembered()) {
                         await signOut(auth);
+                        forgetCachedData();
                         return;
                     }
 
@@ -334,11 +343,7 @@
                     email,
                     createdAt: new Date().toISOString(),
                     lastLogin: new Date().toISOString(),
-                    expenses: [],
-                    recurringExpenses: [],
-                    loans: [],
-                    challenges: [],
-                    merchantHistory: {},
+                    schemaVersion: 2,
                     budget: 0,
                     currency: 'PKR',
                     theme: 'dark',

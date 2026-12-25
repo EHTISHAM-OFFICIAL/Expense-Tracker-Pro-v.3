@@ -20,7 +20,9 @@ import {
     query,
     where,
     orderBy,
-    Timestamp
+    Timestamp,
+    writeBatch,
+    deleteField
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
 // Your Firebase configuration
@@ -54,6 +56,8 @@ export {
     where,
     orderBy,
     Timestamp,
+    writeBatch,
+    deleteField,
     signInWithEmailAndPassword,
     createUserWithEmailAndPassword,
     signOut,

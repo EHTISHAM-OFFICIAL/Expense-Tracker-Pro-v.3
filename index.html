@@ -26,6 +26,13 @@
       html.auth-pending body { visibility: hidden; }
       html.auth-pending::after { content: ""; position: fixed; top: 50%; left: 50%; width: 40px; height: 40px; margin: -20px 0 0 -20px; border: 3px solid rgba(69, 214, 160, 0.2); border-top-color: #45d6a0; border-radius: 50%; animation: auth-spin 0.8s linear infinite; }
       html.auth-slow.auth-pending::before { content: "Still signing you in. Check your internet connection, then reload."; position: fixed; top: calc(50% + 40px); left: 24px; right: 24px; text-align: center; color: #bdd0c9; font: 600 14px sans-serif; }
+      html.auth-failed::after, html.auth-failed::before { display: none !important; }
+      #authError { visibility: visible; position: fixed; inset: 0; z-index: 3000; display: flex; align-items: center; justify-content: center; padding: 24px; text-align: center; color: #f2f9f6; background: #091211; font-family: Manrope, sans-serif; }
+      #authError > div { max-width: 360px; }
+      #authError h2 { font-size: 22px; margin: 0 0 10px; }
+      #authError p { color: #bdd0c9; margin: 0 0 20px; }
+      #authError button { min-height: 46px; padding: 0 22px; margin: 4px; border-radius: 12px; font: 800 15px Manrope, sans-serif; cursor: pointer; color: #f2f9f6; background: transparent; border: 1px solid rgba(190, 240, 220, 0.3); }
+      #authError button[data-action="retry"] { background: #45d6a0; color: #042318; border-color: transparent; }
       @keyframes auth-spin { to { transform: rotate(360deg); } }
     </style>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />

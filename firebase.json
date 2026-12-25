@@ -10,7 +10,8 @@
       "**/.*/**",
       "**/node_modules/**",
       "firestore.rules",
-      "**/*.md"
+      "**/*.md",
+      "tools/**"
     ],
     "rewrites": [
       {
@@ -24,6 +25,17 @@
       {
         "source": "**",
         "destination": "/index.html"
+      }
+    ],
+    "headers": [
+      {
+        "source": "**/*.@(html|js|css)",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
       }
     ]
   }

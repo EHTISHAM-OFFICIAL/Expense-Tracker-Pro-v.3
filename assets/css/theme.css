@@ -264,3 +264,10 @@ body .card-title span:not(.badge), body .ci-card h2 span, body .ln-section span 
 
 /* On phones the save toast sits at the top, clear of buttons and forms */
 @media (max-width: 768px) { body #saveIndicator { top: 10px; bottom: auto !important; left: 50% !important; right: auto !important; transform: translateX(-50%); white-space: nowrap; } }
+
+/* Unsaved changes on logout */
+#unsavedModal { z-index: 3100; }
+#unsavedModal p { color: var(--text-secondary); margin: 0 0 18px; }
+.unsaved-actions { display: flex; flex-direction: column; gap: 8px; }
+.unsaved-actions .btn { justify-content: center; }
+body .unsaved-actions .unsaved-discard { color: var(--error); border-color: var(--error); }

@@ -42,8 +42,15 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
-      // Preserve existing users' profile access and data.
-      allow read, update, delete: if ownsUser(userId);
+      allow read, delete: if ownsUser(userId);
+
+      // Once an account keeps its records in subcollections, it cannot go back,
+      // so an outdated copy of the app cannot write the old arrays again.
+      allow update: if ownsUser(userId)
+        && (resource.data.get("schemaVersion", 1) != 2
+          || (request.resource.data.get("schemaVersion", 1) == 2
+            && !request.resource.data.keys().hasAny(
+              ["expenses", "recurringExpenses", "loans", "challenges", "merchantHistory"])));
 
       // New profiles require the matching one-time invitation claim
       // in the same atomic batch and must belong to the signed-in UID.

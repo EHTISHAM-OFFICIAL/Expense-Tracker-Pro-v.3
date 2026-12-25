@@ -33,9 +33,10 @@ class AuthManager {
         if (user) {
           const profileLoaded = await this.loadUserData();
           if (this.isRedirecting) return;
-          // Account confirmed: uncover the app
+          // Uncover the app only once the account's data is really in
+          if (!profileLoaded) return this.showLoadError();
           document.documentElement.classList.remove("auth-pending", "auth-slow");
-          if (profileLoaded) window.dispatchEvent(new CustomEvent("userDataLoaded"));
+          window.dispatchEvent(new CustomEvent("userDataLoaded"));
         } else if (!this.isRedirecting) {
           this.isRedirecting = true;
           forgetSignIn();
@@ -45,6 +46,7 @@ class AuthManager {
     } catch (error) {
       console.error("Failed to load Firebase:", error);
       this.authInitialized = true;
+      this.showLoadError();
     }
   }
 
@@ -59,10 +61,8 @@ class AuthManager {
         const userData = userDoc.data();
         console.log("User data loaded successfully");
 
-        if (window.tracker && window.tracker.loadFromFirebase) {
-          await window.tracker.loadFromFirebase(userData);
-        }
-        return true;
+        if (!window.tracker?.loadFromFirebase) return false;
+        return await window.tracker.loadFromFirebase(userData);
       }
 
       console.warn("Authenticated account has no approved application profile.");
@@ -79,29 +79,56 @@ class AuthManager {
     }
   }
 
-  async logout() {
-    try {
-      console.log("Logging out...");
+  // Shown over the covered app when the account's data cannot be loaded
+  showLoadError() {
+    if (document.getElementById("authError")) return;
+    document.documentElement.classList.add("auth-pending", "auth-failed");
+    const box = document.createElement("div");
+    box.id = "authError";
+    box.setAttribute("role", "alert");
+    box.innerHTML = `<div><h2>Couldn’t load your data</h2>
+      <p>Nothing has been changed. Check your internet connection and try again.</p>
+      <button type="button" data-action="retry">Try again</button>
+      <button type="button" data-action="logout">Log out</button></div>`;
+    box.addEventListener("click", async (event) => {
+      const action = event.target.dataset.action;
+      if (action === "retry") window.location.reload();
+      if (action === "logout") await this.logout();
+    });
+    document.body.appendChild(box);
+  }
 
-      // Save current data before logout
-      let saved = false;
-      if (window.tracker && window.tracker.saveToFirebase) {
-        saved = await window.tracker.saveToFirebase();
+  async logout() {
+    if (this.loggingOut) return { success: false };
+    this.loggingOut = true;
+    try {
+      const tracker = window.tracker;
+      // Nothing can be unsaved if the data never loaded
+      while (tracker?.cloudReady) {
+        clearTimeout(tracker.saveTimer);
+        const saved = await Promise.race([
+          tracker.saveToFirebase(),
+          new Promise((resolve) => setTimeout(() => resolve(false), 8000)),
+        ]);
+        if (saved) break;
+        const choice = await this.askAboutUnsaved();
+        if (choice === "cancel") return { success: false };
+        if (choice === "discard") break;
       }
 
-      // Import signOut dynamically
       const firebaseModule = await import("../firebase/firebase-config.js");
       this.isRedirecting = true;
-      forgetSignIn();
-      await firebaseModule.signOut(this.auth);
-      this.currentUser = null;
-
-      // Remove cached data only if the cloud copy is up to date
-      if (saved) {
-        window.tracker.savePending = false;
-        ["expenses", "recurringExpenses", "loans", "challenges", "merchantHistory", "budget"]
-          .forEach((key) => localStorage.removeItem(key));
+      if (tracker) {
+        clearTimeout(tracker.saveTimer);
+        tracker.savePending = false;
+        tracker.cloudReady = false;
       }
+      forgetSignIn();
+      await firebaseModule.signOut(firebaseModule.auth);
+      this.currentUser = null;
+      // No financial data stays on this device after logout
+      ["expenses", "recurringExpenses", "loans", "challenges", "merchantHistory", "budget"]
+        .forEach((key) => localStorage.removeItem(key));
 
       // Use replace to prevent going back to dashboard
       window.location.replace("login.html");
@@ -109,7 +136,35 @@ class AuthManager {
     } catch (error) {
       console.error("Logout error:", error);
       return { success: false, error: error.message };
+    } finally {
+      this.loggingOut = false;
     }
+  }
+
+  askAboutUnsaved() {
+    return new Promise((resolve) => {
+      const box = document.createElement("div");
+      box.id = "unsavedModal";
+      box.className = "modal active";
+      box.innerHTML = `<div class="modal-content" role="alertdialog" aria-labelledby="unsavedTitle">
+        <div class="modal-header"><h2 class="modal-title" id="unsavedTitle">Changes not saved to cloud</h2></div>
+        <p>Your latest changes could not be uploaded. Logging out erases them from this device. Download a backup first if you want to keep them.</p>
+        <div class="unsaved-actions">
+          <button type="button" class="btn btn-primary" data-choice="retry">Try saving again</button>
+          <button type="button" class="btn btn-secondary" data-choice="download">Download backup</button>
+          <button type="button" class="btn btn-secondary unsaved-discard" data-choice="discard">Log out and erase</button>
+          <button type="button" class="btn btn-secondary" data-choice="cancel">Stay signed in</button>
+        </div></div>`;
+      box.addEventListener("click", (event) => {
+        const choice = event.target.closest("[data-choice]")?.dataset.choice;
+        if (!choice) return;
+        if (choice === "download") return window.tracker.exportData("json");
+        box.remove();
+        resolve(choice);
+      });
+      document.body.appendChild(box);
+      box.querySelector("button").focus();
+    });
   }
 }
 

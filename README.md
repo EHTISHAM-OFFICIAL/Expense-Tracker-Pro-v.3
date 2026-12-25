@@ -51,17 +51,53 @@ npx serve .
 
 Then open the local URL provided by the server. Configure the Firebase project for your environment before using authentication or cloud storage.
 
-## Firebase Hosting
+## Deploying
 
-With the Firebase CLI installed and access to the configured Firebase project, deploy from the project root:
+With the Firebase CLI installed and access to the configured project, deploy the rules and the site together from the project root:
 
 ```bash
-firebase deploy --only hosting
+firebase deploy --only firestore:rules,hosting
 ```
+
+`tools/`, the rules file and Markdown files are not published.
 
 ## Security
 
-Firebase client configuration is visible in the browser by design. Firestore access must be protected with appropriate Firestore Security Rules. Invitation-only registration must be enforced by a trusted server-side mechanism; a code embedded in client-side JavaScript is inspectable and is not a secure secret.
+The Firebase configuration in the browser is public by design. Access is enforced by `firestore.rules`, not by the page code.
+
+### Invitation-only registration
+
+1. An administrator opens `tools/invitation-generator.html` locally. It creates a random token and its SHA-256 hash.
+2. The administrator creates `invitations/{hash}` in the Firebase console with `status: "available"`, and gives the raw token to one person. The raw token is never stored.
+3. On registration the app hashes the token, creates the Auth account, then in one atomic batch marks the invitation `claimed` and creates `users/{uid}`.
+4. The rules allow that profile to be created only if the same batch moves that invitation from `available` to `claimed` for the same user. Invitations cannot be listed, created or deleted by clients, and can be claimed once.
+
+Firebase Authentication itself still lets anyone create a bare account with the public configuration. Such an account has no profile, so the rules give it no access to subcollections and the app signs it out.
+
+### Access to data
+
+- A user can reach only their own `users/{uid}` document.
+- Subcollections additionally require that the profile exists, meaning the user was invited.
+- The administrator account ID in the rules is the only one that can access `admin/`.
+
+### Data on the device
+
+The browser keeps a working copy of the signed-in user's data. It is removed on logout, and when the login page finds no kept sign-in. If the last changes cannot be uploaded at logout, the app warns and offers a backup download first.
+
+## Data model
+
+| Path | Contents |
+| --- | --- |
+| `users/{uid}` | Settings (budget, currency, theme), `schemaVersion: 2` |
+| `users/{uid}/expenses/{id}` | One expense |
+| `users/{uid}/recurringExpenses/{id}` | One recurring payment |
+| `users/{uid}/loans/{id}` | One loan and its payments |
+| `users/{uid}/challenges/{id}` | One savings challenge |
+| `users/{uid}/backups/before-subcollections` | Copy of the old single-document data |
+
+Older accounts are moved to this layout the first time they sign in. The backup copy is not updated afterwards; delete it in the Firebase console once you are satisfied.
+
+Loading reads one document per record, which counts towards Firestore's read quota.
 
 ## Development notes
 
