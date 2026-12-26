@@ -19,7 +19,7 @@ EnhancedExpenseTracker.prototype.initMonthlyChart = function() {
         
         const monthExpenses = this.expenses
             .filter(exp => {
-                const expDate = new Date(exp.date);
+                const expDate = expenseDay(exp.date);
                 return expDate.getMonth() === month && 
                        expDate.getFullYear() === year;
             })
@@ -159,9 +159,9 @@ EnhancedExpenseTracker.prototype.renderAnalytics = function() {
     if (this.expenses.length > 0) {
         const amounts = this.expenses.map(exp => exp.amount);
         const highestExpense = document.getElementById('highestExpense');
-        if (highestExpense) highestExpense.textContent = this.formatAmount(Math.max(...amounts));
+        if (highestExpense) highestExpense.textContent = this.formatAmount(amounts.reduce((a, b) => Math.max(a, b)));
         const lowestExpense = document.getElementById('lowestExpense');
-        if (lowestExpense) lowestExpense.textContent = this.formatAmount(Math.min(...amounts));
+        if (lowestExpense) lowestExpense.textContent = this.formatAmount(amounts.reduce((a, b) => Math.min(a, b)));
     } else {
         const highestExpense = document.getElementById('highestExpense');
         if (highestExpense) highestExpense.textContent = this.formatAmount(0);
@@ -178,7 +178,7 @@ EnhancedExpenseTracker.prototype.renderAnalytics = function() {
     
     const monthExpenses = this.expenses
         .filter(exp => {
-            const expDate = new Date(exp.date);
+            const expDate = expenseDay(exp.date);
             return expDate.getMonth() === currentMonth && 
                    expDate.getFullYear() === currentYear;
         })
@@ -189,7 +189,7 @@ EnhancedExpenseTracker.prototype.renderAnalytics = function() {
     
     const lastMonthExpenses = this.expenses
         .filter(exp => {
-            const expDate = new Date(exp.date);
+            const expDate = expenseDay(exp.date);
             return expDate.getMonth() === lastMonth && 
                    expDate.getFullYear() === lastMonthYear;
         })
@@ -295,7 +295,7 @@ EnhancedExpenseTracker.prototype.renderAnalytics = function() {
     const dayCounts = Array(7).fill(0);
     
     this.expenses.forEach(exp => {
-        const day = new Date(exp.date).getDay();
+        const day = expenseDay(exp.date).getDay();
         dayTotals[day] += exp.amount;
         dayCounts[day] += 1;
     });
@@ -374,8 +374,11 @@ EnhancedExpenseTracker.prototype.renderAnalytics = function() {
     this.generateAdvice();
     this.generateSavingsPotential();
     
-    this.initMonthlyChart();
-    this.initCategoryChart();
+    // The chart library comes from a CDN: without it the rest of the page still works
+    if (typeof Chart !== 'undefined') {
+        this.initMonthlyChart();
+        this.initCategoryChart();
+    }
 };
 
 EnhancedExpenseTracker.prototype.generateForecasts = function() {
@@ -422,7 +425,7 @@ EnhancedExpenseTracker.prototype.generateForecasts = function() {
         
         const monthTotal = this.expenses
             .filter(exp => {
-                const expDate = new Date(exp.date);
+                const expDate = expenseDay(exp.date);
                 return expDate.getMonth() === actualMonth && 
                        expDate.getFullYear() === targetYear;
             })
@@ -437,7 +440,7 @@ EnhancedExpenseTracker.prototype.generateForecasts = function() {
     
     const currentMonthTotal = this.expenses
         .filter(exp => {
-            const expDate = new Date(exp.date);
+            const expDate = expenseDay(exp.date);
             return expDate.getMonth() === currentMonth && 
                    expDate.getFullYear() === currentYear;
         })
@@ -446,7 +449,7 @@ EnhancedExpenseTracker.prototype.generateForecasts = function() {
     const ytdMonths = currentMonth + 1;
     const ytdTotal = this.expenses
         .filter(exp => {
-            const expDate = new Date(exp.date);
+            const expDate = expenseDay(exp.date);
             return expDate.getFullYear() === currentYear;
         })
         .reduce((sum, exp) => sum + exp.amount, 0);
@@ -513,7 +516,7 @@ EnhancedExpenseTracker.prototype.generatePredictions = function() {
     
     const monthlyData = {};
     this.expenses.forEach(exp => {
-        const date = new Date(exp.date);
+        const date = expenseDay(exp.date);
         const monthYear = `${date.getFullYear()}-${date.getMonth()}`;
         monthlyData[monthYear] = (monthlyData[monthYear] || 0) + exp.amount;
     });
@@ -590,7 +593,7 @@ EnhancedExpenseTracker.prototype.generateAdvice = function() {
     
     const monthExpenses = this.expenses
         .filter(exp => {
-            const expDate = new Date(exp.date);
+            const expDate = expenseDay(exp.date);
             return expDate.getMonth() === currentMonth && 
                    expDate.getFullYear() === currentYear;
         })
@@ -619,7 +622,7 @@ EnhancedExpenseTracker.prototype.generateAdvice = function() {
     }
     
     const weekendExpenses = this.expenses.filter(exp => {
-        const day = new Date(exp.date).getDay();
+        const day = expenseDay(exp.date).getDay();
         return day === 0 || day === 6;
     }).reduce((sum, exp) => sum + exp.amount, 0);
     

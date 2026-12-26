@@ -27,8 +27,8 @@ EnhancedExpenseTracker.prototype.createRandomChallenge = function() {
 };
 
 EnhancedExpenseTracker.prototype.setBudget = function(amount) {
-    if (amount < 0) {
-        alert('Budget cannot be negative.');
+    if (!Number.isFinite(amount) || amount < 0) {
+        alert('Enter a budget of 0 or more.');
         return;
     }
     
@@ -46,7 +46,7 @@ EnhancedExpenseTracker.prototype.updateBudgetDisplay = function() {
     
     const monthExpenses = this.expenses
         .filter(exp => {
-            const expDate = new Date(exp.date);
+            const expDate = expenseDay(exp.date);
             return expDate.getMonth() === currentMonth && 
                    expDate.getFullYear() === currentYear;
         })
@@ -242,7 +242,7 @@ EnhancedExpenseTracker.prototype.calculateFinancialHealthScore = function() {
     
     const monthExpenses = this.expenses
         .filter(exp => {
-            const expDate = new Date(exp.date);
+            const expDate = expenseDay(exp.date);
             return expDate.getMonth() === currentMonth && 
                    expDate.getFullYear() === currentYear;
         })
@@ -273,7 +273,7 @@ EnhancedExpenseTracker.prototype.calculateFinancialHealthScore = function() {
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
     
     const recentExpenses = this.expenses.filter(exp => {
-        const expDate = new Date(exp.date);
+        const expDate = expenseDay(exp.date);
         return expDate >= thirtyDaysAgo;
     });
     
@@ -561,12 +561,12 @@ EnhancedExpenseTracker.prototype.generateAnomalyAlerts = function() {
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
     
     const recent7DayExpenses = this.expenses.filter(exp => {
-        const expDate = new Date(exp.date);
+        const expDate = expenseDay(exp.date);
         return expDate >= sevenDaysAgo;
     });
     
     const recent30DayExpenses = this.expenses.filter(exp => {
-        const expDate = new Date(exp.date);
+        const expDate = expenseDay(exp.date);
         return expDate >= thirtyDaysAgo;
     });
     
@@ -606,7 +606,7 @@ EnhancedExpenseTracker.prototype.generateAnomalyAlerts = function() {
                     type: 'warning',
                     icon: 'fas fa-copy',
                     title: 'Possible Duplicate Expense',
-                    message: `"${exp1.description}" for ${this.formatAmount(exp1.amount)} was recorded twice within 24 hours.`
+                    message: `"${this.escapeHtml(exp1.description)}" for ${this.formatAmount(exp1.amount)} was recorded twice within 24 hours.`
                 });
                 break;
             }
@@ -619,7 +619,7 @@ EnhancedExpenseTracker.prototype.generateAnomalyAlerts = function() {
         
         const monthExpenses = this.expenses
             .filter(exp => {
-                const expDate = new Date(exp.date);
+                const expDate = expenseDay(exp.date);
                 return expDate.getMonth() === currentMonth && 
                        expDate.getFullYear() === currentYear;
             })
@@ -728,7 +728,7 @@ EnhancedExpenseTracker.prototype.showPredictiveSuggestions = function(input) {
     });
     
     const recentExpenses = [...this.expenses]
-        .sort((a, b) => new Date(b.date) - new Date(a.date))
+        .sort((a, b) => expenseDay(b.date) - expenseDay(a.date))
         .slice(0, 10);
     
     recentExpenses.forEach(expense => {

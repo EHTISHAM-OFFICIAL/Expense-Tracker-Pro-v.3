@@ -84,6 +84,8 @@ Firebase Authentication itself still lets anyone create a bare account with the 
 
 The browser keeps a working copy of the signed-in user's data. It is removed on logout, and when the login page finds no kept sign-in. If the last changes cannot be uploaded at logout, the app warns and offers a backup download first.
 
+One exception: changes the cloud has not yet confirmed are also stored on the device, per account (`etp_outbox_<uid>`). They survive a closed tab or an expired sign-in and are uploaded the next time that account signs in. A completed upload, or choosing "Log out and erase", removes them.
+
 ## Data model
 
 | Path | Contents |
@@ -95,7 +97,7 @@ The browser keeps a working copy of the signed-in user's data. It is removed on 
 | `users/{uid}/challenges/{id}` | One savings challenge |
 | `users/{uid}/backups/before-subcollections` | Copy of the old single-document data |
 
-Older accounts are moved to this layout the first time they sign in. The backup copy is not updated afterwards; delete it in the Firebase console once you are satisfied.
+Older accounts are moved to this layout the first time they sign in. If a first attempt was interrupted, a second copy named `before-subcollections-retry` may exist. The backups are not updated afterwards; delete it in the Firebase console once you are satisfied.
 
 Loading reads one document per record, which counts towards Firestore's read quota.
 

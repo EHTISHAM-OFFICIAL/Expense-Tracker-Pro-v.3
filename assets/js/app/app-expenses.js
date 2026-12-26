@@ -98,29 +98,11 @@ EnhancedExpenseTracker.prototype.saveExpense = function() {
         expenseData.ocrData = this.currentOCRData;
     }
     
-    if (!expenseData.description || !expenseData.amount || !expenseData.category || 
+    if (!expenseData.description || !(expenseData.amount > 0) || !expenseData.category || 
         !expenseData.date || !expenseData.paymentMethod) {
         alert('Please fill in all required fields.');
         return;
     }
-    
-    const merchant = expenseData.description.toLowerCase().split(' ')[0];
-    if (!this.merchantHistory[merchant]) {
-        this.merchantHistory[merchant] = {
-            frequency: 0,
-            amounts: [],
-            categories: {},
-            paymentMethods: {},
-            lastVisit: ''
-        };
-    }
-    
-    const history = this.merchantHistory[merchant];
-    history.frequency++;
-    history.amounts.push(expenseData.amount);
-    history.categories[expenseData.category] = (history.categories[expenseData.category] || 0) + 1;
-    history.paymentMethods[expenseData.paymentMethod] = (history.paymentMethods[expenseData.paymentMethod] || 0) + 1;
-    history.lastVisit = expenseData.date;
     
     if (this.editingId) {
         const index = this.expenses.findIndex(exp => exp.id === this.editingId);
@@ -231,7 +213,7 @@ EnhancedExpenseTracker.prototype.applyFilters = function() {
         const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
         
         filtered = filtered.filter(exp => {
-            const expDate = new Date(exp.date);
+            const expDate = expenseDay(exp.date);
             
             switch(this.filters.quickFilter) {
                 case 'today':
@@ -275,10 +257,10 @@ EnhancedExpenseTracker.prototype.applyFilters = function() {
     
     switch(this.filters.sort) {
         case 'newest':
-            filtered.sort((a, b) => new Date(b.date) - new Date(a.date));
+            filtered.sort((a, b) => expenseDay(b.date) - expenseDay(a.date));
             break;
         case 'oldest':
-            filtered.sort((a, b) => new Date(a.date) - new Date(b.date));
+            filtered.sort((a, b) => expenseDay(a.date) - expenseDay(b.date));
             break;
         case 'highest':
             filtered.sort((a, b) => b.amount - a.amount);
@@ -341,7 +323,7 @@ EnhancedExpenseTracker.prototype.renderAll = function() {
 
 EnhancedExpenseTracker.prototype.renderDashboardSidebar = function() {
     const recentExpenses = [...this.expenses]
-        .sort((a, b) => new Date(b.date) - new Date(a.date))
+        .sort((a, b) => expenseDay(b.date) - expenseDay(a.date))
         .slice(0, 12);
     
     const recentContainer = document.getElementById('recentExpenses');
@@ -357,7 +339,7 @@ EnhancedExpenseTracker.prototype.renderDashboardSidebar = function() {
     } else {
         recentContainer.innerHTML = recentExpenses.map(expense => {
             const category = this.categories[expense.category] || this.categories.other;
-            const formattedDate = new Date(expense.date).toLocaleDateString('en-US', {
+            const formattedDate = expenseDay(expense.date).toLocaleDateString('en-US', {
                 month: 'short',
                 day: 'numeric'
             });
@@ -406,7 +388,7 @@ EnhancedExpenseTracker.prototype.renderDashboardSidebar = function() {
         startOfWeek.setHours(0, 0, 0, 0);
         
         const thisWeekTotal = this.expenses
-            .filter(exp => new Date(exp.date) >= startOfWeek)
+            .filter(exp => expenseDay(exp.date) >= startOfWeek)
             .reduce((sum, exp) => sum + exp.amount, 0);
         
         quickStats.innerHTML = `
@@ -431,11 +413,11 @@ EnhancedExpenseTracker.prototype.renderDashboardSidebar = function() {
         quickStats.innerHTML = `
             <div class="quick-stat">
                 <div class="quick-stat-label">Avg per Expense</div>
-                <div class="quick-stat-value">₨0.00</div>
+                <div class="quick-stat-value">${this.formatAmount(0)}</div>
             </div>
             <div class="quick-stat">
                 <div class="quick-stat-label">This Week</div>
-                <div class="quick-stat-value">₨0.00</div>
+                <div class="quick-stat-value">${this.formatAmount(0)}</div>
             </div>
             <div class="quick-stat">
                 <div class="quick-stat-label">Top Category</div>
@@ -475,21 +457,28 @@ EnhancedExpenseTracker.prototype.renderExpenses = function() {
         return;
     }
 
+    // Draw long lists a page at a time; changing a filter starts again from the top
+    const signature = JSON.stringify(this.filters);
+    if (signature !== this.listSignature) {
+        this.listSignature = signature;
+        this.listLimit = 100;
+    }
+    const shown = this.filteredExpenses.slice(0, this.listLimit);
+    const dayTotals = new Map();
+    this.filteredExpenses.forEach(exp => dayTotals.set(exp.date, (dayTotals.get(exp.date) || 0) + exp.amount));
+
     const byDate = this.filters.sort === 'newest' || this.filters.sort === 'oldest';
     let lastDate = null;
     const heading = expense => {
         if (!byDate || expense.date === lastDate) return '';
         lastDate = expense.date;
-        const dayTotal = this.filteredExpenses
-            .filter(exp => exp.date === expense.date)
-            .reduce((sum, exp) => sum + exp.amount, 0);
-        return `<h3 class="day-heading"><span>${this.dayLabel(expense.date)}</span><span>${this.formatAmount(dayTotal)}</span></h3>`;
+        return `<h3 class="day-heading"><span>${this.dayLabel(expense.date)}</span><span>${this.formatAmount(dayTotals.get(expense.date))}</span></h3>`;
     };
     
-    container.innerHTML = this.filteredExpenses.map(expense => {
+    container.innerHTML = shown.map(expense => {
         const category = this.categories[expense.category];
         const payment = this.paymentMethods[expense.paymentMethod];
-        const formattedDate = new Date(expense.date).toLocaleDateString('en-US', { 
+        const formattedDate = expenseDay(expense.date).toLocaleDateString('en-US', { 
             month: 'short', 
             day: 'numeric', 
             year: 'numeric' 
@@ -541,6 +530,16 @@ EnhancedExpenseTracker.prototype.renderExpenses = function() {
             </div>
         `;
     }).join('');
+
+    const hidden = this.filteredExpenses.length - shown.length;
+    if (hidden > 0) {
+        container.insertAdjacentHTML('beforeend',
+            `<button type="button" class="btn btn-secondary" data-show-more style="width:100%;justify-content:center">Show ${Math.min(hidden, 100)} more (${hidden} not shown)</button>`);
+        container.querySelector('[data-show-more]').onclick = () => {
+            this.listLimit += 100;
+            this.renderExpenses();
+        };
+    }
 };
 
 EnhancedExpenseTracker.prototype.viewReceipt = function(expenseId) {
@@ -551,6 +550,10 @@ EnhancedExpenseTracker.prototype.viewReceipt = function(expenseId) {
     }
     
     const receiptWindow = window.open();
+    if (!receiptWindow) {
+        alert('Your browser blocked the receipt window. Allow pop-ups for this site and try again.');
+        return;
+    }
     receiptWindow.document.write(`
         <!DOCTYPE html>
         <html>
@@ -565,13 +568,13 @@ EnhancedExpenseTracker.prototype.viewReceipt = function(expenseId) {
         </head>
         <body>
             <h2>Receipt: ${this.escapeHtml(expense.description)}</h2>
-            <img src="${expense.receiptImage}" alt="Receipt">
+            <img src="${this.escapeHtml(expense.receiptImage)}" alt="Receipt">
             <div class="info">
-                <div class="info-item"><strong>Date:</strong> ${expense.date}</div>
+                <div class="info-item"><strong>Date:</strong> ${this.escapeHtml(expense.date)}</div>
                 <div class="info-item"><strong>Amount:</strong> ${this.formatAmount(expense.amount)}</div>
                 <div class="info-item"><strong>Category:</strong> ${this.categories[expense.category].name}</div>
                 ${expense.ocrData ? `
-                    <div class="info-item"><strong>OCR Confidence:</strong> ${expense.ocrData.confidence}%</div>
+                    <div class="info-item"><strong>OCR Confidence:</strong> ${this.escapeHtml(expense.ocrData.confidence)}%</div>
                     ${expense.ocrData.merchant ? `<div class="info-item"><strong>Merchant:</strong> ${this.escapeHtml(expense.ocrData.merchant)}</div>` : ''}
                 ` : ''}
             </div>
@@ -589,7 +592,7 @@ EnhancedExpenseTracker.prototype.renderStats = function() {
     
     const monthExpenses = this.expenses
         .filter(exp => {
-            const expDate = new Date(exp.date);
+            const expDate = expenseDay(exp.date);
             return expDate.getMonth() === currentMonth && 
                    expDate.getFullYear() === currentYear;
         })
@@ -600,7 +603,7 @@ EnhancedExpenseTracker.prototype.renderStats = function() {
     
     const lastMonthExpenses = this.expenses
         .filter(exp => {
-            const expDate = new Date(exp.date);
+            const expDate = expenseDay(exp.date);
             return expDate.getMonth() === lastMonth && 
                    expDate.getFullYear() === lastMonthYear;
         })
@@ -613,7 +616,7 @@ EnhancedExpenseTracker.prototype.renderStats = function() {
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
     
     const recentExpenses = this.expenses.filter(exp => {
-        const expDate = new Date(exp.date);
+        const expDate = expenseDay(exp.date);
         return expDate >= thirtyDaysAgo;
     });
     
@@ -622,8 +625,8 @@ EnhancedExpenseTracker.prototype.renderStats = function() {
     
     let lastTransaction = 'No expenses yet';
     if (this.expenses.length > 0) {
-        const sorted = [...this.expenses].sort((a, b) => new Date(b.date) - new Date(a.date));
-        const lastDate = new Date(sorted[0].date);
+        const sorted = [...this.expenses].sort((a, b) => expenseDay(b.date) - expenseDay(a.date));
+        const lastDate = expenseDay(sorted[0].date);
         const today = new Date();
         // Compare calendar days, not clock times
         const diffDays = Math.round((new Date(`${localDate(today)}T00:00:00`) - new Date(`${sorted[0].date}T00:00:00`)) / (1000 * 60 * 60 * 24));

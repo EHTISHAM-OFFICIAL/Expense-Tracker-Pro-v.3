@@ -1,46 +1,21 @@
 // app-utils.js — Theme, currency, formatting, page switching, data export
 
-EnhancedExpenseTracker.prototype.exportData = function(format) {
-    const exportData = {
-        expenses: this.expenses,
-        recurringExpenses: this.recurringExpenses,
-        loans: this.loans,
-        challenges: this.challenges,
-        budget: this.budget,
-        currency: this.currency,
-        exportDate: new Date().toISOString(),
-        totalExpenses: this.expenses.reduce((sum, exp) => sum + exp.amount, 0)
-    };
-    
-    const filename = `expense_tracker_${localDate()}`;
-    
-    switch(format) {
-        case 'json':
-            this.downloadFile(JSON.stringify(exportData, null, 2), `${filename}.json`, 'application/json');
-            break;
-        case 'csv':
-            const csv = this.convertToCSV(this.expenses);
-            this.downloadFile(csv, `${filename}.csv`, 'text/csv');
-            break;
-        case 'excel':
-            this.exportToExcel(filename);
-            break;
-        case 'text':
-            const txt = this.convertToText(this.expenses);
-            this.downloadFile(txt, `${filename}.txt`, 'text/plain');
-            break;
-    }
+// Spreadsheets run text that starts like a formula; a leading apostrophe stops that
+const FORMULA_START = /^[=+\-@\t\r]/;
+const csvText = value => {
+    const text = String(value ?? '');
+    return `"${(FORMULA_START.test(text) ? `'${text}` : text).replace(/"/g, '""')}"`;
 };
 
 EnhancedExpenseTracker.prototype.convertToCSV = function(expenses) {
     const headers = ['Date', 'Description', 'Amount', 'Category', 'Payment Method', 'Notes'];
     const rows = expenses.map(exp => [
         exp.date,
-        `"${exp.description.replace(/"/g, '""')}"`,
+        csvText(exp.description),
         exp.amount,
         exp.category,
         exp.paymentMethod,
-        `"${(exp.notes || '').replace(/"/g, '""')}"`
+        csvText(exp.notes)
     ]);
     return [headers.join(','), ...rows.map(row => row.join(','))].join('\n');
 };
@@ -95,7 +70,8 @@ EnhancedExpenseTracker.prototype.downloadFile = function(content, filename, type
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    // Some browsers start the download a moment later
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
 };
 
 EnhancedExpenseTracker.prototype.refreshData = function() {
@@ -119,305 +95,6 @@ EnhancedExpenseTracker.prototype.refreshData = function() {
         }, 1000);
     }, 500);
 };
-
-// Add this method to app-utils.js - Import Data functionality
-
-EnhancedExpenseTracker.prototype.importData = function(file) {
-    const reader = new FileReader();
-    
-    reader.onload = (e) => {
-        try {
-            const content = e.target.result;
-            let importData;
-            
-            // Try to parse as JSON
-            try {
-                importData = JSON.parse(content);
-            } catch (jsonError) {
-                // Try to parse as CSV
-                importData = this.parseCSV(content);
-            }
-            
-            if (!importData || (!importData.expenses && !Array.isArray(importData))) {
-                alert('Invalid file format. Please upload a valid JSON or CSV export file.');
-                return;
-            }
-            
-            // Show confirmation dialog with import options
-            this.showImportConfirmation(importData);
-            
-        } catch (error) {
-            console.error('Import error:', error);
-            alert('Error reading file. Please make sure it\'s a valid export file.');
-        }
-    };
-    
-    reader.onerror = () => {
-        alert('Error reading file.');
-    };
-    
-    reader.readAsText(file);
-};
-
-EnhancedExpenseTracker.prototype.parseCSV = function(csvContent) {
-    const lines = csvContent.split('\n');
-    const headers = lines[0].split(',');
-    
-    // Check if this looks like an expenses CSV
-    if (!headers.includes('Date') || !headers.includes('Description') || !headers.includes('Amount')) {
-        return null;
-    }
-    
-    const expenses = [];
-    
-    for (let i = 1; i < lines.length; i++) {
-        if (!lines[i].trim()) continue;
-        
-        // Simple CSV parsing (handles quoted fields)
-        const values = [];
-        let inQuotes = false;
-        let currentValue = '';
-        
-        for (let j = 0; j < lines[i].length; j++) {
-            const char = lines[i][j];
-            if (char === '"') {
-                inQuotes = !inQuotes;
-            } else if (char === ',' && !inQuotes) {
-                values.push(currentValue.trim());
-                currentValue = '';
-            } else {
-                currentValue += char;
-            }
-        }
-        values.push(currentValue.trim());
-        
-        // Remove quotes from values
-        const cleanValues = values.map(v => v.replace(/^"|"$/g, ''));
-        
-        const expense = {
-            id: Date.now() + Math.random() * 10000,
-            date: cleanValues[headers.indexOf('Date')] || localDate(),
-            description: cleanValues[headers.indexOf('Description')] || 'Imported expense',
-            amount: parseFloat(cleanValues[headers.indexOf('Amount')]) || 0,
-            category: this.getValidCategory(cleanValues[headers.indexOf('Category')]),
-            paymentMethod: this.getValidPaymentMethod(cleanValues[headers.indexOf('Payment Method')]),
-            notes: cleanValues[headers.indexOf('Notes')] || '',
-            timestamp: new Date().toISOString(),
-            imported: true
-        };
-        
-        if (expense.amount > 0) {
-            expenses.push(expense);
-        }
-    }
-    
-    return { expenses: expenses };
-};
-
-EnhancedExpenseTracker.prototype.normalizeExpenses = function() {
-    this.expenses = this.expenses.map(exp => ({
-        ...exp,
-        description: String(exp.description ?? ''),
-        amount: Number(exp.amount) || 0,
-        category: this.getValidCategory(exp.category),
-        paymentMethod: this.getValidPaymentMethod(exp.paymentMethod)
-    }));
-};
-
-EnhancedExpenseTracker.prototype.getValidCategory = function(category) {
-    const validCategories = ['food', 'transport', 'entertainment', 'utilities', 'shopping', 'health', 'education', 'other'];
-    if (category && validCategories.includes(category.toLowerCase())) {
-        return category.toLowerCase();
-    }
-    return 'other';
-};
-
-EnhancedExpenseTracker.prototype.getValidPaymentMethod = function(method) {
-    const validMethods = ['cash', 'card', 'bank', 'other'];
-    if (method && validMethods.includes(method.toLowerCase())) {
-        return method.toLowerCase();
-    }
-    return 'other';
-};
-
-EnhancedExpenseTracker.prototype.showImportConfirmation = function(importData) {
-    // Create modal dialog for import options
-    const modalHtml = `
-        <div id="importConfirmModal" class="modal active" style="z-index: 100001;">
-            <div class="modal-content" style="max-width: 500px;">
-                <div class="modal-header">
-                    <h2 class="modal-title">Import Data</h2>
-                    <button class="close-btn" onclick="document.getElementById('importConfirmModal').remove()">
-                        <i class="fas fa-times"></i>
-                    </button>
-                </div>
-                <div style="margin-bottom: 20px;">
-                    <p>Found <strong>${importData.expenses ? importData.expenses.length : 0}</strong> expenses to import.</p>
-                    ${importData.budget ? `<p>Budget: ${this.formatAmount(importData.budget)}</p>` : ''}
-                    ${importData.currency ? `<p>Currency: ${this.escapeHtml(importData.currency)}</p>` : ''}
-                </div>
-                <div style="margin-bottom: 20px;">
-                    <label style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
-                        <input type="radio" name="importOption" value="merge" checked>
-                        <span><strong>Merge</strong> - Add imported items to existing data (no duplicates)</span>
-                    </label>
-                    <label style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
-                        <input type="radio" name="importOption" value="replace">
-                        <span><strong>Replace</strong> - Replace all existing data with imported data</span>
-                    </label>
-                    <label style="display: flex; align-items: center; gap: 10px;">
-                        <input type="radio" name="importOption" value="skipDuplicates">
-                        <span><strong>Skip Duplicates</strong> - Only add expenses that don't already exist</span>
-                    </label>
-                </div>
-                <div style="display: flex; gap: 10px;">
-                    <button class="btn btn-primary" onclick="tracker.processImport(${this.escapeHtml(JSON.stringify(importData))})" style="flex: 1;">
-                        <i class="fas fa-check"></i> Import
-                    </button>
-                    <button class="btn btn-secondary" onclick="document.getElementById('importConfirmModal').remove()" style="flex: 1;">
-                        <i class="fas fa-times"></i> Cancel
-                    </button>
-                </div>
-            </div>
-        </div>
-    `;
-    
-    // Remove existing modal if any
-    const existingModal = document.getElementById('importConfirmModal');
-    if (existingModal) existingModal.remove();
-    
-    // Add modal to body
-    document.body.insertAdjacentHTML('beforeend', modalHtml);
-};
-
-EnhancedExpenseTracker.prototype.processImport = function(importData) {
-    const selectedOption = document.querySelector('input[name="importOption"]:checked');
-    const option = selectedOption ? selectedOption.value : 'merge';
-    
-    try {
-        if (option === 'replace') {
-            // Replace all data
-            if (importData.expenses) {
-                this.expenses = importData.expenses.map(exp => ({
-                    ...exp,
-                    id: Date.now() + Math.random() * 10000,
-                    timestamp: new Date().toISOString()
-                }));
-            } else {
-                this.expenses = importData;
-            }
-            
-            if (importData.recurringExpenses) this.recurringExpenses = importData.recurringExpenses;
-            if (importData.loans) this.loans = importData.loans;
-            if (importData.challenges) this.challenges = importData.challenges;
-            if (importData.budget !== undefined) this.budget = importData.budget;
-            if (importData.currency) this.currency = importData.currency;
-            
-        } else if (option === 'merge') {
-            // Merge - add only new items
-            const existingIds = new Set(this.expenses.map(e => `${e.date}_${e.description}_${e.amount}`));
-            
-            const expensesToAdd = (importData.expenses || importData).filter(exp => {
-                const key = `${exp.date}_${exp.description}_${exp.amount}`;
-                return !existingIds.has(key);
-            });
-            
-            const newExpenses = expensesToAdd.map(exp => ({
-                ...exp,
-                id: Date.now() + Math.random() * 10000,
-                timestamp: new Date().toISOString(),
-                imported: true
-            }));
-            
-            this.expenses = [...newExpenses, ...this.expenses];
-            
-            // Merge other data types
-            if (importData.recurringExpenses) {
-                const existingRecurringIds = new Set(this.recurringExpenses.map(r => r.description));
-                importData.recurringExpenses.forEach(rec => {
-                    if (!existingRecurringIds.has(rec.description)) {
-                        this.recurringExpenses.push({ ...rec, id: Date.now() + Math.random() * 10000 });
-                    }
-                });
-            }
-            
-            if (importData.loans) {
-                const existingLoanIds = new Set(this.loans.map(l => `${l.personName}_${l.amount}`));
-                importData.loans.forEach(loan => {
-                    const key = `${loan.personName}_${loan.amount}`;
-                    if (!existingLoanIds.has(key)) {
-                        this.loans.push({ ...loan, id: Date.now() + Math.random() * 10000 });
-                    }
-                });
-            }
-            
-            if (importData.challenges) {
-                const existingChallengeIds = new Set(this.challenges.map(c => c.name));
-                importData.challenges.forEach(challenge => {
-                    if (!existingChallengeIds.has(challenge.name)) {
-                        this.challenges.push({ ...challenge, id: Date.now() + Math.random() * 10000 });
-                    }
-                });
-            }
-            
-            if (importData.budget !== undefined && importData.budget > this.budget) {
-                this.budget = importData.budget;
-            }
-            
-        } else if (option === 'skipDuplicates') {
-            // Skip duplicates - more aggressive duplicate detection
-            const existingMap = new Map();
-            this.expenses.forEach(e => {
-                const key = `${e.date}_${e.description.toLowerCase()}_${e.amount}`;
-                existingMap.set(key, true);
-            });
-            
-            const expensesToAdd = (importData.expenses || importData).filter(exp => {
-                const key = `${exp.date}_${exp.description.toLowerCase()}_${exp.amount}`;
-                return !existingMap.has(key);
-            });
-            
-            const newExpenses = expensesToAdd.map(exp => ({
-                ...exp,
-                id: Date.now() + Math.random() * 10000,
-                timestamp: new Date().toISOString(),
-                imported: true
-            }));
-            
-            this.expenses = [...newExpenses, ...this.expenses];
-        }
-        
-        this.normalizeExpenses();
-        
-        // Save all data
-        this.saveAllData();
-        
-        // Rebuild merchant history
-        this.buildMerchantHistory();
-        
-        // Refresh UI
-        this.renderAll();
-        this.renderAnalytics();
-        this.renderChallenges();
-        this.renderRecurringExpenses();
-        this.renderLoans();
-        
-        // Remove confirmation modal
-        const modal = document.getElementById('importConfirmModal');
-        if (modal) modal.remove();
-        
-        // Show success message
-        const importedCount = (importData.expenses || importData).length;
-        alert(`✅ Successfully imported ${importedCount} expenses!`);
-        
-    } catch (error) {
-        console.error('Import processing error:', error);
-        alert('Error processing import. Please check the file format.');
-    }
-};
-
-// Update the exportData method to include all data types in JSON export
-// Replace your existing exportData method with this enhanced version:
 
 EnhancedExpenseTracker.prototype.exportData = function(format) {
     const exportData = {
@@ -497,7 +174,7 @@ EnhancedExpenseTracker.prototype.setupDragAndDropImport = function() {
         const files = e.dataTransfer.files;
         if (files && files.length > 0) {
             const file = files[0];
-            if (file.name.endsWith('.json') || file.name.endsWith('.csv')) {
+            if (/\.(json|csv)$/i.test(file.name)) {
                 this.importData(file);
             } else {
                 alert('Please drop a JSON or CSV file. Supported formats: .json, .csv');

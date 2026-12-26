@@ -40,7 +40,14 @@ EnhancedExpenseTracker.prototype.startCamera = async function() {
             }
         };
         
-        this.cameraStream = await navigator.mediaDevices.getUserMedia(constraints);
+        const stream = await navigator.mediaDevices.getUserMedia(constraints);
+        // Closed while the permission prompt was open: release the camera
+        if (!document.getElementById('receiptScannerModal')?.classList.contains('active')) {
+            stream.getTracks().forEach(track => track.stop());
+            return;
+        }
+        this.stopCamera();
+        this.cameraStream = stream;
         const video = document.getElementById('cameraVideo');
         if (video) video.srcObject = this.cameraStream;
         const cameraPreview = document.getElementById('cameraPreview');

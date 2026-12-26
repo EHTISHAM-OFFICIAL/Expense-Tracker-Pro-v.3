@@ -271,3 +271,8 @@ body .card-title span:not(.badge), body .ci-card h2 span, body .ln-section span 
 .unsaved-actions { display: flex; flex-direction: column; gap: 8px; }
 .unsaved-actions .btn { justify-content: center; }
 body .unsaved-actions .unsaved-discard { color: var(--error); border-color: var(--error); }
+
+.unsaved-actions[hidden] { display: none !important; }
+
+/* Without the chart library the empty canvases must still fit small screens */
+#analyticsPage canvas { max-width: 100%; }

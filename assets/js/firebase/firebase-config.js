@@ -22,7 +22,10 @@ import {
     orderBy,
     Timestamp,
     writeBatch,
-    deleteField
+    deleteField,
+    limit,
+    startAfter,
+    documentId
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
 // Your Firebase configuration
@@ -58,6 +61,9 @@ export {
     Timestamp,
     writeBatch,
     deleteField,
+    limit,
+    startAfter,
+    documentId,
     signInWithEmailAndPassword,
     createUserWithEmailAndPassword,
     signOut,

@@ -137,8 +137,10 @@ EnhancedExpenseTracker.prototype.setupEventListeners = function () {
   if (setBudgetBtn) {
     setBudgetBtn.addEventListener("click", () => {
       const budgetInput = document.getElementById("budgetInput");
-      this.setBudget(parseFloat(budgetInput.value) || 0);
-      if (budgetInput) budgetInput.value = "";
+      // An empty box must not wipe the budget
+      if (!budgetInput.value.trim()) return budgetInput.focus();
+      this.setBudget(parseFloat(budgetInput.value));
+      budgetInput.value = "";
     });
   }
 
@@ -147,7 +149,8 @@ EnhancedExpenseTracker.prototype.setupEventListeners = function () {
     budgetInput.addEventListener("keypress", (e) => {
       if (e.key === "Enter") {
         e.preventDefault();
-        this.setBudget(parseFloat(e.target.value) || 0);
+        if (!e.target.value.trim()) return;
+        this.setBudget(parseFloat(e.target.value));
         e.target.value = "";
       }
     });

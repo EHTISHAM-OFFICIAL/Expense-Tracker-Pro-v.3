@@ -10,10 +10,12 @@ class AuthManager {
     this.redirectPrevented = false;
   }
 
-  async init() {
-    // Prevent multiple initializations
-    if (this.authInitialized) return;
+  // Safe to call from anywhere: there is only ever one auth listener
+  init() {
+    return (this.initPromise = this.initPromise || this.start());
+  }
 
+  async start() {
     try {
       // Import Firebase modules
       const firebaseModule = await import("../firebase/firebase-config.js");
@@ -29,6 +31,12 @@ class AuthManager {
         const previousUser = this.currentUser;
         this.currentUser = user;
         this.authInitialized = true;
+
+        // Another tab signed into a different account: start again from that one
+        if (user && previousUser && user.uid !== previousUser.uid) {
+          if (window.tracker) window.tracker.cloudReady = false;
+          return window.location.reload();
+        }
 
         if (user) {
           const profileLoaded = await this.loadUserData();
@@ -101,30 +109,41 @@ class AuthManager {
   async logout() {
     if (this.loggingOut) return { success: false };
     this.loggingOut = true;
+    const tracker = window.tracker;
+    let dialog = null;
     try {
-      const tracker = window.tracker;
       // Nothing can be unsaved if the data never loaded
-      while (tracker?.cloudReady) {
-        clearTimeout(tracker.saveTimer);
-        const saved = await Promise.race([
-          tracker.saveToFirebase(),
-          new Promise((resolve) => setTimeout(() => resolve(false), 8000)),
-        ]);
-        if (saved) break;
-        const choice = await this.askAboutUnsaved();
-        if (choice === "cancel") return { success: false };
-        if (choice === "discard") break;
+      if (tracker?.cloudReady) {
+        dialog = this.logoutDialog();
+        for (;;) {
+          dialog.busy();
+          clearTimeout(tracker.saveTimer);
+          const saved = await tracker.saveToFirebase();
+          if (saved) {
+            // Something changed while we were uploading: upload that too
+            if ((tracker.changeSeq || 0) === tracker.savedSeq) break;
+            continue;
+          }
+          const choice = await dialog.ask();
+          if (choice === "cancel") return { success: false };
+          if (choice === "discard") {
+            tracker.discardOutbox();
+            break;
+          }
+        }
+        dialog.busy("Logging out…");
       }
 
       const firebaseModule = await import("../firebase/firebase-config.js");
       this.isRedirecting = true;
+      await firebaseModule.signOut(firebaseModule.auth);
       if (tracker) {
         clearTimeout(tracker.saveTimer);
+        clearTimeout(tracker.retryTimer);
         tracker.savePending = false;
         tracker.cloudReady = false;
       }
       forgetSignIn();
-      await firebaseModule.signOut(firebaseModule.auth);
       this.currentUser = null;
       // No financial data stays on this device after logout
       ["expenses", "recurringExpenses", "loans", "challenges", "merchantHistory", "budget"]
@@ -135,36 +154,99 @@ class AuthManager {
       return { success: true };
     } catch (error) {
       console.error("Logout error:", error);
+      this.isRedirecting = false;
+      if (tracker?.discarding) {
+        tracker.discarding = false;
+        tracker.storeOutbox();
+      }
+      dialog?.close();
+      dialog = null;
+      alert("Could not log out. Check your connection and try again. Nothing was erased.");
       return { success: false, error: error.message };
     } finally {
-      this.loggingOut = false;
+      // Stays up while the page is leaving, so nothing can be edited after the upload
+      if (!this.isRedirecting) {
+        dialog?.close();
+        this.loggingOut = false;
+      }
     }
   }
 
-  askAboutUnsaved() {
-    return new Promise((resolve) => {
-      const box = document.createElement("div");
-      box.id = "unsavedModal";
-      box.className = "modal active";
-      box.innerHTML = `<div class="modal-content" role="alertdialog" aria-labelledby="unsavedTitle">
-        <div class="modal-header"><h2 class="modal-title" id="unsavedTitle">Changes not saved to cloud</h2></div>
-        <p>Your latest changes could not be uploaded. Logging out erases them from this device. Download a backup first if you want to keep them.</p>
-        <div class="unsaved-actions">
-          <button type="button" class="btn btn-primary" data-choice="retry">Try saving again</button>
-          <button type="button" class="btn btn-secondary" data-choice="download">Download backup</button>
-          <button type="button" class="btn btn-secondary unsaved-discard" data-choice="discard">Log out and erase</button>
-          <button type="button" class="btn btn-secondary" data-choice="cancel">Stay signed in</button>
-        </div></div>`;
-      box.addEventListener("click", (event) => {
-        const choice = event.target.closest("[data-choice]")?.dataset.choice;
-        if (!choice) return;
-        if (choice === "download") return window.tracker.exportData("json");
-        box.remove();
-        resolve(choice);
-      });
-      document.body.appendChild(box);
-      box.querySelector("button").focus();
+  // One dialog for the whole logout: progress first, choices only if the upload fails
+  logoutDialog() {
+    const returnTo = document.activeElement;
+    const box = document.createElement("div");
+    box.id = "unsavedModal";
+    box.className = "modal active";
+    box.innerHTML = `<div class="modal-content" role="alertdialog" aria-modal="true" aria-labelledby="unsavedTitle" aria-describedby="unsavedText" tabindex="-1">
+      <div class="modal-header"><h2 class="modal-title" id="unsavedTitle"></h2></div>
+      <p id="unsavedText" aria-live="polite"></p>
+      <div class="unsaved-actions">
+        <button type="button" class="btn btn-primary" data-choice="retry">Try saving again</button>
+        <button type="button" class="btn btn-secondary" data-choice="download">Download backup</button>
+        <button type="button" class="btn btn-secondary unsaved-discard" data-choice="discard">Log out and erase</button>
+        <button type="button" class="btn btn-secondary" data-choice="cancel">Stay signed in</button>
+      </div></div>`;
+    const title = box.querySelector("#unsavedTitle");
+    const text = box.querySelector("#unsavedText");
+    const actions = box.querySelector(".unsaved-actions");
+    let answer = null;
+    let backedUp = false;
+    const choose = (choice) => {
+      if (!answer) return;
+      const resolve = answer;
+      answer = null;
+      resolve(choice);
+    };
+    box.addEventListener("click", (event) => {
+      const choice = event.target.closest("[data-choice]")?.dataset.choice;
+      if (!choice) return;
+      if (choice !== "download") return choose(choice);
+      try {
+        window.tracker.exportData("json");
+        backedUp = true;
+        title.textContent = "Backup downloaded";
+        text.textContent = "Check your downloads folder for the .json file. You can import it again later. Then choose what to do.";
+        event.target.closest("button").textContent = "Download again";
+      } catch (error) {
+        console.error("Backup failed:", error);
+        text.textContent = "The backup could not be created. Stay signed in so nothing is lost.";
+      }
     });
+    box.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        event.stopPropagation();
+        choose("cancel");
+      }
+    });
+    document.body.appendChild(box);
+
+    const close = () => {
+      box.remove();
+      returnTo?.focus?.();
+    };
+    return {
+      close,
+      busy(message = "Saving your latest changes…") {
+        title.textContent = message;
+        text.textContent = "Please keep this page open.";
+        actions.hidden = true;
+        box.firstElementChild.focus();
+      },
+      ask() {
+        title.textContent = "Changes not saved to cloud";
+        text.textContent = "Your latest changes could not be uploaded. Logging out erases them from this device. Download a backup first if you want to keep them."
+          + (backedUp ? " (You downloaded a backup already.)" : "");
+        actions.hidden = false;
+        actions.querySelector("button").focus();
+        return new Promise((resolve) => {
+          answer = (choice) => {
+            if (choice === "cancel") close();
+            resolve(choice);
+          };
+        });
+      },
+    };
   }
 }
 
@@ -176,38 +258,7 @@ function forgetSignIn() {
 // Create global auth manager
 window.authManager = new AuthManager();
 
-// Initialize auth when DOM is ready - ONLY ONCE
-let authInitialized = false;
-document.addEventListener("DOMContentLoaded", () => {
-  if (!authInitialized) {
-    authInitialized = true;
-    console.log("Initializing AuthManager...");
-    setTimeout(() => {
-      if (window.authManager && !window.authManager.authInitialized) {
-        window.authManager.init();
-      }
-    }, 100);
-  }
-});
-
-// Logout button handler - only on index.html (not login.html)
+// The login page handles its own sign-in; app-modals.js also calls this (same listener)
 if (!window.location.pathname.includes("login.html")) {
-  document.addEventListener("DOMContentLoaded", () => {
-    // Small delay to ensure DOM is ready
-    setTimeout(() => {
-      const logoutBtn = document.getElementById("logoutHeaderBtn");
-      if (logoutBtn) {
-        // Remove any existing listeners to prevent duplicates
-        const newLogoutBtn = logoutBtn.cloneNode(true);
-        logoutBtn.parentNode.replaceChild(newLogoutBtn, logoutBtn);
-
-        newLogoutBtn.addEventListener("click", async (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          console.log("Logout button clicked");
-          await window.authManager.logout();
-        });
-      }
-    }, 500);
-  });
+  document.addEventListener("DOMContentLoaded", () => window.authManager.init());
 }

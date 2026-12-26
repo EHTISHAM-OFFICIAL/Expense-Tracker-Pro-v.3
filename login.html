@@ -267,7 +267,9 @@
                     throw new Error('This account is not approved for Expense Tracker Pro. Please contact the administrator.');
                 }
 
-                await updateDoc(userDocRef, { lastLogin: new Date().toISOString() });
+                // A timestamp only: failing to record it must not fail the login
+                updateDoc(userDocRef, { lastLogin: new Date().toISOString() })
+                    .catch(error => console.warn('Could not record last login:', error));
                 rememberSignIn(keep);
                 showAlert('Login successful! Redirecting...', 'success');
                 setTimeout(() => { window.location.href = 'index.html'; }, 1000);
@@ -475,6 +477,8 @@
         // Enter key handlers
         document.getElementById('loginEmail').addEventListener('keypress', (e) => { if (e.key === 'Enter') document.getElementById('loginBtn').click(); });
         document.getElementById('loginPassword').addEventListener('keypress', (e) => { if (e.key === 'Enter') document.getElementById('loginBtn').click(); });
+        document.getElementById('confirmPassword').addEventListener('keypress', (e) => { if (e.key === 'Enter') document.getElementById('registerBtn').click(); });
+        document.getElementById('secretCode').addEventListener('keypress', (e) => { if (e.key === 'Enter') document.getElementById('registerBtn').click(); });
         document.getElementById('registerPassword').addEventListener('keypress', (e) => { if (e.key === 'Enter') document.getElementById('registerBtn').click(); });
         document.getElementById('resetEmail').addEventListener('keypress', (e) => { if (e.key === 'Enter') document.getElementById('resetPasswordBtn').click(); });
     </script>

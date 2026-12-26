@@ -54,7 +54,7 @@
     <link rel="stylesheet" href="assets/css/insights.css" />
     <link rel="stylesheet" href="assets/css/theme.css" />
     <link rel="stylesheet" href="assets/css/details.css" />
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@4/dist/tesseract.min.js"></script>
   </head>
@@ -63,7 +63,7 @@
 
     <div class="container">
       <!-- Mobile Menu Toggle -->
-      <button class="mobile-menu-toggle" id="mobileMenuToggle">
+      <button class="mobile-menu-toggle" id="mobileMenuToggle" aria-label="Menu">
         <i class="fas fa-bars"></i>
       </button>
 
@@ -125,7 +125,7 @@
 
               <!-- Currency Selector -->
               <div class="dropdown-container">
-                <button class="btn btn-secondary" id="currencyBtn">
+                <button class="btn btn-secondary" id="currencyBtn" aria-label="Currency">
                   <span id="currencySymbol">₨</span> PKR
                 </button>
                 <div class="dropdown-menu" id="currencyDropdown">
@@ -181,7 +181,7 @@
                 </button>
                 <input
                   type="file"
-                  id="importFileInput"
+                  id="importFileInput" aria-label="Import file"
                   accept=".json,.csv"
                   style="display: none"
                 />
@@ -299,7 +299,7 @@
                   <summary><i class="fas fa-sliders" aria-hidden="true"></i> Filters</summary>
                 <div class="filter-grid">
                   <div class="filter-group">
-                    <label class="filter-label">Category</label
+                    <label class="filter-label" for="categoryFilter">Category</label
                     ><select class="filter-select" id="categoryFilter">
                       <option value="">All Categories</option>
                       <option value="food">🍔 Food</option>
@@ -313,7 +313,7 @@
                     </select>
                   </div>
                   <div class="filter-group">
-                    <label class="filter-label">Payment Method</label
+                    <label class="filter-label" for="paymentFilter">Payment Method</label
                     ><select class="filter-select" id="paymentFilter">
                       <option value="">All Methods</option>
                       <option value="cash">💵 Cash</option>
@@ -323,7 +323,7 @@
                     </select>
                   </div>
                   <div class="filter-group">
-                    <label class="filter-label">Sort By</label
+                    <label class="filter-label" for="sortOrder">Sort By</label
                     ><select class="filter-select" id="sortOrder">
                       <option value="newest">Newest First</option>
                       <option value="oldest">Oldest First</option>
@@ -335,11 +335,11 @@
 
                 <div class="filter-grid">
                   <div class="filter-group">
-                    <label class="filter-label">From Date</label
+                    <label class="filter-label" for="dateFrom">From Date</label
                     ><input type="date" class="filter-date" id="dateFrom" />
                   </div>
                   <div class="filter-group">
-                    <label class="filter-label">To Date</label
+                    <label class="filter-label" for="dateTo">To Date</label
                     ><input type="date" class="filter-date" id="dateTo" />
                   </div>
                 </div>
@@ -716,7 +716,7 @@
             >Upload Receipt Image</label
           ><input
             type="file"
-            id="receiptUpload"
+            id="receiptUpload" aria-label="Upload a receipt image"
             accept="image/*"
             class="form-input"
           />
@@ -1121,6 +1121,7 @@
     <!-- Core application files - ORDER MATTERS -->
     <script src="assets/js/app/app-core.js"></script>
     <script src="assets/js/app/app-utils.js"></script>
+    <script src="assets/js/app/app-import.js"></script>
     <script src="assets/js/app/app-expenses.js"></script>
     <script src="assets/js/app/app-features.js"></script>
     <script src="assets/js/app/app-scanner.js"></script>
@@ -1130,6 +1131,7 @@
     <script src="assets/js/app/app-recurring.js"></script>
     <script src="assets/js/app/app-insights.js"></script>
     <script src="assets/js/app/app-details.js"></script>
+    <script src="assets/js/app/app-a11y.js"></script>
     <script src="assets/js/app/app-modals.js"></script>
   </body>
 </html>

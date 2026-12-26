@@ -6,6 +6,12 @@ function localDate(date = new Date()) {
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
+// A stored YYYY-MM-DD as local midnight (new Date('YYYY-MM-DD') means UTC midnight,
+// which is the previous day west of Greenwich)
+function expenseDay(text) {
+    return new Date(/^\d{4}-\d{2}-\d{2}$/.test(text) ? `${text}T00:00:00` : text);
+}
+
 class EnhancedExpenseTracker {
     constructor() {
         // Initialize properties
@@ -178,53 +184,62 @@ class EnhancedExpenseTracker {
     }
     
     saveAllData() {
+        this.changeSeq = (this.changeSeq || 0) + 1;
+        this.buildMerchantHistory();
         this.saveLocal();
+        this.storeOutbox?.();
         // Push to the cloud shortly after each change
         if (this.scheduleCloudSave) this.scheduleCloudSave();
     }
 
+    // A cache only: the cloud holds the data, so a full browser store must not stop anything
     saveLocal() {
-        localStorage.setItem('expenses', JSON.stringify(this.expenses));
-        localStorage.setItem('recurringExpenses', JSON.stringify(this.recurringExpenses));
-        localStorage.setItem('loans', JSON.stringify(this.loans));
-        localStorage.setItem('challenges', JSON.stringify(this.challenges));
-        localStorage.setItem('merchantHistory', JSON.stringify(this.merchantHistory));
-        localStorage.setItem('budget', this.budget.toString());
-        localStorage.setItem('currency', this.currency);
-        localStorage.setItem('theme', this.theme);
-        localStorage.setItem('heatmapSize', this.heatmapSize);
+        const cache = {
+            expenses: JSON.stringify(this.expenses),
+            recurringExpenses: JSON.stringify(this.recurringExpenses),
+            loans: JSON.stringify(this.loans),
+            challenges: JSON.stringify(this.challenges),
+            merchantHistory: JSON.stringify(this.merchantHistory),
+            budget: String(this.budget),
+            currency: this.currency,
+            theme: this.theme,
+            heatmapSize: this.heatmapSize
+        };
+        Object.entries(cache).forEach(([key, value]) => {
+            try {
+                localStorage.setItem(key, value);
+            } catch (error) {
+                console.warn(`Browser storage is full; "${key}" is not cached on this device.`);
+                try { localStorage.removeItem(key); } catch (ignored) { /* storage unavailable */ }
+            }
+        });
     }
     
     getNextMonthDate() {
         const date = new Date();
+        const day = date.getDate();
+        date.setDate(1);
         date.setMonth(date.getMonth() + 1);
+        date.setDate(Math.min(day, new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate()));
         return localDate(date);
     }
     
+    // Derived from the expenses every time, so edits and deletions are reflected
     buildMerchantHistory() {
-        // Rebuild from scratch so counts don't grow on every page load
-        this.merchantHistory = {};
+        const merchants = Object.create(null); // "constructor" is a normal word here
         this.expenses.forEach(expense => {
-            const merchant = expense.description.toLowerCase().split(' ')[0];
-            if (!this.merchantHistory[merchant]) {
-                this.merchantHistory[merchant] = {
-                    frequency: 0,
-                    amounts: [],
-                    categories: {},
-                    paymentMethods: {},
-                    lastVisit: ''
-                };
-            }
-            
-            const history = this.merchantHistory[merchant];
+            const merchant = String(expense.description || '').trim().toLowerCase().split(/\s+/)[0];
+            if (!merchant) return;
+            const history = merchants[merchant] || (merchants[merchant] = {
+                frequency: 0, amounts: [], categories: {}, paymentMethods: {}, lastVisit: ''
+            });
             history.frequency++;
             history.amounts.push(expense.amount);
             history.categories[expense.category] = (history.categories[expense.category] || 0) + 1;
             history.paymentMethods[expense.paymentMethod] = (history.paymentMethods[expense.paymentMethod] || 0) + 1;
-            history.lastVisit = expense.date;
+            if (expense.date > history.lastVisit) history.lastVisit = expense.date;
         });
-        
-        this.saveAllData();
+        this.merchantHistory = merchants;
     }
     
     applyTheme(theme) {

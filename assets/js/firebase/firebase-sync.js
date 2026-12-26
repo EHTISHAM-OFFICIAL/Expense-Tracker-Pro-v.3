@@ -7,8 +7,14 @@ import {
     db,
     doc,
     setDoc,
+    getDoc,
     getDocs,
     updateDoc,
+    query,
+    orderBy,
+    limit,
+    startAfter,
+    documentId,
     collection,
     writeBatch,
     deleteField
@@ -16,6 +22,10 @@ import {
 
 const RECORD_SETS = ['expenses', 'recurringExpenses', 'loans', 'challenges'];
 const BATCH_SIZE = 400; // Firestore allows 500 writes per batch
+const BATCH_BYTES = 4_000_000; // and 10 MiB per request; receipts are large
+const PAGE_SIZE = 500;
+const SAVE_TIMEOUT = 8000; // offline writes never answer, so stop waiting
+const OUTBOX = 'etp_outbox_';
 
 // Same text for the same content, whatever order the fields come back in
 const stable = value => Array.isArray(value)
@@ -36,48 +46,82 @@ function keyed(list) {
     return map;
 }
 
+// Reads one subcollection a page at a time, so no single request grows with the account
+async function readAll(uid, name) {
+    const rows = [];
+    let last = null;
+    for (;;) {
+        const parts = [orderBy(documentId()), limit(PAGE_SIZE)];
+        if (last) parts.push(startAfter(last));
+        const page = await getDocs(query(collection(db, 'users', uid, name), ...parts));
+        // An offline "read" can come back empty from the cache; that is not the account
+        if (page.metadata?.fromCache) throw new Error('offline: records not confirmed by the server');
+        rows.push(...page.docs);
+        if (page.docs.length < PAGE_SIZE) return rows;
+        last = page.docs[page.docs.length - 1];
+    }
+}
+
+// IDs are creation times: expenses list newest first, the rest oldest first
+const inOrder = (name, rows) => rows.sort((a, b) => (name === 'expenses' ? -1 : 1) * ((Number(a.id) || 0) - (Number(b.id) || 0)));
+
 async function readRecords(uid) {
-    const snapshots = await Promise.all(RECORD_SETS.map(name => getDocs(collection(db, 'users', uid, name))));
+    const all = await Promise.all(RECORD_SETS.map(name => readAll(uid, name)));
     const records = {}, known = {};
     RECORD_SETS.forEach((name, i) => {
-        const rows = [];
         known[name] = new Map();
-        snapshots[i].forEach(snapshot => {
+        records[name] = inOrder(name, all[i].map(snapshot => {
             const data = snapshot.data();
-            rows.push(data);
             known[name].set(snapshot.id, stable(data));
-        });
-        // IDs are creation times: expenses list newest first, the rest oldest first
-        const direction = name === 'expenses' ? -1 : 1;
-        records[name] = rows.sort((a, b) => direction * ((Number(a.id) || 0) - (Number(b.id) || 0)));
+            return data;
+        }));
     });
     return { records, known };
 }
 
-// Writes only what differs from what the cloud is known to hold
-async function pushRecords(tracker, uid) {
-    const changes = [];
+// What differs from the cloud. Sets come before deletes, so a half-finished
+// save can leave extra records behind but never fewer.
+function pendingChanges(tracker) {
+    const sets = [], deletes = [];
     RECORD_SETS.forEach(name => {
         const known = tracker.cloudKnown[name];
         const next = keyed(tracker[name]);
         next.forEach((record, key) => {
             const text = stable(record);
-            if (known.get(key) !== text) changes.push({ name, key, record, text });
+            if (known.get(key) !== text) sets.push({ name, key, record, text });
         });
         known.forEach((_, key) => {
-            if (!next.has(key)) changes.push({ name, key, record: null });
+            if (!next.has(key)) deletes.push({ name, key, record: null });
         });
     });
-    for (let start = 0; start < changes.length; start += BATCH_SIZE) {
-        const group = changes.slice(start, start + BATCH_SIZE);
+    return [...sets, ...deletes];
+}
+
+// Writes only what differs from what the cloud is known to hold
+async function pushRecords(tracker, uid) {
+    const groups = [];
+    let group = [], bytes = 0;
+    pendingChanges(tracker).forEach(change => {
+        const size = change.text ? change.text.length : 100;
+        if (group.length && (group.length >= BATCH_SIZE || bytes + size > BATCH_BYTES)) {
+            groups.push(group);
+            group = [];
+            bytes = 0;
+        }
+        group.push(change);
+        bytes += size;
+    });
+    if (group.length) groups.push(group);
+
+    for (const changes of groups) {
         const batch = writeBatch(db);
-        group.forEach(({ name, key, record }) => {
+        changes.forEach(({ name, key, record }) => {
             const ref = doc(db, 'users', uid, name, key);
             if (record) batch.set(ref, record);
             else batch.delete(ref);
         });
         await batch.commit();
-        group.forEach(({ name, key, record, text }) => {
+        changes.forEach(({ name, key, record, text }) => {
             if (record) tracker.cloudKnown[name].set(key, text);
             else tracker.cloudKnown[name].delete(key);
         });
@@ -89,7 +133,11 @@ async function pushRecords(tracker, uid) {
 async function moveToSubcollections(tracker, uid, userData) {
     const old = {};
     [...RECORD_SETS, 'merchantHistory'].forEach(name => { if (userData[name] !== undefined) old[name] = userData[name]; });
-    await setDoc(doc(db, 'users', uid, 'backups', 'before-subcollections'), { ...old, savedAt: new Date().toISOString() });
+    // A retry must not overwrite the first copy
+    const first = doc(db, 'users', uid, 'backups', 'before-subcollections');
+    const target = (await getDoc(first)).exists()
+        ? doc(db, 'users', uid, 'backups', 'before-subcollections-retry') : first;
+    await setDoc(target, { ...old, savedAt: new Date().toISOString() });
     tracker.cloudKnown = (await readRecords(uid)).known; // left over from an interrupted move
     await pushRecords(tracker, uid);
     const cleared = {};
@@ -97,61 +145,153 @@ async function moveToSubcollections(tracker, uid, userData) {
     await updateDoc(doc(db, 'users', uid), { ...cleared, schemaVersion: 2 });
 }
 
+const settingsOf = tracker => ({
+    budget: tracker.budget,
+    currency: tracker.currency,
+    theme: tracker.theme,
+    heatmapSize: tracker.heatmapSize
+});
+
+// Only settings changed here, so an old tab does not undo another device's budget
+const changedSettings = tracker => Object.fromEntries(Object.entries(settingsOf(tracker))
+    .filter(([key, value]) => tracker.knownSettings?.[key] !== value));
+
 async function writeToCloud(tracker, uid) {
-    const settings = {
-        budget: tracker.budget,
-        currency: tracker.currency,
-        theme: tracker.theme,
-        heatmapSize: tracker.heatmapSize,
-        lastUpdated: new Date().toISOString()
-    };
-    if (tracker.schemaVersion === 2) {
-        await pushRecords(tracker, uid);
-    } else {
+    // The signed-in account can change in another tab: never write one into the other
+    if (tracker.cloudUid !== uid || window.authManager.currentUser?.uid !== uid) throw new Error('signed-in account changed');
+    const all = tracker.schemaVersion !== 2;
+    if (!all) await pushRecords(tracker, uid);
+    const settings = all ? settingsOf(tracker) : changedSettings(tracker);
+    if (all) {
         RECORD_SETS.forEach(name => { settings[name] = tracker[name]; });
         settings.merchantHistory = tracker.merchantHistory;
-    }
-    await updateDoc(doc(db, 'users', uid), settings);
+    } else if (!Object.keys(settings).length) return;
+    await updateDoc(doc(db, 'users', uid), { ...settings, lastUpdated: new Date().toISOString() });
+    tracker.knownSettings = settingsOf(tracker);
 }
 
-EnhancedExpenseTracker.prototype.saveToFirebase = async function() {
-    if (!window.authManager || !window.authManager.currentUser) {
-        console.log('No user logged in, skipping Firebase save');
-        return false;
-    }
-    // Never overwrite cloud data before it has been loaded
-    if (!this.cloudReady) return false;
-
-    const uid = window.authManager.currentUser.uid;
-    // One save at a time, in order
-    const run = (this.saveChain || Promise.resolve()).then(() => writeToCloud(this, uid));
-    this.saveChain = run.catch(() => {});
+// Changes the cloud has not confirmed are kept on this device, per account,
+// so closing the tab while offline does not lose them
+EnhancedExpenseTracker.prototype.storeOutbox = function() {
+    if (!this.cloudReady || this.schemaVersion !== 2 || this.discarding) return;
+    const changes = pendingChanges(this).map(({ name, key, record }) =>
+        ({ name, key, record, base: this.cloudKnown[name].get(key) ?? null }));
+    const settings = changedSettings(this);
     try {
-        await run;
-        this.showSaveIndicator();
-        return true;
+        if (!changes.length && !Object.keys(settings).length) return localStorage.removeItem(OUTBOX + this.cloudUid);
+        const base = {};
+        Object.keys(settings).forEach(key => { base[key] = this.knownSettings[key]; });
+        localStorage.setItem(OUTBOX + this.cloudUid, JSON.stringify({ changes, settings, base }));
     } catch (error) {
-        console.error('Error saving to Firebase:', error);
-        this.showSaveIndicator(false);
-        return false;
+        console.warn('Could not keep an offline copy of unsaved changes:', error);
     }
 };
 
+EnhancedExpenseTracker.prototype.discardOutbox = function() {
+    this.discarding = true; // a late failing save must not store them again
+    localStorage.removeItem(OUTBOX + this.cloudUid);
+};
+
+// Re-applies unconfirmed changes to freshly read data. Where the cloud has since
+// changed the same record, both versions are kept.
+function restoreOutbox(tracker, uid) {
+    let outbox;
+    try { outbox = JSON.parse(localStorage.getItem(OUTBOX + uid)); } catch (error) { return 0; }
+    if (!outbox) return 0;
+    let restored = 0;
+    (outbox.changes || []).forEach(({ name, key, record, base }, n) => {
+        if (!RECORD_SETS.includes(name)) return;
+        const cloud = tracker.cloudKnown[name].get(key) ?? null;
+        const list = tracker[name];
+        const index = [...keyed(list).keys()].indexOf(key);
+        if (!record) {
+            if (cloud === base && index !== -1) { list.splice(index, 1); restored++; }
+            return;
+        }
+        if (cloud === stable(record)) return;
+        if (index === -1) list.push(record);
+        else if (cloud === base) list[index] = record;
+        else list.push({ ...record, id: Date.now() + n });
+        restored++;
+    });
+    Object.entries(outbox.settings || {}).forEach(([key, value]) => {
+        if (tracker[key] === outbox.base?.[key]) { tracker[key] = value; restored++; }
+    });
+    RECORD_SETS.forEach(name => inOrder(name, tracker[name]));
+    return restored;
+}
+
+// Resolves true once the cloud confirms, false if it failed or did not answer in time
+EnhancedExpenseTracker.prototype.saveToFirebase = function() {
+    const uid = window.authManager?.currentUser?.uid;
+    // Never overwrite cloud data before it has been loaded
+    if (!uid || !this.cloudReady || uid !== this.cloudUid) return Promise.resolve(false);
+
+    // One save at a time; calls made while one waits to start share it
+    if (!this.queuedSave) {
+        const run = (this.saveChain || Promise.resolve()).then(async () => {
+            this.queuedSave = null;
+            const seq = this.changeSeq || 0;
+            await writeToCloud(this, uid);
+            this.savedSeq = seq;
+        });
+        this.saveChain = run.catch(() => {});
+        this.queuedSave = run.then(() => {
+            this.retryDelay = 0;
+            this.savePending = (this.changeSeq || 0) !== this.savedSeq;
+            this.storeOutbox();
+            this.showSaveIndicator(true);
+            return true;
+        }, error => {
+            console.error('Error saving to Firebase:', error);
+            this.savePending = true;
+            this.storeOutbox();
+            this.showSaveIndicator(false);
+            this.retryLater();
+            return false;
+        });
+    }
+
+    let timer;
+    const timeout = new Promise(resolve => {
+        timer = setTimeout(() => { this.showSaveIndicator('waiting'); resolve(false); }, SAVE_TIMEOUT);
+    });
+    return Promise.race([this.queuedSave, timeout]).finally(() => clearTimeout(timer));
+};
+
+EnhancedExpenseTracker.prototype.retryLater = function() {
+    if (this.retryTimer) return;
+    this.retryDelay = Math.min((this.retryDelay || 2500) * 2, 60000);
+    this.retryTimer = setTimeout(() => {
+        this.retryTimer = null;
+        if (this.savePending) this.saveToFirebase();
+    }, this.retryDelay);
+};
+
 // Resolves false if the account's data could not be read; nothing is saved then
-EnhancedExpenseTracker.prototype.loadFromFirebase = async function(userData) {
+EnhancedExpenseTracker.prototype.loadFromFirebase = function(userData) {
+    this.loading = this.loading || this.readAccount(userData).finally(() => { this.loading = null; });
+    return this.loading;
+};
+
+EnhancedExpenseTracker.prototype.readAccount = async function(userData) {
     this.cloudReady = false;
+    let restored = 0;
     try {
         const uid = window.authManager.currentUser.uid;
-        this.budget = userData.budget || 0;
-        this.currency = userData.currency || 'PKR';
+        this.budget = Math.max(0, Number(userData.budget) || 0);
+        this.currency = this.currencies[userData.currency] ? userData.currency : 'PKR';
         this.theme = userData.theme || 'dark';
         this.heatmapSize = userData.heatmapSize || 'large';
+        this.knownSettings = settingsOf(this);
+        this.cloudUid = uid;
 
         if (userData.schemaVersion === 2) {
             const { records, known } = await readRecords(uid);
             Object.assign(this, records);
             this.cloudKnown = known;
             this.schemaVersion = 2;
+            restored = restoreOutbox(this, uid);
         } else {
             RECORD_SETS.forEach(name => { this[name] = userData[name] || []; });
             this.merchantHistory = userData.merchantHistory || {};
@@ -165,7 +305,7 @@ EnhancedExpenseTracker.prototype.loadFromFirebase = async function(userData) {
             }
         }
 
-        this.normalizeExpenses();
+        this.normalizeData();
         this.buildMerchantHistory();
         this.saveLocal();
         this.cloudReady = true;
@@ -176,6 +316,7 @@ EnhancedExpenseTracker.prototype.loadFromFirebase = async function(userData) {
 
     // The data is in; a drawing problem must not count as a failed load
     try {
+        if (restored) this.saveAllData();
         const autoAdded = this.addDueRecurring();
         this.applyTheme(this.theme);
         this.updateBudgetDisplay();
@@ -185,18 +326,19 @@ EnhancedExpenseTracker.prototype.loadFromFirebase = async function(userData) {
         this.renderRecurringExpenses();
         this.renderLoans();
         this.announceRecurring(autoAdded);
+        if (restored) this.showNotice('Restored changes that had not reached the cloud.');
     } catch (error) {
         console.error('Error showing the loaded data:', error);
     }
     return true;
 };
 
-EnhancedExpenseTracker.prototype.showSaveIndicator = function(success = true) {
-    // Create or get save indicator
+EnhancedExpenseTracker.prototype.showSaveIndicator = function(state = true) {
     let indicator = document.getElementById('saveIndicator');
     if (!indicator) {
         indicator = document.createElement('div');
         indicator.id = 'saveIndicator';
+        indicator.setAttribute('role', 'status');
         indicator.style.cssText = `
             position: fixed;
             bottom: 20px;
@@ -208,20 +350,21 @@ EnhancedExpenseTracker.prototype.showSaveIndicator = function(success = true) {
             z-index: 10000;
             transition: all 0.3s ease;
             opacity: 0;
+            pointer-events: none;
+            color: white;
         `;
         document.body.appendChild(indicator);
     }
-    
+
+    const [color, icon, text] = state === true ? ['var(--success)', 'fa-cloud-upload-alt', 'Saved to cloud']
+        : state === 'waiting' ? ['var(--warning, #b7791f)', 'fa-clock', 'Not uploaded yet. Waiting for connection']
+        : ['var(--error)', 'fa-exclamation-triangle', 'Save failed. Will retry'];
     indicator.style.opacity = '1';
-    indicator.style.backgroundColor = success ? 'var(--success)' : 'var(--error)';
-    indicator.style.color = 'white';
-    indicator.innerHTML = success ? 
-        '<i class="fas fa-cloud-upload-alt"></i> Saved to cloud' : 
-        '<i class="fas fa-exclamation-triangle"></i> Save failed';
-    
-    setTimeout(() => {
-        indicator.style.opacity = '0';
-    }, 2000);
+    indicator.style.backgroundColor = color;
+    indicator.innerHTML = `<i class="fas ${icon}"></i> ${text}`;
+
+    clearTimeout(this.indicatorTimer);
+    this.indicatorTimer = setTimeout(() => { indicator.style.opacity = '0'; }, state === true ? 2000 : 5000);
 };
 
 // Save shortly after a change (bursts of changes are grouped into one write)
@@ -229,12 +372,15 @@ EnhancedExpenseTracker.prototype.scheduleCloudSave = function() {
     if (!this.cloudReady) return;
     clearTimeout(this.saveTimer);
     this.savePending = true;
-    this.saveTimer = setTimeout(async () => {
+    this.saveTimer = setTimeout(() => {
         this.saveTimer = null;
-        const saved = await this.saveToFirebase();
-        if (!this.saveTimer) this.savePending = !saved;
+        this.saveToFirebase();
     }, 500);
 };
+
+window.addEventListener('online', () => {
+    if (window.tracker?.savePending) window.tracker.saveToFirebase();
+});
 
 // Warn if the page is closed before the latest change reaches the cloud
 window.addEventListener('beforeunload', (event) => {
