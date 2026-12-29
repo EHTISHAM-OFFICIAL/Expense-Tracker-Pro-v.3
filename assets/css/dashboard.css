@@ -163,7 +163,7 @@ body { font-variant-numeric: tabular-nums; }
   #dashboardPage .header .btn-text { display: none; }
   #dashboardPage .header .btn { width: auto; }
   #dashboardPage .header .refresh-btn { flex: none; }
-  #dashboardPage #addExpenseBtn { position: fixed; display: inline-flex; width: auto !important; margin: 0; right: 16px; bottom: calc(82px + env(safe-area-inset-bottom)); z-index: 850; border-radius: 99px; padding: 14px 20px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); }
+  #dashboardPage #addExpenseBtn { display: none; } /* the floating + replaces it on phones */
   .hero { padding: 22px 20px; }
   .hero-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .hero dd { font-size: 17px; }

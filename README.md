@@ -15,6 +15,9 @@ A browser-based personal expense management application built with HTML, CSS, va
 - History for any year, all time or custom dates
 - Settings for balance, financial year, targets, backup, restore and resets
 - Savings challenges
+- Quick add: a floating + button that records a usual purchase in two taps, with undo
+- Reminders on the dashboard for loans, recurring payments, savings plans and streaks
+- Installable on phones and desktops; the app opens without a connection, but your data needs one to load
 - Receipt scanning with OCR
 - Data import and export
 - Currency and theme preferences
@@ -65,6 +68,10 @@ firebase deploy --only firestore:rules,hosting
 ```
 
 `tools/`, the rules file and Markdown files are not published.
+
+## Installable app
+
+`manifest.webmanifest` and `sw.js` make the site installable. The service worker stores app files and public libraries only, never account data, and always tries the network first for the app's own files. Add any new script or stylesheet to the `SHELL` list in `sw.js` (a test checks this).
 
 ## Security
 

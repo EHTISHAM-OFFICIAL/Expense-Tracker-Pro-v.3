@@ -157,6 +157,11 @@
             if (act === 'reset-year') tracker.openYearReset(Number(document.getElementById('stResetYear').value));
             if (act === 'reset-all') tracker.openResetAll();
             if (act === 'logout') window.authManager?.logout();
+            if (act === 'install' && window.installPrompt) {
+                window.installPrompt.prompt();
+                window.installPrompt = null;
+                tracker.renderSettings();
+            }
         });
     };
 
@@ -236,6 +241,9 @@
                 <section class="card">
                     <div class="card-header"><h2 class="card-title">Account</h2></div>
                     <div class="st-row"><span>${esc(window.authManager?.currentUser?.email || 'Signed in')}</span><button type="button" class="btn btn-secondary" data-act="logout">Log out</button></div>
+                    ${window.matchMedia('(display-mode: standalone)').matches ? '' : `
+                    <div class="st-row"><span>Install on this device</span>${window.installPrompt ? '<button type="button" class="btn btn-primary" data-act="install">Install app</button>' : ''}</div>
+                    <p class="st-note">On Android, open the browser menu and choose Install app or Add to Home screen. On iPhone, open this site in Safari, tap Share, then Add to Home Screen.</p>`}
                 </section>
             </div>`;
     };
