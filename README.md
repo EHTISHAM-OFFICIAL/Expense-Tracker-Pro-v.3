@@ -10,6 +10,8 @@ A browser-based personal expense management application built with HTML, CSS, va
 - Recurring expenses
 - Loan and debt tracking
 - Income tracking and savings goals (add, withdraw, move between goals, regular contributions)
+- Made for students too: pocket money, Eidi, scholarship, stipend and tutoring as income sources, weekly or monthly regular income, and an "I am a" choice that puts your usual sources and goal ideas first
+- One-tap quick saving with undo, goal templates, monthly saving streak and badges
 - History for any year, all time or custom dates
 - Settings for balance, financial year, targets, backup, restore and resets
 - Savings challenges

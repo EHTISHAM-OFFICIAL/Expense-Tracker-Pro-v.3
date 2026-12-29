@@ -128,7 +128,7 @@ EnhancedExpenseTracker.prototype.initCategoryChart = function() {
             maintainAspectRatio: false,
             plugins: {
                 legend: {
-                    position: window.innerWidth < 600 ? 'bottom' : 'right',
+                    position: 'bottom',
                     labels: {
                         color: textColor,
                         padding: 20,

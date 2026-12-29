@@ -4,8 +4,20 @@
 (function () {
     const EET = EnhancedExpenseTracker.prototype;
 
-    const SOURCES = { salary: 'Salary', business: 'Business', freelance: 'Freelance', gift: 'Gift', investment: 'Investment', other: 'Other' };
+    const SOURCES = Object.fromEntries(Object.entries(Finance.SOURCES).map(([key, [name]]) => [key, name]));
     EET.incomeSources = SOURCES;
+    const ORDER = {
+        student: ['pocket', 'eidi', 'scholarship', 'stipend', 'tutoring', 'parttime', 'freelance', 'gift'],
+        working: ['salary', 'freelance', 'parttime', 'business', 'investment', 'gift'],
+        business: ['business', 'investment', 'freelance', 'salary', 'gift'],
+        '': ['pocket', 'salary', 'freelance', 'parttime', 'eidi', 'scholarship', 'gift']
+    };
+    // Every source, with the usual ones for this kind of person first
+    EET.sourceOrder = function () {
+        const first = ORDER[this.finance.persona] || ORDER[''];
+        return [...first, ...Object.keys(SOURCES).filter(key => !first.includes(key))];
+    };
+    EET.incomeVerb = function () { return this.finance.persona === 'student' ? 'Add pocket money' : 'Add income'; };
 
     // ---- Dates and numbers ----
     EET.formatDate = function (date) {
@@ -183,7 +195,7 @@
     };
 
     // ---- Income ----
-    EET.openIncomeForm = function (id) {
+    EET.openIncomeForm = function (id, preset) {
         if (!this.canRecordMoney()) return;
         const income = this.incomes.find(i => i.id === id);
         this.openForm({
@@ -191,7 +203,7 @@
             fields: [
                 { name: 'amount', label: 'Amount', type: 'number', required: true, min: 0.01, value: income?.amount },
                 { name: 'date', label: 'Date received', type: 'date', required: true, max: localDate(), value: income?.date || localDate() },
-                { name: 'source', label: 'Source', type: 'select', options: Object.entries(SOURCES), value: income?.source || 'salary' },
+                { name: 'source', label: 'Where it came from', type: 'select', options: this.sourceOrder().map(key => [key, SOURCES[key]]), value: income?.source || preset || this.sourceOrder()[0] },
                 { name: 'note', label: 'Note (optional)', value: income?.note }
             ],
             submit: income ? 'Save changes' : 'Add income',
@@ -212,6 +224,69 @@
             this.incomes.splice(index, 0, removed);
             this.moneyChanged();
         });
+    };
+
+    // ---- Regular income, such as weekly pocket money ----
+    EET.openRegularIncomeForm = function () {
+        if (!this.canRecordMoney()) return;
+        const plan = this.finance.regularIncome;
+        this.openForm({
+            title: plan ? 'Regular income' : 'Set up regular income',
+            intro: '<p>For money that arrives on a schedule, like pocket money or a stipend. Leave the amount empty to switch it off.</p>',
+            fields: [
+                { name: 'amount', label: 'Amount', type: 'number', min: 0, value: plan?.amount },
+                { name: 'source', label: 'Where it comes from', type: 'select', options: this.sourceOrder().map(key => [key, SOURCES[key]]), value: plan?.source || this.sourceOrder()[0] },
+                { name: 'frequency', label: 'How often', type: 'select', options: [['weekly', 'Every week'], ['monthly', 'Every month']], value: plan?.frequency || 'monthly' },
+                { name: 'nextDate', label: 'Next one on', type: 'date', value: plan?.nextDate || localDate() },
+                { name: 'auto', type: 'checkbox', check: 'Add it automatically on that day', value: plan ? plan.auto : true, wide: true }
+            ],
+            onSubmit: data => {
+                if (data.amount > 0 && !data.nextDate) return 'Choose the date it next arrives.';
+                if (data.amount > 0 && data.auto && data.nextDate < localDate() && data.nextDate !== plan?.nextDate) {
+                    return 'Choose today or a later date. Add past amounts as separate income.';
+                }
+                this.finance = Finance.clean({ ...this.finance,
+                    regularIncome: data.amount > 0 ? { ...data, day: Number(data.nextDate.slice(8)) } : null });
+                this.addDueIncome();
+                this.moneyChanged();
+                this.showNotice(data.amount > 0 ? 'Regular income saved.' : 'Regular income switched off.');
+            }
+        });
+    };
+    // The same date always gives the same ID, so two devices cannot add it twice
+    const regularEntry = plan => ({
+        id: Finance.contributionId('income', plan.nextDate), amount: plan.amount, date: plan.nextDate, source: plan.source,
+        note: `Regular ${plan.frequency} ${SOURCES[plan.source].toLowerCase()}`, timestamp: new Date().toISOString()
+    });
+    EET.addDueIncome = function () {
+        const plan = this.finance.regularIncome;
+        if (!plan?.auto || this.lockedSets.size) return 0;
+        const today = localDate();
+        let added = 0, changed = false;
+        for (let i = 0; i < 120 && plan.nextDate <= today; i++) {
+            const entry = regularEntry(plan);
+            if (!this.incomes.some(item => item.id === entry.id)) { this.incomes.push(entry); added++; }
+            plan.nextDate = Finance.nextContribution(plan.nextDate, plan.frequency, plan.day);
+            changed = true;
+        }
+        if (changed) this.saveAllData();
+        return added;
+    };
+    // Due but not automatic: add it now, or skip it
+    EET.settleIncome = function (add) {
+        const plan = this.finance.regularIncome;
+        if (!plan || !this.canRecordMoney()) return;
+        const entry = regularEntry(plan);
+        if (add && !this.incomes.some(item => item.id === entry.id)) this.incomes.push(entry);
+        plan.nextDate = Finance.nextContribution(plan.nextDate, plan.frequency, plan.day);
+        this.moneyChanged();
+        this.showNotice(add ? `Added ${this.formatAmount(plan.amount)}.` : 'Skipped.');
+    };
+    const addDueRecurring = EET.addDueRecurring;
+    EET.addDueRecurring = function () {
+        const added = addDueRecurring.call(this);
+        if (this.cloudReady && this.addDueIncome()) setTimeout(() => this.showNotice('Added your regular income.'), 100);
+        return added;
     };
 
     // ---- Starting balance ----
@@ -257,22 +332,22 @@
         const month = Finance.periodTotals(this.money(), { from: `${today.slice(0, 7)}-01`, to: today });
         const year = Finance.periodTotals(this.money(), Finance.yearRange(this.currentYear(), this.finance.fyStartMonth));
         const amount = value => this.formatAmount(value);
-        const tile = (label, value, note, act) => `
+        const tile = (icon, label, value, note, act) => `
             <button type="button" class="mo-tile" data-act="${act}">
-                <span>${label}</span><strong class="${String(value).startsWith('−') ? 'neg' : ''}">${value}</strong><small>${note}</small>
+                <i class="fas fa-${icon}" aria-hidden="true"></i><span>${label}</span><strong class="${String(value).startsWith('−') ? 'neg' : ''}">${value}</strong><small>${note}</small>
             </button>`;
         box.innerHTML = `
             <div class="mo-tiles">
                 ${now.available === null
-                    ? tile('Available balance', 'Not set', 'Add your starting balance', 'balance')
-                    : tile('Available balance', amount(now.available), 'Money you can spend', 'balance')}
-                ${tile('Total savings', amount(now.savings), 'Set aside in goals', 'savings')}
-                ${tile('Net position', now.net === null ? 'Not set' : amount(now.net), 'Balance, savings and loans', 'history')}
-                ${tile('Income this month', amount(month.income), `${amount(month.saved)} moved to savings`, 'history')}
-                ${tile(`Spent in ${this.yearName(this.currentYear())}`, amount(year.expenses), 'Starts again each year', 'history')}
+                    ? tile('wallet', 'Available balance', 'Not set', 'Add your starting balance', 'balance')
+                    : tile('wallet', 'Available balance', amount(now.available), 'Money you can spend', 'balance')}
+                ${tile('piggy-bank', 'Total savings', amount(now.savings), 'Set aside in goals', 'savings')}
+                ${tile('scale-balanced', 'Net position', now.net === null ? 'Not set' : amount(now.net), 'Balance, savings and loans', 'history')}
+                ${tile('arrow-down', 'Money in this month', amount(month.income), `${amount(month.saved)} moved to savings`, 'history')}
+                ${tile('receipt', `Spent in ${this.yearName(this.currentYear())}`, amount(year.expenses), 'Starts again each year', 'history')}
             </div>
             <div class="mo-actions">
-                <button type="button" class="btn btn-secondary" data-act="income"><i class="fas fa-plus" aria-hidden="true"></i> Add income</button>
+                <button type="button" class="btn btn-secondary" data-act="income"><i class="fas fa-plus" aria-hidden="true"></i> ${this.incomeVerb()}</button>
                 <button type="button" class="btn btn-secondary" data-act="save"><i class="fas fa-piggy-bank" aria-hidden="true"></i> Add to savings</button>
             </div>`;
     };

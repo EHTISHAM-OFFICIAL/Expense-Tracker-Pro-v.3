@@ -327,7 +327,15 @@
     // ---- Settings stored with the account ----
     const DEFAULTS = {
         openingDate: '', openingBalance: 0, fyStartMonth: 1, countLoans: true,
-        savingsTargetMonthly: 0, yearTargets: {}, dateFormat: 'auto', startPage: 'dashboard', lastYearSeen: 0
+        savingsTargetMonthly: 0, yearTargets: {}, dateFormat: 'auto', startPage: 'dashboard', lastYearSeen: 0,
+        persona: '', regularIncome: null
+    };
+
+    // Where money comes from. The keys are stored in records, so they never change.
+    const SOURCES = {
+        pocket: ['Pocket money', '👛'], eidi: ['Eidi', '🌙'], scholarship: ['Scholarship', '🎓'], stipend: ['Stipend or internship', '🧑‍💻'],
+        tutoring: ['Tutoring', '📖'], parttime: ['Part-time job', '⏱️'], freelance: ['Freelance', '💻'], salary: ['Salary', '💼'],
+        business: ['Business', '🏪'], gift: ['Gift', '🎁'], investment: ['Investment', '📈'], other: ['Other', '💰']
     };
     const clean = raw => {
         const input = raw && typeof raw === 'object' ? raw : {};
@@ -339,7 +347,17 @@
             ['savings', 'spending', 'income'].forEach(key => { if (amount(value?.[key])) entry[key] = amount(value[key]); });
             if (/^\d{4}$/.test(year) && Object.keys(entry).length) targets[year] = entry;
         });
+        const regular = input.regularIncome;
         return {
+            persona: ['student', 'working', 'business', 'other'].includes(input.persona) ? input.persona : '',
+            regularIncome: regular && amount(regular.amount) && /^\d{4}-\d{2}-\d{2}$/.test(regular.nextDate) ? {
+                amount: amount(regular.amount),
+                source: Object.prototype.hasOwnProperty.call(SOURCES, regular.source) ? regular.source : 'other',
+                frequency: regular.frequency === 'weekly' ? 'weekly' : 'monthly',
+                day: Number(regular.day) >= 1 && Number(regular.day) <= 31 ? Number(regular.day) : Number(regular.nextDate.slice(8)),
+                nextDate: regular.nextDate,
+                auto: Boolean(regular.auto)
+            } : null,
             openingDate: /^\d{4}-\d{2}-\d{2}$/.test(input.openingDate) ? input.openingDate : '',
             openingBalance: money(cents(input.openingBalance)),
             fyStartMonth: month >= 1 && month <= 12 ? month : 1,
@@ -353,7 +371,7 @@
     };
 
     const Finance = {
-        DEFAULTS, clean,
+        DEFAULTS, SOURCES, clean,
         cents, money, ALL_TIME, yearOf, yearRange, yearLabel, inRange, periodRange, shiftMonth, monthsBetween,
         goalEffect, goalBalance, savingsTotal, overdraft, loanFlows, openBalances, position, periodTotals,
         monthly, years, goalProgress, contributionId, nextContribution, planReset

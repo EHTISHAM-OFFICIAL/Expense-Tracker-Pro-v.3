@@ -4,7 +4,6 @@
 const MAX_RECEIPT = 900000; // one Firestore document holds at most 1 MiB
 const SAFE_IMAGE = /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/;
 const FREQUENCIES = ['daily', 'weekly', 'monthly', 'yearly'];
-const INCOME_SOURCES = ['salary', 'business', 'freelance', 'gift', 'investment', 'other'];
 const TX_TYPES = ['deposit', 'opening', 'withdraw', 'transfer'];
 const GOAL_STATUSES = ['active', 'paused', 'completed', 'deleted'];
 const CHALLENGE_TYPES = ['52week', 'noSpendWeekend', 'cookAtHome', 'coffeeDetox', 'subscriptionAudit', 'custom'];
@@ -225,7 +224,7 @@ EnhancedExpenseTracker.prototype.checkImport = function(raw) {
                 id: item.id,
                 amount,
                 date,
-                source: INCOME_SOURCES.includes(item.source) ? item.source : 'other',
+                source: Object.prototype.hasOwnProperty.call(Finance.SOURCES, item.source) ? item.source : 'other',
                 note: text(item.note),
                 timestamp: text(item.timestamp) || new Date().toISOString()
             };
@@ -523,6 +522,8 @@ EnhancedExpenseTracker.prototype.processImport = function({ data, skipped }) {
                     ...current,
                     ...(current.openingDate ? {} : { openingDate: data.finance.openingDate, openingBalance: data.finance.openingBalance }),
                     savingsTargetMonthly: current.savingsTargetMonthly || data.finance.savingsTargetMonthly,
+                    persona: current.persona || data.finance.persona,
+                    regularIncome: current.regularIncome || data.finance.regularIncome,
                     yearTargets: { ...data.finance.yearTargets, ...current.yearTargets }
                 });
             }

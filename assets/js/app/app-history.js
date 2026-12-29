@@ -125,7 +125,8 @@
             const percent = Math.round((totals[key] - before[key]) / Math.abs(before[key]) * 100);
             return `${percent > 0 ? '+' : ''}${percent}% on ${this.yearName(year - 1)}${year === current ? ' (full year)' : ''}`;
         };
-        const tile = (label, key, target) => `<div class="mn-tile"><span>${label}</span><strong class="${totals[key] < 0 ? 'neg' : ''}">${amount(totals[key])}</strong>
+        const icons = { income: 'arrow-down', expenses: 'receipt', saved: 'piggy-bank', left: 'wallet' };
+        const tile = (label, key, target) => `<div class="mn-tile"><i class="fas fa-${icons[key]}" aria-hidden="true"></i><span>${label}</span><strong class="${totals[key] < 0 ? 'neg' : ''}">${amount(totals[key])}</strong>
             <small>${target ? `Target ${amount(target)}, ${Math.round(totals[key] / target * 100)}%` : versus(key)}</small></div>`;
 
         const periods = [['this', `This year (${this.yearName(current)})`], ['last', `Last year (${this.yearName(current - 1)})`],
@@ -133,6 +134,7 @@
         const select = (filter, label, options, value) => `<label>${label}<select class="form-select" data-filter="${filter}">
             ${options.map(([v, l]) => `<option value="${esc(v)}" ${String(v) === String(value) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
 
+        const periodName = h.period === 'all' ? 'All time' : h.period === 'custom' ? 'Custom dates' : this.yearName(year);
         const months = Finance.monthly(data, today, range);
         const categories = Object.entries(this.categories).map(([key, c]) => ({
             key, c, total: sum(this.expenses.filter(e => e.category === key && Finance.inRange(e.date, range)))
@@ -141,7 +143,7 @@
         root.innerHTML = `
             <header class="ln-head">
                 <div><h1>History</h1><p>Every year stays here. A new year starts its totals at zero without removing anything.</p></div>
-                <button type="button" class="btn btn-primary" data-act="income"><i class="fas fa-plus" aria-hidden="true"></i> Add income</button>
+                <button type="button" class="btn btn-primary" data-act="income"><i class="fas fa-plus" aria-hidden="true"></i> ${this.incomeVerb()}</button>
             </header>
             <div class="card hs-filters">
                 ${select('period', 'Period', periods, h.period)}
@@ -149,12 +151,17 @@
                     <label>From<input type="date" class="form-input" data-filter="from" value="${esc(h.from)}"></label>
                     <label>To<input type="date" class="form-input" data-filter="to" value="${esc(h.to)}"></label>` : ''}
             </div>
+            <section class="hs-hero" aria-label="Period summary">
+                <div><h2>${esc(periodName)}</h2><p>${amount(totals.left)}</p><span>left after expenses and savings</span></div>
+                <ul>${[['Money in', totals.income], ['Spent', totals.expenses], ['Saved', totals.saved]].map(([label, value]) => `
+                    <li><p><span>${label}</span><b>${amount(value)}</b></p><div class="mn-bar"><i style="width:${Math.max(0, value) / Math.max(totals.income, totals.expenses, totals.saved, 1) * 100}%"></i></div></li>`).join('')}</ul>
+            </section>
             <div class="mn-tiles">
-                ${tile('Income', 'income', targets.income)}
+                ${tile('Money in', 'income', targets.income)}
                 ${tile('Expenses', 'expenses', targets.spending)}
                 ${tile('Saved', 'saved', targets.savings)}
                 ${tile('Left over', 'left')}
-                <div class="mn-tile"><span>Savings rate</span><strong>${totals.rate === null ? '—' : `${Math.round(totals.rate)}%`}</strong><small>${totals.rate === null ? 'Needs recorded income' : 'Of income'}</small></div>
+                <div class="mn-tile"><i class="fas fa-percent" aria-hidden="true"></i><span>Savings rate</span><strong>${totals.rate === null ? '—' : `${Math.round(totals.rate)}%`}</strong><small>${totals.rate === null ? 'Needs recorded income' : 'Of income'}</small></div>
             </div>
             ${months.length ? `<section class="card"><div class="card-header"><h2 class="card-title">Month by month</h2></div><div class="mn-chart"><canvas id="hsChart"></canvas></div></section>` : ''}
             <div class="mn-two">

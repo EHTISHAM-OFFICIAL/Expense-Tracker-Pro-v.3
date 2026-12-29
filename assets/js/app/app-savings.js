@@ -2,8 +2,19 @@
 // Moving money into savings is not an expense, and taking it out is not income.
 (function () {
     const EET = EnhancedExpenseTracker.prototype;
-    const GOAL_KINDS = ['Emergency fund', 'Travel', 'Home', 'Vehicle', 'Education', 'Wedding', 'Hajj or Umrah', 'Gadget', 'Family', 'Other'];
-    const TX_KINDS = ['Salary', 'Bonus', 'Side income', 'Gift', 'Leftover budget', 'Emergency', 'Purchase', 'Other'];
+    const KIND_ICONS = {
+        'Emergency fund': '🛟', Laptop: '💻', Phone: '📱', 'Semester fee': '🎓', Books: '📚', Bike: '🏍️', Travel: '✈️',
+        Gadget: '🎧', Home: '🏠', Vehicle: '🚗', Education: '✏️', Wedding: '💍', 'Hajj or Umrah': '🕋', Family: '👨‍👩‍👧', Other: '🐷'
+    };
+    const GOAL_KINDS = Object.keys(KIND_ICONS);
+    const TEMPLATES = {
+        student: ['Laptop', 'Phone', 'Semester fee', 'Books', 'Bike', 'Travel'],
+        working: ['Emergency fund', 'Travel', 'Vehicle', 'Home', 'Wedding', 'Hajj or Umrah'],
+        business: ['Emergency fund', 'Vehicle', 'Home', 'Family', 'Hajj or Umrah', 'Travel'],
+        '': ['Emergency fund', 'Laptop', 'Phone', 'Travel', 'Bike', 'Semester fee']
+    };
+    const PEOPLE = [['student', 'Student'], ['working', 'Job'], ['business', 'Business'], ['other', 'Other']];
+    const TX_KINDS = ['Pocket money', 'Eidi', 'Salary', 'Scholarship', 'Side income', 'Bonus', 'Gift', 'Leftover budget', 'Emergency', 'Purchase', 'Other'];
     const TYPE_NAMES = { deposit: 'Added', opening: 'Already saved', withdraw: 'Taken out', transfer: 'Moved' };
 
     const sum = (list, pick = t => t.amount) => Finance.money(list.reduce((s, item) => s + Finance.cents(pick(item)), 0));
@@ -91,15 +102,15 @@
         });
     };
 
-    EET.openGoalForm = function (id) {
+    EET.openGoalForm = function (id, preset) {
         if (!this.canRecordMoney()) return;
         const goal = this.goalById(id);
         const repeat = goal?.recurring;
         this.openForm({
             title: goal ? 'Edit goal' : 'New savings goal',
             fields: [
-                { name: 'name', label: 'Name', required: true, value: goal?.name, placeholder: 'Emergency fund', wide: true },
-                { name: 'category', label: 'Category', type: 'select', options: GOAL_KINDS.map(k => [k, k]), value: goal?.category || 'Emergency fund' },
+                { name: 'name', label: 'Name', required: true, value: goal?.name || preset, placeholder: 'New laptop', wide: true },
+                { name: 'category', label: 'Category', type: 'select', options: GOAL_KINDS.map(k => [k, `${KIND_ICONS[k]} ${k}`]), value: goal?.category || preset || 'Other' },
                 { name: 'target', label: 'Target amount', type: 'number', min: 0, value: goal?.target || '', hint: 'Leave empty for an open-ended pot' },
                 { name: 'targetDate', label: 'Target date (optional)', type: 'date', value: goal?.targetDate },
                 ...(goal ? [] : [{ name: 'already', label: 'Already saved (optional)', type: 'number', min: 0, hint: 'Does not come out of your balance' }]),
@@ -234,6 +245,62 @@
         this.showNotice(add ? `Added ${this.formatAmount(plan.amount)}.` : 'Skipped.');
     };
 
+    // ---- One tap: put a small amount into a goal, with undo ----
+    EET.quickAmounts = function () {
+        return this.currency === 'PKR' || this.currency === 'INR' ? [100, 500, 1000] : [5, 10, 50];
+    };
+    EET.quickAdd = function (goalId, amount) {
+        const goal = this.goalById(goalId);
+        if (!goal || !this.canRecordMoney()) return;
+        const available = Finance.position(this.money(), localDate()).available;
+        if (available !== null && amount > available
+            && !confirm(`Your available balance is ${this.formatAmount(available)}. Adding ${this.formatAmount(amount)} will make it negative. Continue?`)) return;
+        const entry = { id: this.newId(this.savingsTransactions), goalId, type: 'deposit', amount, date: localDate(), category: '', note: 'Quick add', timestamp: new Date().toISOString() };
+        this.savingsTransactions = [...this.savingsTransactions, entry];
+        this.moneyChanged();
+        this.showUndo(`Added ${this.formatAmount(amount)} to ${goal.name}`, () => this.deleteSavingsEntryQuietly(entry.id));
+    };
+    EET.deleteSavingsEntryQuietly = function (id) {
+        const rest = this.savingsTransactions.filter(t => t.id !== id);
+        if (this.savingsProblem(rest)) return this.showNotice('That money has already been moved on.');
+        this.savingsTransactions = rest;
+        this.moneyChanged();
+    };
+
+    // Months in a row that ended with more saved than taken out, from real entries
+    EET.savingStreak = function () {
+        const today = localDate();
+        const saved = new Set(Finance.monthly(this.money(), today).filter(r => r.saved > 0).map(r => r.month));
+        const month = today.slice(0, 7);
+        let current = 0, best = 0, run = 0;
+        // This month not saved yet does not break the run
+        for (let m = saved.has(month) ? month : Finance.shiftMonth(month, -1); saved.has(m); m = Finance.shiftMonth(m, -1)) current++;
+        [...saved].sort().forEach((m, i, all) => {
+            run = i && Finance.shiftMonth(all[i - 1], 1) === m ? run + 1 : 1;
+            best = Math.max(best, run);
+        });
+        const last = Array.from({ length: 12 }, (_, i) => Finance.shiftMonth(month, i - 11));
+        return { current, best, months: last.map(m => ({ month: m, saved: saved.has(m) })) };
+    };
+
+    EET.savingBadges = function () {
+        const entries = this.savingsTransactions;
+        const total = Finance.savingsTotal(entries, localDate());
+        const small = this.currency === 'PKR' || this.currency === 'INR';
+        const steps = small ? [1000, 10000, 100000] : [100, 500, 5000];
+        const { best } = this.savingStreak();
+        const reached = this.savingsGoals.some(g => g.target && Finance.goalBalance(entries, g.id) >= g.target);
+        const monthly = this.finance.savingsTargetMonthly;
+        return [
+            ['seedling', 'First saving', entries.some(t => t.type === 'deposit' || t.type === 'opening')],
+            ...steps.map((step, i) => [['coins', 'sack-dollar', 'gem'][i], `${this.formatAmount(step)} saved`, total >= step]),
+            ['fire', '3 months in a row', best >= 3],
+            ['bolt', '6 months in a row', best >= 6],
+            ['bullseye', 'Month target hit', monthly > 0 && Finance.monthly(this.money(), localDate()).some(r => r.saved >= monthly)],
+            ['trophy', 'Goal reached', reached]
+        ].map(([icon, label, earned]) => ({ icon, label, earned }));
+    };
+
     // ---- Suggestions, worked out on this device from your own records ----
     EET.savingsInsights = function () {
         const today = localDate();
@@ -322,6 +389,14 @@
                 const actions = {
                     goal: () => tracker.openGoalForm(),
                     income: () => tracker.openIncomeForm(),
+                    'income-from': () => tracker.openIncomeForm(undefined, button.dataset.v),
+                    persona: () => { tracker.saveFinance({ persona: button.dataset.v }); },
+                    regular: () => tracker.openRegularIncomeForm(),
+                    'regular-add': () => tracker.settleIncome(true),
+                    'regular-skip': () => tracker.settleIncome(false),
+                    quick: () => tracker.quickAdd(id, Number(button.dataset.v)),
+                    template: () => tracker.openGoalForm(undefined, button.dataset.v),
+                    'add-any': () => tracker.openContribution(),
                     add: () => tracker.openContribution({ goalId: id }),
                     withdraw: () => tracker.openContribution({ goalId: id, type: 'withdraw' }),
                     transfer: () => tracker.openContribution({ goalId: id, type: 'transfer' }),
@@ -375,40 +450,133 @@
             <div class="sv-target"><p><b>${label}</b><span>${amount(saved)} of ${amount(target)}</span></p>${bar(saved / target * 100)}</div>`;
         const yearTarget = this.finance.yearTargets[year]?.savings;
 
+        const student = this.finance.persona === 'student';
+        const ring = (percent, size, label) => `
+            <div class="sv-ring" style="--size:${size}px; --fill:${Math.min(100, Math.max(0, percent || 0))}" role="img" aria-label="${label}"><span>${Math.floor(percent || 0)}%</span></div>`;
+
         const card = goal => {
             const p = Finance.goalProgress(goal, entries, today);
             const due = goal.status === 'active' && goal.recurring && !goal.recurring.auto && goal.recurring.nextDate <= today && p.track !== 'reached';
             const facts = [];
             if (p.remaining) facts.push(['Still to save', amount(p.remaining)]);
-            if (p.required && goal.status === 'active') facts.push(['Needed a month', amount(p.required)]);
+            if (p.required && goal.status === 'active') {
+                const days = Math.max(1, Math.round((expenseDay(goal.targetDate) - expenseDay(today)) / 86400000));
+                // Pocket money usually arrives by the week
+                if (student && p.track !== 'late') facts.push(['Needed a week', amount(Math.ceil(p.remaining / Math.max(1, days / 7)))]);
+                else facts.push(['Needed a month', amount(p.required)]);
+            }
             if (p.pace > 0) facts.push(['Adding a month', amount(p.pace)]);
             if (goal.targetDate) facts.push(['Target date', this.formatDate(goal.targetDate)]);
             else if (p.eta) facts.push(['Reached around', this.monthName(p.eta)]);
             if (goal.recurring) facts.push([goal.recurring.auto ? 'Next automatic' : 'Next planned', `${amount(goal.recurring.amount)} on ${this.formatDate(goal.recurring.nextDate)}`]);
             const state = goal.status !== 'active' ? goal.status
                 : { reached: 'Target reached', ontrack: 'On track', behind: 'Behind', late: 'Past date', none: '' }[p.track];
-            const button = (act, label, cls = 'btn-secondary') => `<button type="button" class="btn ${cls} btn-sm" data-act="${act}" data-id="${goal.id}">${label}</button>`;
+            const tone = p.track === 'behind' || p.track === 'late' ? 'warn' : p.track === 'reached' || p.track === 'ontrack' ? 'good' : '';
+            const button = (act, label, cls = 'btn-secondary', value = '') => `<button type="button" class="btn ${cls} btn-sm" data-act="${act}" data-id="${goal.id}" ${value ? `data-v="${value}"` : ''}>${label}</button>`;
+            const small = (act, label, icon) => `<button type="button" data-act="${act}" data-id="${goal.id}"><i class="fas fa-${icon}" aria-hidden="true"></i> ${label}</button>`;
             return `
-                <article class="card sv-goal is-${goal.status}">
-                    <header><div><h3>${esc(goal.name)}</h3><p>${esc(goal.category)}</p></div>
-                        ${state ? `<span class="mn-chip ${p.track === 'behind' || p.track === 'late' ? 'warn' : p.track === 'reached' || p.track === 'ontrack' ? 'good' : ''}">${state}</span>` : ''}</header>
-                    <p class="sv-amount"><strong>${amount(p.balance)}</strong>${p.target ? `<span>of ${amount(p.target)} (${Math.floor(p.percent)}%)</span>` : ''}</p>
-                    ${p.target ? bar(p.percent) : ''}
+                <article class="card sv-goal is-${goal.status} ${tone}">
+                    <header>
+                        <span class="sv-icon" aria-hidden="true">${KIND_ICONS[goal.category] || '🐷'}</span>
+                        <div><h3>${esc(goal.name)}</h3><p>${esc(goal.category)}</p></div>
+                        ${state ? `<span class="mn-chip ${tone}">${state}</span>` : ''}
+                    </header>
+                    <div class="sv-money">
+                        <p class="sv-amount"><strong>${amount(p.balance)}</strong><span>${p.target ? `of ${amount(p.target)}` : 'open-ended'}</span></p>
+                        ${p.target ? ring(p.percent, 74, `${Math.floor(p.percent)} percent saved`) : ''}
+                    </div>
+                    ${p.target ? `<div class="sv-steps">${[25, 50, 75, 100].map(step => `<i class="${p.percent >= step ? 'on' : ''}" title="${step}%"></i>`).join('')}</div>` : ''}
                     ${facts.length ? `<dl>${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>` : ''}
                     ${goal.notes ? `<p class="sv-note">${esc(goal.notes)}</p>` : ''}
                     ${due ? `<div class="sv-due"><span>${amount(goal.recurring.amount)} is due</span>${button('due-add', 'Add it', 'btn-primary')}${button('due-skip', 'Skip')}</div>` : ''}
-                    <footer>
-                        ${button('add', 'Add money', 'btn-primary')}
+                    ${goal.status === 'active' && p.track !== 'reached' ? `
+                        <div class="sv-quick" aria-label="Quick add">
+                            ${this.quickAmounts().map(v => `<button type="button" data-act="quick" data-id="${goal.id}" data-v="${v}">+${amount(v)}</button>`).join('')}
+                        </div>` : ''}
+                    <div class="sv-main">
+                        ${button('add', '<i class="fas fa-plus" aria-hidden="true"></i> Add money', 'btn-primary')}
                         ${button('withdraw', 'Take out')}
-                        ${goals.length > 1 ? button('transfer', 'Move') : ''}
-                        ${button('log', 'History')}
-                        ${button('edit', 'Edit')}
-                        ${goal.status === 'active' ? button('pause', 'Pause') : button('resume', 'Resume')}
-                        ${goal.status !== 'completed' ? button('complete', 'Mark done') : ''}
-                        ${button('remove', 'Delete')}
+                    </div>
+                    <footer>
+                        ${small('log', 'History', 'clock-rotate-left')}
+                        ${goals.length > 1 ? small('transfer', 'Move', 'right-left') : ''}
+                        ${small('edit', 'Edit', 'pen')}
+                        ${goal.status === 'active' ? small('pause', 'Pause', 'pause') : small('resume', 'Resume', 'play')}
+                        ${goal.status !== 'completed' ? small('complete', 'Done', 'check') : ''}
+                        ${small('remove', 'Delete', 'trash')}
                     </footer>
                 </article>`;
         };
+
+        // ---- Money coming in, streak, badges ----
+        const persona = this.finance.persona;
+        const monthIncome = this.incomes.filter(i => i.date.startsWith(month) && i.date <= today);
+        const bySource = Object.entries(Finance.SOURCES)
+            .map(([key, [name, mark]]) => ({ key, name, mark, total: sum(monthIncome.filter(i => i.source === key)) }))
+            .filter(x => x.total > 0).sort((a, b) => b.total - a.total);
+        const regular = this.finance.regularIncome;
+        const regularDue = regular && !regular.auto && regular.nextDate <= today;
+        const moneyIn = `
+            <section class="card sv-in">
+                <div class="card-header"><h2 class="card-title">Money coming in</h2><span class="card-note">${this.monthName(month)}</span></div>
+                <p class="sv-in-total"><strong>${amount(thisMonth.income)}</strong><span>${thisMonth.income ? `${amount(thisMonth.saved)} of it saved` : 'Nothing added yet this month'}</span></p>
+                <div class="sv-chips">
+                    ${this.sourceOrder().slice(0, 6).map(key => `<button type="button" data-act="income-from" data-v="${key}"><span aria-hidden="true">${Finance.SOURCES[key][1]}</span>${Finance.SOURCES[key][0]}</button>`).join('')}
+                    <button type="button" data-act="income"><span aria-hidden="true">＋</span>More</button>
+                </div>
+                ${bySource.map(x => `<div class="sv-source"><p><span>${x.mark} ${x.name}</span><b>${amount(x.total)}</b></p><div class="mn-bar"><i style="width:${x.total / bySource[0].total * 100}%"></i></div></div>`).join('')}
+                <div class="sv-regular">
+                    <span><i class="fas fa-repeat" aria-hidden="true"></i> ${regular
+                        ? `${amount(regular.amount)} ${esc(this.incomeSources[regular.source].toLowerCase())} ${regularDue ? 'is due' : `next on ${this.formatDate(regular.nextDate)}`}`
+                        : 'Get pocket money or a stipend on a schedule?'}</span>
+                    ${regularDue ? '<button type="button" class="btn btn-primary btn-sm" data-act="regular-add">Add it</button><button type="button" class="btn btn-secondary btn-sm" data-act="regular-skip">Skip</button>' : ''}
+                    <button type="button" class="btn btn-secondary btn-sm" data-act="regular">${regular ? 'Change' : 'Set up'}</button>
+                </div>
+                <div class="sv-who"><span>I am a</span>${PEOPLE.map(([v, l]) => `<button type="button" data-act="persona" data-v="${v}" aria-pressed="${persona === v}">${l}</button>`).join('')}</div>
+            </section>`;
+        const streak = this.savingStreak();
+        const badges = this.savingBadges();
+        const habits = `
+            <section class="card sv-streak">
+                <div class="card-header"><h2 class="card-title">Saving streak</h2><span class="card-note">Best: ${streak.best}</span></div>
+                <p class="sv-flame"><i class="fas fa-fire" aria-hidden="true"></i><strong>${streak.current}</strong><span>${streak.current === 1 ? 'month' : 'months'} in a row</span></p>
+                <ol>${streak.months.map(m => `<li class="${m.saved ? 'on' : ''}" title="${this.monthName(m.month)}: ${m.saved ? 'saved' : 'nothing saved'}"><i></i><small>${expenseDay(`${m.month}-01`).toLocaleDateString('en-US', { month: 'narrow' })}</small></li>`).join('')}</ol>
+                <p class="sv-streak-note">${thisMonth.saved > 0 ? 'This month counts. Keep it going.' : 'Save any amount this month to keep the streak.'}</p>
+            </section>
+            <section class="card sv-badges">
+                <div class="card-header"><h2 class="card-title">Badges</h2><span class="card-note">${badges.filter(b => b.earned).length} of ${badges.length}</span></div>
+                <ul>${badges.map(b => `<li class="${b.earned ? 'on' : ''}"><i class="fas fa-${b.earned ? b.icon : 'lock'}" aria-hidden="true"></i><span>${b.label}</span></li>`).join('')}</ul>
+            </section>`;
+        const used = new Set(goals.map(g => g.category));
+        const ideas = (TEMPLATES[persona] || TEMPLATES['']).filter(kind => !used.has(kind));
+        const templates = ideas.length ? `
+            <div class="sv-ideas"><h2>Start something new</h2>
+                ${ideas.map(kind => `<button type="button" data-act="template" data-v="${kind}"><span aria-hidden="true">${KIND_ICONS[kind]}</span>${kind}</button>`).join('')}
+            </div>` : '';
+
+        const monthTarget = this.finance.savingsTargetMonthly;
+        const hero = `
+            <section class="sv-hero" aria-label="Savings summary">
+                <div class="sv-hero-main">
+                    <h2>Total saved</h2>
+                    <p class="sv-hero-amount">${amount(total)}</p>
+                    <dl>
+                        <div><dt>This month</dt><dd>${amount(thisMonth.saved)}</dd></div>
+                        <div><dt>In ${this.yearName(year)}</dt><dd>${amount(thisYear.saved)}</dd></div>
+                        <div><dt>Savings rate</dt><dd>${thisMonth.rate === null ? '—' : `${Math.round(thisMonth.rate)}%`}</dd></div>
+                        <div><dt>Taken out</dt><dd>${amount(allTime.withdrawn)}</dd></div>
+                    </dl>
+                </div>
+                <div class="sv-hero-ring">
+                    ${ring(completion, 148, completion === null ? 'No goal has a target' : `${completion} percent of all targets`)}
+                    <p>${completion === null ? 'Set a target on a goal' : `${amount(reachedSum)} of ${amount(targetSum)}`}</p>
+                </div>
+                <div class="sv-hero-foot">
+                    ${monthTarget ? `<div class="sv-hero-target"><p><span>This month’s target</span><span>${amount(thisMonth.saved)} of ${amount(monthTarget)}</span></p>${bar(thisMonth.saved / monthTarget * 100)}</div>` : ''}
+                    ${yearTarget ? `<div class="sv-hero-target"><p><span>${this.yearName(year)} target</span><span>${amount(thisYear.saved)} of ${amount(yearTarget)}</span></p>${bar(thisYear.saved / yearTarget * 100)}</div>` : ''}
+                    <button type="button" class="btn" data-act="targets">${monthTarget || yearTarget ? 'Change targets' : 'Set a target'}</button>
+                </div>
+            </section>`;
 
         const change = (now, before) => {
             const difference = Finance.money(Finance.cents(now) - Finance.cents(before));
@@ -428,34 +596,24 @@
         root.innerHTML = `
             <header class="ln-head">
                 <div><h1>Savings</h1>
-                <p>${goals.length ? `${amount(total)} set aside across ${goals.length} ${goals.length === 1 ? 'goal' : 'goals'}.` : 'Set money aside for the things that matter.'}</p></div>
+                <p>${goals.length ? `${goals.length} ${goals.length === 1 ? 'goal' : 'goals'} on the go. Every little bit counts.` : 'Set money aside for the things that matter.'}</p></div>
                 <div class="mn-actions">
-                    <button type="button" class="btn btn-secondary" data-act="income">Add income</button>
+                    <button type="button" class="btn btn-secondary" data-act="income">${this.incomeVerb()}</button>
+                    ${goals.length ? '<button type="button" class="btn btn-secondary" data-act="add-any"><i class="fas fa-piggy-bank" aria-hidden="true"></i> Save money</button>' : ''}
                     <button type="button" class="btn btn-primary" data-act="goal"><i class="fas fa-plus" aria-hidden="true"></i> New goal</button>
                 </div>
             </header>
             ${this.lockedSets.size ? '<p class="mn-banner" role="alert">Savings are switched off: the database security rules have not been updated yet. Deploy the new <code>firestore.rules</code>, then reload.</p>' : ''}
+            ${hero}
             ${!goals.length && !entries.length ? `
                 <div class="card mn-empty">
                     <i class="fas fa-piggy-bank" aria-hidden="true"></i>
                     <h2>No savings goals yet</h2>
                     <p>Create a goal, then add money to it. Saving is not counted as spending; it moves money from your available balance into the goal.</p>
                     <button type="button" class="btn btn-primary" data-act="goal">Create your first goal</button>
-                </div>` : `
-            <div class="mn-tiles">
-                ${tile('Total savings', amount(total))}
-                ${tile('Saved this month', amount(thisMonth.saved), thisMonth.rate === null ? 'Add income to see a savings rate' : `${Math.round(thisMonth.rate)}% of income`)}
-                ${tile(`Saved in ${this.yearName(year)}`, amount(thisYear.saved))}
-                ${tile('Taken out', amount(allTime.withdrawn), `${amount(thisYear.withdrawn)} this year`)}
-                ${tile('Goal completion', completion === null ? 'No target' : `${completion}%`, targetSum ? `${amount(reachedSum)} of ${amount(targetSum)}` : 'Add a target to a goal')}
-            </div>
-            <div class="card sv-targets">
-                ${this.finance.savingsTargetMonthly ? targetRow('This month’s target', thisMonth.saved, this.finance.savingsTargetMonthly) : ''}
-                ${yearTarget ? targetRow(`${this.yearName(year)} target`, thisYear.saved, yearTarget) : ''}
-                ${!this.finance.savingsTargetMonthly && !yearTarget ? '<p class="card-note">No monthly or yearly savings target set.</p>' : ''}
-                <button type="button" class="btn btn-secondary btn-sm" data-act="targets">${this.finance.savingsTargetMonthly || yearTarget ? 'Change targets' : 'Set targets'}</button>
-            </div>
-            <div class="sv-goals">${goals.map(card).join('')}</div>`}
+                </div>` : `<div class="sv-goals">${goals.map(card).join('')}</div>`}
+            ${templates}
+            <div class="sv-row">${moneyIn}${habits}</div>
             ${insights.length ? `
             <section class="card">
                 <div class="card-header"><h2 class="card-title">What your records suggest</h2><span class="card-note">Worked out on this device, nothing is sent anywhere</span></div>
@@ -492,6 +650,7 @@
                 <ul class="mn-list">
                     ${shown.map(t => `
                         <li>
+                            <em class="mn-mark ${t.type}" aria-hidden="true"><i class="fas fa-${{ deposit: 'arrow-down', opening: 'box-archive', withdraw: 'arrow-up', transfer: 'right-left' }[t.type]}"></i></em>
                             <div><b>${t.type === 'transfer' ? `${esc(this.goalName(t.goalId))} to ${esc(this.goalName(t.toGoalId))}` : esc(this.goalName(t.goalId))}</b>
                             <small>${[TYPE_NAMES[t.type], this.formatDate(t.date), t.category, t.note].filter(Boolean).map(esc).join(' · ')}</small></div>
                             <strong class="${t.type === 'withdraw' ? 'neg' : t.type === 'transfer' ? '' : 'pos'}">${t.type === 'withdraw' ? '−' : t.type === 'transfer' ? '' : '+'}${amount(t.amount)}</strong>

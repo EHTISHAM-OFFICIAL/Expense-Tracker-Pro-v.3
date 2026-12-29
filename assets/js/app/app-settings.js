@@ -91,8 +91,8 @@
                 if (problem) return problem;
                 ['expenses', 'recurringExpenses', 'loans', 'challenges', 'incomes', 'savingsGoals', 'savingsTransactions'].forEach(key => { this[key] = []; });
                 this.budget = 0;
-                const { dateFormat, startPage, countLoans, fyStartMonth, lastYearSeen } = this.finance;
-                this.finance = Finance.clean({ dateFormat, startPage, countLoans, fyStartMonth, lastYearSeen });
+                const { dateFormat, startPage, countLoans, fyStartMonth, lastYearSeen, persona } = this.finance;
+                this.finance = Finance.clean({ dateFormat, startPage, countLoans, fyStartMonth, lastYearSeen, persona });
                 if (await this.finishReset('All financial data was removed.')) await this.deleteCloudBackups?.();
             }
         });
@@ -182,6 +182,7 @@
                     ${select('currency', 'Currency', Object.entries(this.currencies).map(([k, c]) => [k, `${k}, ${c.name}`]), this.currency)}
                     <p class="st-note">Changing currency changes the symbol only; amounts are not converted.</p>
                     ${select('theme', 'Theme', THEMES, this.theme)}
+                    ${select('persona', 'I am a', [['', 'Not chosen'], ['student', 'Student'], ['working', 'Working professional'], ['business', 'Business owner'], ['other', 'Something else']], f.persona)}
                     ${select('dateFormat', 'Date format', [['auto', 'Mar 5, 2027'], ['dmy', '05/03/2027'], ['mdy', '03/05/2027'], ['ymd', '2027-03-05']], f.dateFormat)}
                     ${select('startPage', 'Open the app on', [['dashboard', 'Dashboard'], ['analytics', 'Analytics'], ['savings', 'Savings'], ['history', 'History']], f.startPage)}
                 </section>
