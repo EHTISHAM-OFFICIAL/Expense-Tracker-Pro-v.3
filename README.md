@@ -9,6 +9,9 @@ A browser-based personal expense management application built with HTML, CSS, va
 - Budgets, financial health insights, and spending heatmap
 - Recurring expenses
 - Loan and debt tracking
+- Income tracking and savings goals (add, withdraw, move between goals, regular contributions)
+- History for any year, all time or custom dates
+- Settings for balance, financial year, targets, backup, restore and resets
 - Savings challenges
 - Receipt scanning with OCR
 - Data import and export
@@ -90,7 +93,10 @@ One exception: changes the cloud has not yet confirmed are also stored on the de
 
 | Path | Contents |
 | --- | --- |
-| `users/{uid}` | Settings (budget, currency, theme), `schemaVersion: 2` |
+| `users/{uid}` | Settings (budget, currency, theme, `finance` map), `schemaVersion: 2` |
+| `users/{uid}/incomes/{id}` | One income record |
+| `users/{uid}/savingsGoals/{id}` | One savings goal |
+| `users/{uid}/savingsTransactions/{id}` | One deposit, already-saved amount, withdrawal or transfer |
 | `users/{uid}/expenses/{id}` | One expense |
 | `users/{uid}/recurringExpenses/{id}` | One recurring payment |
 | `users/{uid}/loans/{id}` | One loan and its payments |
@@ -100,6 +106,43 @@ One exception: changes the cloud has not yet confirmed are also stored on the de
 Older accounts are moved to this layout the first time they sign in. If a first attempt was interrupted, a second copy named `before-subcollections-retry` may exist. The backups are not updated afterwards; delete it in the Firebase console once you are satisfied.
 
 Loading reads one document per record, which counts towards Firestore's read quota.
+
+No migration is needed for the new collections and `finance` map: they start empty. They do need the newer `firestore.rules`. With the old rules the app still loads and saves expenses, and switches income and savings off with a message.
+
+## How money is calculated
+
+All calculations are in `assets/js/app/app-finance.js`, in whole cents.
+
+| Figure | Formula (records up to today) |
+| --- | --- |
+| Available balance | starting balance + income − expenses − moved into savings + taken out of savings + loan money in − loan money out |
+| Total savings | deposits + already-saved amounts − withdrawals |
+| Net position | available + total savings + money owed to you − money you owe |
+| Savings rate | (deposits − withdrawals) ÷ income for the period |
+
+- Saving is not an expense and withdrawing is not income. Transfers between goals change no total.
+- "Already saved" amounts add to savings without taking from the balance.
+- The available balance counts only records dated on or after the starting date, and is not shown until one is set.
+- Money owed you repay is already recorded as an expense, so it is not subtracted twice. Counting loans in the balance can be switched off.
+
+## Years
+
+Nothing is reset or deleted when a year starts. "This year" totals are worked out from each record's date (the device's local date), using the start month chosen in Settings (January by default). Earlier years stay under History. The monthly budget and monthly savings target carry over; yearly targets belong to one year.
+
+## Backup, restore and reset
+
+- A JSON backup (version 3) holds expenses, income, savings, loans, recurring payments, challenges, budget, currency and money settings. CSV, Excel and text exports hold expenses only.
+- Restore can merge (no duplicates) or replace. Parts missing from an older backup are left as they are.
+- A reset needs a connection, uploads pending changes, downloads a backup and asks for a typed phrase.
+  - A past year: that year's records are removed; balances today stay the same.
+  - The current year: balances return to what they were when the year began.
+  - Everything: all financial data is removed; the account and preferences stay.
+
+## Tests
+
+```bash
+node --test tests/*.test.js
+```
 
 ## Development notes
 

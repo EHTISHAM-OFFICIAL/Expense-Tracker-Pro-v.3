@@ -4,6 +4,9 @@
 const MAX_RECEIPT = 900000; // one Firestore document holds at most 1 MiB
 const SAFE_IMAGE = /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/;
 const FREQUENCIES = ['daily', 'weekly', 'monthly', 'yearly'];
+const INCOME_SOURCES = ['salary', 'business', 'freelance', 'gift', 'investment', 'other'];
+const TX_TYPES = ['deposit', 'opening', 'withdraw', 'transfer'];
+const GOAL_STATUSES = ['active', 'paused', 'completed', 'deleted'];
 const CHALLENGE_TYPES = ['52week', 'noSpendWeekend', 'cookAtHome', 'coffeeDetox', 'subscriptionAudit', 'custom'];
 
 // "1,234.50" -> 1234.5; anything unclear -> NaN
@@ -212,8 +215,67 @@ EnhancedExpenseTracker.prototype.checkImport = function(raw) {
                 streak: Number(item.streak) || 0,
                 completed: Boolean(item.completed)
             };
+        }),
+        incomes: list('incomes', 'Income', item => {
+            const amount = parseMoney(item.amount);
+            const date = parseDate(item.date);
+            if (!(amount > 0 && Number.isFinite(amount))) return `amount "${text(item.amount)}" is not a number above 0`;
+            if (!date) return `date "${text(item.date)}" is unclear (use YYYY-MM-DD)`;
+            return {
+                id: item.id,
+                amount,
+                date,
+                source: INCOME_SOURCES.includes(item.source) ? item.source : 'other',
+                note: text(item.note),
+                timestamp: text(item.timestamp) || new Date().toISOString()
+            };
+        }),
+        savingsGoals: list('savingsGoals', 'Savings goal', item => {
+            const target = parseMoney(item.target || 0);
+            const recurring = item.recurring && parseMoney(item.recurring.amount) > 0 && parseDate(item.recurring.nextDate)
+                ? {
+                    amount: parseMoney(item.recurring.amount),
+                    frequency: ['weekly', 'monthly', 'yearly'].includes(item.recurring.frequency) ? item.recurring.frequency : 'monthly',
+                    day: Number(item.recurring.day) || null,
+                    nextDate: parseDate(item.recurring.nextDate),
+                    auto: Boolean(item.recurring.auto)
+                } : null;
+            return {
+                id: item.id,
+                name: text(item.name).trim() || 'Savings goal',
+                category: text(item.category),
+                target: target > 0 ? target : 0,
+                targetDate: parseDate(item.targetDate) || '',
+                status: GOAL_STATUSES.includes(item.status) ? item.status : 'active',
+                notes: text(item.notes),
+                createdAt: text(item.createdAt) || new Date().toISOString(),
+                recurring
+            };
+        }),
+        savingsTransactions: list('savingsTransactions', 'Savings entry', item => {
+            const amount = parseMoney(item.amount);
+            const date = parseDate(item.date);
+            const goalId = Number(item.goalId);
+            if (!(amount > 0 && Number.isFinite(amount))) return `amount "${text(item.amount)}" is not a number above 0`;
+            if (!date) return 'date is missing or invalid';
+            if (!TX_TYPES.includes(item.type)) return 'unknown entry type';
+            if (!Number.isFinite(goalId)) return 'it does not say which goal it belongs to';
+            if (item.type === 'transfer' && !Number.isFinite(Number(item.toGoalId))) return 'transfer has no destination goal';
+            return {
+                id: item.id,
+                goalId,
+                type: item.type,
+                amount,
+                date,
+                ...(item.type === 'transfer' ? { toGoalId: Number(item.toGoalId) } : {}),
+                category: text(item.category),
+                note: text(item.note),
+                timestamp: text(item.timestamp) || new Date().toISOString()
+            };
         })
     };
+
+    if (source.finance && typeof source.finance === 'object') data.finance = Finance.clean(source.finance);
 
     if (source.budget !== undefined) {
         const budget = parseMoney(source.budget);
@@ -265,6 +327,30 @@ EnhancedExpenseTracker.prototype.normalizeData = function() {
     });
     this.loans = records(this.loans);
     this.challenges = records(this.challenges);
+
+    const withAmount = item => {
+        const amount = parseMoney(item.amount);
+        if (Number.isFinite(amount)) return { ...item, amount };
+        return { ...item, amount: 0, ...(item.amount !== undefined ? { originalAmount: item.amount } : {}) };
+    };
+    this.incomes = records(this.incomes).map(withAmount);
+    this.savingsGoals = records(this.savingsGoals).map(goal => ({ ...goal, name: String(goal.name ?? 'Savings goal') }));
+    this.savingsTransactions = records(this.savingsTransactions).map(item => ({
+        ...withAmount(item),
+        goalId: Number(item.goalId),
+        ...(item.type === 'transfer' ? { toGoalId: Number(item.toGoalId) } : {})
+    }));
+
+    // Savings without a goal would be invisible, so give them one
+    const goals = new Set(this.savingsGoals.map(goal => goal.id));
+    this.savingsTransactions.forEach(entry => {
+        [entry.goalId, entry.toGoalId].forEach(id => {
+            if (!Number.isFinite(id) || goals.has(id) || this.lockedSets.has('savingsGoals')) return;
+            goals.add(id);
+            this.savingsGoals.push({ id, name: 'Recovered goal', category: '', target: 0, targetDate: '', status: 'active', notes: '', createdAt: new Date().toISOString(), recurring: null });
+        });
+    });
+    this.finance = Finance.clean(this.finance);
 };
 
 EnhancedExpenseTracker.prototype.getValidCategory = function(category) {
@@ -318,6 +404,10 @@ EnhancedExpenseTracker.prototype.showImportConfirmation = function(checked) {
             </div>
             <div style="margin-bottom: 20px;">
                 <p>Found <strong>${data.expenses?.length || 0}</strong> expenses to import.</p>
+                ${data.incomes?.length || data.savingsGoals?.length || data.loans?.length ? `<p>Also: ${[
+                    [data.incomes, 'income records'], [data.savingsGoals, 'savings goals'], [data.savingsTransactions, 'savings entries'],
+                    [data.loans, 'loans'], [data.recurringExpenses, 'recurring payments'], [data.challenges, 'challenges']
+                ].filter(([items]) => items?.length).map(([items, label]) => `${items.length} ${label}`).join(', ')}.</p>` : ''}
                 ${data.budget ? `<p>Budget: ${this.formatAmount(data.budget)}</p>` : ''}
                 ${data.currency ? `<p>Currency: ${this.escapeHtml(data.currency)}</p>` : ''}
             </div>
@@ -352,25 +442,32 @@ EnhancedExpenseTracker.prototype.processImport = function({ data, skipped }) {
 
     const before = {
         expenses: this.expenses, recurringExpenses: this.recurringExpenses, loans: this.loans,
-        challenges: this.challenges, budget: this.budget, currency: this.currency
+        challenges: this.challenges, budget: this.budget, currency: this.currency,
+        incomes: this.incomes, savingsGoals: this.savingsGoals, savingsTransactions: this.savingsTransactions,
+        finance: this.finance
     };
     try {
         if (replace) this.exportData('json');
 
         // Keep IDs where free, so recurring and loan links survive
-        const lists = ['recurringExpenses', 'loans', 'expenses', 'challenges'];
+        // Goals come before their entries, so entries can follow a goal's new ID
+        const lists = ['recurringExpenses', 'loans', 'expenses', 'challenges', 'incomes', 'savingsGoals', 'savingsTransactions'];
+        const blocked = lists.filter(name => this.lockedSets.has(name) && data[name]?.length);
         const idMaps = {};
         const added = {};
         let duplicates = 0;
         let next = Date.now();
         lists.forEach(name => {
-            if (!data[name] || (option === 'skipDuplicates' && name !== 'expenses')) return;
+            if (!data[name] || this.lockedSets.has(name) || (option === 'skipDuplicates' && name !== 'expenses')) return;
             const loose = option === 'skipDuplicates';
             const key = item => ({
                 expenses: () => `${item.date}_${loose ? item.description.toLowerCase() : item.description}_${item.amount}`,
                 recurringExpenses: () => `${item.description}_${item.amount}_${item.frequency}`,
                 loans: () => `${item.type}_${item.personName}_${item.amount}_${item.date}`,
-                challenges: () => `${item.name}_${item.startDate}`
+                challenges: () => `${item.name}_${item.startDate}`,
+                incomes: () => `${item.date}_${item.amount}_${item.source}_${item.note}`,
+                savingsGoals: () => `${String(item.name).toLowerCase()}_${item.createdAt}`,
+                savingsTransactions: () => `${item.date}_${item.type}_${item.amount}_${item.goalId}_${item.toGoalId || ''}_${item.note}`
             }[name]());
             const current = replace ? [] : this[name];
             const used = new Set(current.map(item => item.id));
@@ -378,7 +475,12 @@ EnhancedExpenseTracker.prototype.processImport = function({ data, skipped }) {
             current.forEach(item => existing.set(key(item), [...(existing.get(key(item)) || []), item.id]));
             idMaps[name] = new Map();
             added[name] = [];
-            data[name].forEach(item => {
+            const incoming = name !== 'savingsTransactions' ? data[name] : data[name].map(entry => ({
+                ...entry,
+                goalId: idMaps.savingsGoals?.get(entry.goalId) ?? entry.goalId,
+                ...(entry.type === 'transfer' ? { toGoalId: idMaps.savingsGoals?.get(entry.toGoalId) ?? entry.toGoalId } : {})
+            }));
+            incoming.forEach(item => {
                 // Each existing record absorbs one matching row, so real repeats are kept
                 const match = existing.get(key(item));
                 if (match?.length) {
@@ -412,6 +514,19 @@ EnhancedExpenseTracker.prototype.processImport = function({ data, skipped }) {
         });
         if (data.budget !== undefined && (replace || (option === 'merge' && data.budget > this.budget))) this.budget = data.budget;
         if (data.currency && replace) this.currency = data.currency;
+        if (data.finance) {
+            // Merging never overrides settings already chosen here
+            if (replace) this.finance = data.finance;
+            else if (option === 'merge') {
+                const current = this.finance;
+                this.finance = Finance.clean({
+                    ...current,
+                    ...(current.openingDate ? {} : { openingDate: data.finance.openingDate, openingBalance: data.finance.openingBalance }),
+                    savingsTargetMonthly: current.savingsTargetMonthly || data.finance.savingsTargetMonthly,
+                    yearTargets: { ...data.finance.yearTargets, ...current.yearTargets }
+                });
+            }
+        }
 
         this.normalizeData();
         this.saveAllData();
@@ -420,6 +535,8 @@ EnhancedExpenseTracker.prototype.processImport = function({ data, skipped }) {
         const count = added.expenses?.length || 0;
         const notes = [
             duplicates ? `${duplicates} already existed and were not added again` : '',
+            blocked.length ? 'Income and savings were NOT restored because the database rules need updating' : '',
+            Finance.overdraft(this.savingsTransactions) ? 'Please check the Savings page: a goal shows more taken out than was put in' : '',
             skipped ? `${skipped} could not be read (your file is unchanged, so you can fix them and import again)` : ''
         ].filter(Boolean).join('. ');
         alert(`✅ Imported ${count} ${count === 1 ? 'expense' : 'expenses'}.${notes ? ` ${notes}.` : ''}`);
@@ -436,6 +553,7 @@ EnhancedExpenseTracker.prototype.processImport = function({ data, skipped }) {
         this.renderChallenges();
         this.renderRecurringExpenses();
         this.renderLoans();
+        this.renderMoneyPages?.();
     } catch (error) {
         console.error('Error showing imported data:', error);
     }

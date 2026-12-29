@@ -146,7 +146,7 @@ class AuthManager {
       forgetSignIn();
       this.currentUser = null;
       // No financial data stays on this device after logout
-      ["expenses", "recurringExpenses", "loans", "challenges", "merchantHistory", "budget"]
+      ["expenses", "recurringExpenses", "loans", "challenges", "incomes", "savingsGoals", "savingsTransactions", "finance", "merchantHistory", "budget"]
         .forEach((key) => localStorage.removeItem(key));
 
       // Use replace to prevent going back to dashboard

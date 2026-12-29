@@ -54,6 +54,7 @@
     <link rel="stylesheet" href="assets/css/insights.css" />
     <link rel="stylesheet" href="assets/css/theme.css" />
     <link rel="stylesheet" href="assets/css/details.css" />
+    <link rel="stylesheet" href="assets/css/money.css" />
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@4/dist/tesseract.min.js"></script>
@@ -72,17 +73,29 @@
         <button class="nav-tab active" data-page="dashboard">
           <i class="fas fa-chart-bar"></i> Dashboard
         </button>
+        <button class="nav-tab" data-page="savings">
+          <i class="fas fa-piggy-bank"></i> Savings
+        </button>
         <button class="nav-tab" data-page="analytics">
           <i class="fas fa-chart-pie"></i> Analytics
         </button>
-        <button class="nav-tab" data-page="challenges">
+        <button class="nav-tab" data-page="history">
+          <i class="fas fa-clock-rotate-left"></i> History
+        </button>
+        <button class="nav-tab nav-secondary" data-page="challenges">
           <i class="fas fa-trophy"></i> Challenges
         </button>
-        <button class="nav-tab" data-page="recurring">
+        <button class="nav-tab nav-secondary" data-page="recurring">
           <i class="fas fa-sync-alt"></i> Recurring
         </button>
-        <button class="nav-tab" data-page="loans">
+        <button class="nav-tab nav-secondary" data-page="loans">
           <i class="fas fa-hand-holding-usd"></i> Loans
+        </button>
+        <button class="nav-tab nav-secondary" data-page="settings">
+          <i class="fas fa-gear"></i> Settings
+        </button>
+        <button type="button" class="nav-more" aria-expanded="false">
+          <i class="fas fa-ellipsis" aria-hidden="true"></i> More
         </button>
       </nav>
 
@@ -531,6 +544,9 @@
           </section>
       </div>
 
+      <div id="savingsPage" class="page"></div>
+      <div id="historyPage" class="page"></div>
+      <div id="settingsPage" class="page"></div>
       <!-- Challenges Page -->
       <div id="challengesPage" class="page">
         <header class="ch-head">
@@ -1119,6 +1135,7 @@
     <script type="module" src="assets/js/firebase/firebase-sync.js"></script>
 
     <!-- Core application files - ORDER MATTERS -->
+    <script src="assets/js/app/app-finance.js"></script>
     <script src="assets/js/app/app-core.js"></script>
     <script src="assets/js/app/app-utils.js"></script>
     <script src="assets/js/app/app-import.js"></script>
@@ -1131,6 +1148,10 @@
     <script src="assets/js/app/app-recurring.js"></script>
     <script src="assets/js/app/app-insights.js"></script>
     <script src="assets/js/app/app-details.js"></script>
+    <script src="assets/js/app/app-money.js"></script>
+    <script src="assets/js/app/app-savings.js"></script>
+    <script src="assets/js/app/app-history.js"></script>
+    <script src="assets/js/app/app-settings.js"></script>
     <script src="assets/js/app/app-a11y.js"></script>
     <script src="assets/js/app/app-modals.js"></script>
   </body>

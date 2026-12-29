@@ -102,11 +102,15 @@ EnhancedExpenseTracker.prototype.exportData = function(format) {
         recurringExpenses: this.recurringExpenses,
         loans: this.loans,
         challenges: this.challenges,
+        incomes: this.incomes,
+        savingsGoals: this.savingsGoals,
+        savingsTransactions: this.savingsTransactions,
+        finance: this.finance,
         budget: this.budget,
         currency: this.currency,
         exportDate: new Date().toISOString(),
         totalExpenses: this.expenses.reduce((sum, exp) => sum + exp.amount, 0),
-        version: '1.0'
+        version: '3.0'
     };
     
     const filename = `expense_tracker_${localDate()}`;
@@ -199,7 +203,7 @@ EnhancedExpenseTracker.prototype.showDragOverlay = function() {
                 <i class="fas fa-cloud-upload-alt" style="font-size: 80px; color: var(--accent-1); margin-bottom: 20px;"></i>
                 <h3 style="color: var(--text-primary); margin-bottom: 10px;">Drop your file here</h3>
                 <p style="color: var(--text-secondary);">Import JSON or CSV file</p>
-                <p style="color: var(--text-muted); font-size: 12px; margin-top: 10px;">Expenses, Recurring, Loans, Challenges, Budget, Currency</p>
+                <p style="color: var(--text-muted); font-size: 12px; margin-top: 10px;">Expenses, Income, Savings, Loans, Recurring, Challenges</p>
             </div>
         </div>
     `;

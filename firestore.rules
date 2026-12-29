@@ -50,7 +50,8 @@ service cloud.firestore {
         && (resource.data.get("schemaVersion", 1) != 2
           || (request.resource.data.get("schemaVersion", 1) == 2
             && !request.resource.data.keys().hasAny(
-              ["expenses", "recurringExpenses", "loans", "challenges", "merchantHistory"])));
+              ["expenses", "recurringExpenses", "loans", "challenges", "merchantHistory",
+              "incomes", "savingsGoals", "savingsTransactions"])));
 
       // New profiles require the matching one-time invitation claim
       // in the same atomic batch and must belong to the signed-in UID.
@@ -66,6 +67,15 @@ service cloud.firestore {
         allow read, write: if isMember(userId);
       }
       match /challenges/{challengeId} {
+        allow read, write: if isMember(userId);
+      }
+      match /incomes/{incomeId} {
+        allow read, write: if isMember(userId);
+      }
+      match /savingsGoals/{goalId} {
+        allow read, write: if isMember(userId);
+      }
+      match /savingsTransactions/{transactionId} {
         allow read, write: if isMember(userId);
       }
       match /backups/{backupId} {

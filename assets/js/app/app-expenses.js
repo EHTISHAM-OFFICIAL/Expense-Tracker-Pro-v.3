@@ -226,7 +226,7 @@ EnhancedExpenseTracker.prototype.applyFilters = function() {
                     return expDate.getMonth() === now.getMonth() && 
                            expDate.getFullYear() === now.getFullYear();
                 case 'year':
-                    return expDate.getFullYear() === now.getFullYear();
+                    return Finance.yearOf(String(exp.date), this.finance.fyStartMonth) === Finance.yearOf(localDate(), this.finance.fyStartMonth);
                 default:
                     return true;
             }
@@ -478,11 +478,7 @@ EnhancedExpenseTracker.prototype.renderExpenses = function() {
     container.innerHTML = shown.map(expense => {
         const category = this.categories[expense.category];
         const payment = this.paymentMethods[expense.paymentMethod];
-        const formattedDate = expenseDay(expense.date).toLocaleDateString('en-US', { 
-            month: 'short', 
-            day: 'numeric', 
-            year: 'numeric' 
-        });
+        const formattedDate = this.formatDate?.(expense.date) || expense.date;
         
         const hasReceipt = expense.receiptImage;
         

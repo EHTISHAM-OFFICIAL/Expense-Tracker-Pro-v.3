@@ -21,6 +21,11 @@ class EnhancedExpenseTracker {
         this.loans = [];
         this.challenges = [];
         this.merchantHistory = {};
+        this.incomes = [];
+        this.savingsGoals = [];
+        this.savingsTransactions = [];
+        this.finance = Finance.clean();
+        this.lockedSets = new Set(); // record types the deployed security rules do not allow yet
         this.currency = 'PKR';
         this.theme = 'dark';
         this.budget = 0;
@@ -164,6 +169,20 @@ class EnhancedExpenseTracker {
             this.merchantHistory = {};
         }
         
+        ['incomes', 'savingsGoals', 'savingsTransactions'].forEach(name => {
+            try {
+                this[name] = JSON.parse(localStorage.getItem(name)) || [];
+            } catch (error) {
+                console.error(`Error loading ${name}:`, error);
+                this[name] = [];
+            }
+        });
+        try {
+            this.finance = Finance.clean(JSON.parse(localStorage.getItem('finance')));
+        } catch (error) {
+            this.finance = Finance.clean();
+        }
+
         const budgetData = localStorage.getItem('budget');
         this.budget = budgetData ? parseFloat(budgetData) : 0;
         
@@ -200,6 +219,10 @@ class EnhancedExpenseTracker {
             loans: JSON.stringify(this.loans),
             challenges: JSON.stringify(this.challenges),
             merchantHistory: JSON.stringify(this.merchantHistory),
+            incomes: JSON.stringify(this.incomes),
+            savingsGoals: JSON.stringify(this.savingsGoals),
+            savingsTransactions: JSON.stringify(this.savingsTransactions),
+            finance: JSON.stringify(this.finance),
             budget: String(this.budget),
             currency: this.currency,
             theme: this.theme,
@@ -249,7 +272,8 @@ class EnhancedExpenseTracker {
     formatAmount(amount) {
         const symbol = this.currencies[this.currency].symbol;
         const digits = Number.isInteger(Math.round(amount * 100) / 100) ? 0 : 2;
-        return `${symbol}${amount.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
+        const sign = amount < -0.004 ? '−' : '';
+        return `${sign}${symbol}${Math.abs(amount).toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
     }
     
     changeCurrency(currency) {

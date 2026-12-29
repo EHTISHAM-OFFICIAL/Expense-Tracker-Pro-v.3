@@ -1,8 +1,9 @@
 // firebase-sync.js - Firebase data synchronization for the tracker
 //
 // Layout (schemaVersion 2): users/{uid} holds settings only; every expense,
-// recurring payment, loan and challenge is its own document in a subcollection,
-// so no single document grows towards Firestore's 1 MiB limit.
+// recurring payment, loan, challenge, income, savings goal and savings entry is
+// its own document in a subcollection, so no single document grows towards
+// Firestore's 1 MiB limit.
 import {
     db,
     doc,
@@ -20,7 +21,10 @@ import {
     deleteField
 } from './firebase-config.js';
 
-const RECORD_SETS = ['expenses', 'recurringExpenses', 'loans', 'challenges'];
+// Goals come before their entries, so a half-finished save cannot orphan an entry
+const RECORD_SETS = ['expenses', 'recurringExpenses', 'loans', 'challenges', 'incomes', 'savingsGoals', 'savingsTransactions'];
+// Added later: they need the newer firestore.rules to be deployed
+const OPTIONAL_SETS = ['incomes', 'savingsGoals', 'savingsTransactions'];
 const BATCH_SIZE = 400; // Firestore allows 500 writes per batch
 const BATCH_BYTES = 4_000_000; // and 10 MiB per request; receipts are large
 const PAGE_SIZE = 500;
@@ -66,7 +70,13 @@ async function readAll(uid, name) {
 const inOrder = (name, rows) => rows.sort((a, b) => (name === 'expenses' ? -1 : 1) * ((Number(a.id) || 0) - (Number(b.id) || 0)));
 
 async function readRecords(uid) {
-    const all = await Promise.all(RECORD_SETS.map(name => readAll(uid, name)));
+    const locked = new Set();
+    const all = await Promise.all(RECORD_SETS.map(name => readAll(uid, name).catch(error => {
+        // Old rules must not stop the rest of the account from loading
+        if (!OPTIONAL_SETS.includes(name) || error.code !== 'permission-denied') throw error;
+        locked.add(name);
+        return [];
+    })));
     const records = {}, known = {};
     RECORD_SETS.forEach((name, i) => {
         known[name] = new Map();
@@ -76,7 +86,7 @@ async function readRecords(uid) {
             return data;
         }));
     });
-    return { records, known };
+    return { records, known, locked };
 }
 
 // What differs from the cloud. Sets come before deletes, so a half-finished
@@ -84,6 +94,7 @@ async function readRecords(uid) {
 function pendingChanges(tracker) {
     const sets = [], deletes = [];
     RECORD_SETS.forEach(name => {
+        if (tracker.lockedSets.has(name)) return;
         const known = tracker.cloudKnown[name];
         const next = keyed(tracker[name]);
         next.forEach((record, key) => {
@@ -138,44 +149,55 @@ async function moveToSubcollections(tracker, uid, userData) {
     const target = (await getDoc(first)).exists()
         ? doc(db, 'users', uid, 'backups', 'before-subcollections-retry') : first;
     await setDoc(target, { ...old, savedAt: new Date().toISOString() });
-    tracker.cloudKnown = (await readRecords(uid)).known; // left over from an interrupted move
+    const current = await readRecords(uid); // left over from an interrupted move
+    tracker.cloudKnown = current.known;
+    tracker.lockedSets = current.locked;
+    // Never clear an old array whose records could not be written
+    if ([...current.locked].some(name => tracker[name].length)) throw new Error('security rules need updating');
     await pushRecords(tracker, uid);
     const cleared = {};
     [...RECORD_SETS, 'merchantHistory'].forEach(name => { cleared[name] = deleteField(); });
     await updateDoc(doc(db, 'users', uid), { ...cleared, schemaVersion: 2 });
 }
 
-const settingsOf = tracker => ({
+// Financial settings are separate fields, so changing one on this device
+// does not undo another one changed elsewhere
+const FINANCE_KEYS = Object.keys(window.Finance.DEFAULTS);
+const settingsOf = tracker => JSON.parse(JSON.stringify({
     budget: tracker.budget,
     currency: tracker.currency,
     theme: tracker.theme,
-    heatmapSize: tracker.heatmapSize
-});
+    heatmapSize: tracker.heatmapSize,
+    ...Object.fromEntries(FINANCE_KEYS.map(key => [`finance.${key}`, tracker.finance[key]]))
+}));
 
 // Only settings changed here, so an old tab does not undo another device's budget
 const changedSettings = tracker => Object.fromEntries(Object.entries(settingsOf(tracker))
-    .filter(([key, value]) => tracker.knownSettings?.[key] !== value));
+    .filter(([key, value]) => stable(tracker.knownSettings?.[key]) !== stable(value)));
 
 async function writeToCloud(tracker, uid) {
     // The signed-in account can change in another tab: never write one into the other
     if (tracker.cloudUid !== uid || window.authManager.currentUser?.uid !== uid) throw new Error('signed-in account changed');
     const all = tracker.schemaVersion !== 2;
     if (!all) await pushRecords(tracker, uid);
-    const settings = all ? settingsOf(tracker) : changedSettings(tracker);
+    const sent = settingsOf(tracker); // what is true now, not after the write
+    let settings = all ? { budget: sent.budget, currency: sent.currency, theme: sent.theme, heatmapSize: sent.heatmapSize }
+        : changedSettings(tracker);
     if (all) {
         RECORD_SETS.forEach(name => { settings[name] = tracker[name]; });
         settings.merchantHistory = tracker.merchantHistory;
+        settings.finance = tracker.finance;
     } else if (!Object.keys(settings).length) return;
     await updateDoc(doc(db, 'users', uid), { ...settings, lastUpdated: new Date().toISOString() });
-    tracker.knownSettings = settingsOf(tracker);
+    tracker.knownSettings = sent;
 }
 
 // Changes the cloud has not confirmed are kept on this device, per account,
 // so closing the tab while offline does not lose them
 EnhancedExpenseTracker.prototype.storeOutbox = function() {
     if (!this.cloudReady || this.schemaVersion !== 2 || this.discarding) return;
-    const changes = pendingChanges(this).map(({ name, key, record }) =>
-        ({ name, key, record, base: this.cloudKnown[name].get(key) ?? null }));
+    const changes = [...pendingChanges(this).map(({ name, key, record }) =>
+        ({ name, key, record, base: this.cloudKnown[name].get(key) ?? null })), ...(this.heldChanges || [])];
     const settings = changedSettings(this);
     try {
         if (!changes.length && !Object.keys(settings).length) return localStorage.removeItem(OUTBOX + this.cloudUid);
@@ -199,8 +221,10 @@ function restoreOutbox(tracker, uid) {
     try { outbox = JSON.parse(localStorage.getItem(OUTBOX + uid)); } catch (error) { return 0; }
     if (!outbox) return 0;
     let restored = 0;
+    // Changes that cannot be applied yet stay in the outbox
+    tracker.heldChanges = (outbox.changes || []).filter(change => tracker.lockedSets.has(change.name));
     (outbox.changes || []).forEach(({ name, key, record, base }, n) => {
-        if (!RECORD_SETS.includes(name)) return;
+        if (!RECORD_SETS.includes(name) || tracker.lockedSets.has(name)) return;
         const cloud = tracker.cloudKnown[name].get(key) ?? null;
         const list = tracker[name];
         const index = [...keyed(list).keys()].indexOf(key);
@@ -215,11 +239,28 @@ function restoreOutbox(tracker, uid) {
         restored++;
     });
     Object.entries(outbox.settings || {}).forEach(([key, value]) => {
-        if (tracker[key] === outbox.base?.[key]) { tracker[key] = value; restored++; }
+        if (stable(settingsOf(tracker)[key]) !== stable(outbox.base?.[key])) return;
+        if (key.startsWith('finance.')) tracker.finance[key.slice(8)] = value;
+        else tracker[key] = value;
+        restored++;
     });
     RECORD_SETS.forEach(name => inOrder(name, tracker[name]));
     return restored;
 }
+
+// Used only by "reset all": the copies kept from the account upgrade go too
+EnhancedExpenseTracker.prototype.deleteCloudBackups = async function() {
+    try {
+        const uid = this.cloudUid;
+        const copies = await getDocs(collection(db, 'users', uid, 'backups'));
+        const batch = writeBatch(db);
+        copies.docs.forEach(copy => batch.delete(doc(db, 'users', uid, 'backups', copy.id)));
+        if (copies.docs.length) await batch.commit();
+    } catch (error) {
+        console.error('Could not remove old cloud copies:', error);
+        this.showNotice('Old upgrade copies in the cloud could not be removed.');
+    }
+};
 
 // Resolves true once the cloud confirms, false if it failed or did not answer in time
 EnhancedExpenseTracker.prototype.saveToFirebase = function() {
@@ -283,13 +324,17 @@ EnhancedExpenseTracker.prototype.readAccount = async function(userData) {
         this.currency = this.currencies[userData.currency] ? userData.currency : 'PKR';
         this.theme = userData.theme || 'dark';
         this.heatmapSize = userData.heatmapSize || 'large';
+        this.finance = window.Finance.clean(userData.finance);
+        this.lockedSets = new Set();
+        this.heldChanges = [];
         this.knownSettings = settingsOf(this);
         this.cloudUid = uid;
 
         if (userData.schemaVersion === 2) {
-            const { records, known } = await readRecords(uid);
+            const { records, known, locked } = await readRecords(uid);
             Object.assign(this, records);
             this.cloudKnown = known;
+            this.lockedSets = locked;
             this.schemaVersion = 2;
             restored = restoreOutbox(this, uid);
         } else {
