@@ -64,7 +64,10 @@
                 <div class="qa-cats">${Object.entries(this.categories).map(([key, c]) => `
                     <button type="button" data-cat="${key}"><span aria-hidden="true">${c.icon}</span>${c.name}</button>`).join('')}
                 </div>
-                <button type="button" class="qa-full" data-full>Set date, payment method or receipt</button>
+                <div class="qa-links">
+                    <button type="button" class="qa-full" data-full>Set date, payment method or receipt</button>
+                    <button type="button" class="qa-full" data-split>Split a bill with friends</button>
+                </div>
             </div>`;
         let done = false; // one dialog records one expense
         const save = expense => {
@@ -78,6 +81,7 @@
             const item = event.target.closest('[data-usual]');
             if (item) return save(usual[Number(item.dataset.usual)]);
             if (event.target.closest('[data-full]')) { modal.remove(); return this.openAddModal(); }
+            if (event.target.closest('[data-split]')) { modal.remove(); return this.openSplitForm(); }
             const chip = event.target.closest('[data-cat]');
             if (!chip) return;
             const input = modal.querySelector('#qaAmount');

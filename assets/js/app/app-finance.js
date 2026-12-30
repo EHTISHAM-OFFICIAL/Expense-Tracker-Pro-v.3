@@ -105,6 +105,8 @@
             const owed = loan.type === 'owed';
             flows.push({ date: loan.date, amount: money(owed ? principal : -principal), loan, kind: owed ? 'borrowed' : 'lent' });
             if (!owed) paid.forEach(h => flows.push({ date: h.date, amount: money(cents(h.amount)), loan, kind: 'repaid to you' }));
+            // A split bill: your share is already an expense, so paying it back is only money moving
+            else if (loan.shareRecorded) paid.forEach(h => flows.push({ date: h.date, amount: money(-cents(h.amount)), loan, kind: 'repaid by you' }));
         });
         return flows;
     };
@@ -328,8 +330,11 @@
     const DEFAULTS = {
         openingDate: '', openingBalance: 0, fyStartMonth: 1, countLoans: true,
         savingsTargetMonthly: 0, yearTargets: {}, dateFormat: 'auto', startPage: 'dashboard', lastYearSeen: 0,
-        persona: '', regularIncome: null
+        persona: '', regularIncome: null, semester: null
     };
+
+    // What a semester usually costs a student
+    const SEMESTER_COSTS = { fee: 'Semester fee', books: 'Books', transport: 'Transport', hostel: 'Hostel or rent', supplies: 'Supplies', other: 'Other' };
 
     // Where money comes from. The keys are stored in records, so they never change.
     const SOURCES = {
@@ -348,7 +353,16 @@
             if (/^\d{4}$/.test(year) && Object.keys(entry).length) targets[year] = entry;
         });
         const regular = input.regularIncome;
+        const plan = input.semester;
+        const costs = {};
+        Object.keys(SEMESTER_COSTS).forEach(key => { if (amount(plan?.costs?.[key])) costs[key] = amount(plan.costs[key]); });
         return {
+            semester: plan && /^\d{4}-\d{2}-\d{2}$/.test(plan.start) && Object.keys(costs).length ? {
+                name: String(plan.name || 'Next semester').slice(0, 60),
+                start: plan.start,
+                costs,
+                goalId: Number.isFinite(Number(plan.goalId)) && Number(plan.goalId) > 0 ? Number(plan.goalId) : null
+            } : null,
             persona: ['student', 'working', 'business', 'other'].includes(input.persona) ? input.persona : '',
             regularIncome: regular && amount(regular.amount) && /^\d{4}-\d{2}-\d{2}$/.test(regular.nextDate) ? {
                 amount: amount(regular.amount),
@@ -370,8 +384,68 @@
         };
     };
 
+    // ---- Will the money last? ----
+    const dayNumber = date => Date.UTC(...date.split('-').map((part, i) => Number(part) - (i === 1 ? 1 : 0))) / 864e5;
+    const daysBetween = (from, to) => Math.round(dayNumber(to) - dayNumber(from));
+    // From the balance now until the next money arrives: what is already spoken
+    // for, what is free each day, and how long the recent pace would last.
+    // `bills` are the upcoming recurring amounts before `until`.
+    const runway = (data, today, until, bills = 0) => {
+        const { available } = position(data, today);
+        if (available === null) return null;
+        const days = Math.max(1, daysBetween(today, until));
+        const dues = total((data.loans || []).filter(l => l.type === 'owed' && l.status !== 'paid' && l.status !== 'forgiven'
+            && l.dueDate && l.dueDate < until), l => l.currentBalance);
+        // Every planned contribution before then, so a weekly plan counts each week
+        let planned = 0;
+        (data.savingsGoals || []).filter(g => g.status === 'active' && g.recurring).forEach(({ recurring }) => {
+            let due = recurring.nextDate;
+            for (let i = 0; i < 100 && due < until; i++) {
+                planned += cents(recurring.amount);
+                due = nextContribution(due, recurring.frequency, recurring.day);
+            }
+        });
+        const aside = cents(bills) + dues + planned;
+        const free = cents(available) - aside;
+        // The average day lately, leaving out bills counted above
+        const since = daysBetween('1970-01-01', today) - 29;
+        const recent = data.expenses.filter(e => !e.recurringId && !e.loanId && e.date <= today && daysBetween('1970-01-01', e.date) >= since);
+        const first = data.expenses.reduce((min, e) => (e.date < min ? e.date : min), today);
+        const span = Math.min(30, daysBetween(first, today) + 1);
+        const pace = total(recent, e => e.amount) / span;
+        const lasts = pace > 0 ? Math.max(0, Math.floor(free / pace)) : null;
+        return {
+            available, days, until,
+            bills: money(cents(bills)), dues: money(dues), planned: money(planned),
+            free: money(free),
+            perDay: free > 0 ? Math.floor(free / days) / 100 : 0,
+            pace: money(Math.round(pace)),
+            lasts,
+            enough: free >= 0 && (lasts === null || lasts >= days)
+        };
+    };
+
+    // ---- What to set aside before a semester starts ----
+    const semesterPlan = (plan, saved, today) => {
+        const needed = total(Object.values(plan.costs), value => value);
+        const left = Math.max(0, needed - cents(saved));
+        const days = daysBetween(today, plan.start);
+        return {
+            total: money(needed), saved: money(cents(saved)), left: money(left), days,
+            perWeek: days > 0 ? money(Math.ceil(left / Math.ceil(days / 7))) : null,
+            perMonth: days > 0 ? money(Math.ceil(left / Math.max(1, Math.ceil(days / 30.44)))) : null
+        };
+    };
+
+    // ---- Splitting a bill: whole paisa each, and the parts add up to the total ----
+    const splitShares = (amount, others, youPaid) => {
+        const all = cents(amount);
+        const each = Math.floor(all / (others + 1));
+        return { each: money(each), yours: money(youPaid ? all - each * others : each) };
+    };
+
     const Finance = {
-        DEFAULTS, SOURCES, clean,
+        DEFAULTS, SOURCES, SEMESTER_COSTS, clean, runway, semesterPlan, splitShares, daysBetween,
         cents, money, ALL_TIME, yearOf, yearRange, yearLabel, inRange, periodRange, shiftMonth, monthsBetween,
         goalEffect, goalBalance, savingsTotal, overdraft, loanFlows, openBalances, position, periodTotals,
         monthly, years, goalProgress, contributionId, nextContribution, planReset

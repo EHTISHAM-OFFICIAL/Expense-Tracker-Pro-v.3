@@ -169,6 +169,7 @@ EnhancedExpenseTracker.prototype.checkImport = function(raw) {
             return {
                 id: item.id,
                 type: item.type === 'owed' ? 'owed' : 'lent',
+                ...(item.type === 'owed' && item.shareRecorded ? { shareRecorded: true } : {}),
                 personName: text(item.personName).trim() || 'Unnamed',
                 amount,
                 currentBalance: balance,
@@ -513,6 +514,7 @@ EnhancedExpenseTracker.prototype.processImport = function({ data, skipped }) {
         });
         if (data.budget !== undefined && (replace || (option === 'merge' && data.budget > this.budget))) this.budget = data.budget;
         if (data.currency && replace) this.currency = data.currency;
+        const ownPlan = !replace && this.finance.semester;
         if (data.finance) {
             // Merging never overrides settings already chosen here
             if (replace) this.finance = data.finance;
@@ -524,9 +526,15 @@ EnhancedExpenseTracker.prototype.processImport = function({ data, skipped }) {
                     savingsTargetMonthly: current.savingsTargetMonthly || data.finance.savingsTargetMonthly,
                     persona: current.persona || data.finance.persona,
                     regularIncome: current.regularIncome || data.finance.regularIncome,
+                    semester: current.semester || data.finance.semester,
                     yearTargets: { ...data.finance.yearTargets, ...current.yearTargets }
                 });
             }
+        }
+
+        // The semester plan points at a goal, which may have been given a new ID
+        if (data.finance?.semester && this.finance.semester?.goalId && !ownPlan) {
+            this.finance.semester.goalId = linked(idMaps.savingsGoals, this.finance.semester.goalId);
         }
 
         this.normalizeData();

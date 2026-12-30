@@ -241,7 +241,7 @@ EnhancedExpenseTracker.prototype.recordLoanPayment = function (loanId, amount) {
   loan.isOverdue = dueDate < todayDate && loan.currentBalance > 0;
 
   // Add expense if money owed (you paid someone)
-  if (loan.type === "owed") {
+  if (loan.type === "owed" && !loan.shareRecorded) {
     const expense = {
       id: Date.now(),
       description: `Loan payment to ${loan.personName}`,
@@ -428,7 +428,7 @@ EnhancedExpenseTracker.prototype.markLoanAsPaid = function (loanId) {
   loan.completedDate = today;
   loan.isOverdue = false;
 
-  if (loan.type === "owed") {
+  if (loan.type === "owed" && !loan.shareRecorded) {
     const expense = {
       id: Date.now(),
       description: `Final loan payment to ${loan.personName}`,

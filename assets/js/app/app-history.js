@@ -25,7 +25,8 @@
         }));
         Finance.loanFlows(this.loans).forEach(f => rows.push({
             kind: 'loan', id: f.loan.id, date: f.date, amount: Math.abs(f.amount),
-            title: { lent: `Lent to ${f.loan.personName}`, borrowed: `Borrowed from ${f.loan.personName}`, 'repaid to you': `${f.loan.personName} repaid you` }[f.kind],
+            title: { lent: `Lent to ${f.loan.personName}`, borrowed: f.loan.shareRecorded ? `${f.loan.personName} paid for you` : `Borrowed from ${f.loan.personName}`,
+                'repaid to you': `${f.loan.personName} repaid you`, 'repaid by you': `You repaid ${f.loan.personName}` }[f.kind],
             meta: f.loan.purpose, sign: Math.sign(f.amount)
         }));
         return rows.filter(r => Finance.inRange(r.date, range)).sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);

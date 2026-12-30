@@ -331,3 +331,24 @@ body #saveIndicator { right: auto !important; left: 20px; }
 .mn-two, #loanStats, #recurringStats, .sv-goals { align-items: stretch !important; }
 .sv-goals > .sv-goal { display: flex; flex-direction: column; }
 .sv-goal footer { margin-top: auto; }
+
+/* ===== Will it last, and the semester planner ===== */
+#runway, #semester { margin-bottom: 18px; }
+#runway { border-left: 4px solid var(--success); }
+#runway.short { border-left-color: var(--warning); }
+.rw-big { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0 0 8px; }
+.rw-big strong { font-family: var(--font-display); font-size: clamp(28px, 5vw, 40px); font-weight: 800; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.rw-big span { font-size: 14px; font-weight: 700; color: var(--text-secondary); }
+.rw-verdict { margin: 0 0 6px; font-size: 14.5px; font-weight: 700; }
+.rw-note { margin: 0 0 10px; font-size: 13px; color: var(--text-secondary); }
+.rw-note button { border: 0; background: none; padding: 4px 0; color: var(--accent-1); font: 700 13px "Manrope", sans-serif; text-decoration: underline; cursor: pointer; }
+#runway .rw-note:last-child, #semester .rw-note:last-child { margin-bottom: 0; }
+.sm-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 32px; }
+.sm-cols ul { list-style: none; margin: 0; padding: 0; }
+.sm-cols li { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--border-color, rgba(127,127,127,.18)); font-size: 14px; }
+.sm-cols li.sm-total { border-bottom: 0; font-weight: 800; font-size: 15.5px; }
+.sm-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.sm-actions .btn { width: auto; margin: 0; }
+.qa-links { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.ln-split-btn { margin-left: auto; margin-right: 8px; }
+@media (max-width: 768px) { .sm-cols { grid-template-columns: minmax(0, 1fr); } .ln-split-btn { margin: 0 0 8px; width: 100%; justify-content: center; } }
