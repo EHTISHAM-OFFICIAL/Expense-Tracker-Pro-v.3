@@ -25,6 +25,9 @@ export const signInWithEmailAndPassword=0,createUserWithEmailAndPassword=0,sendP
     const errs = [];
     const url = `http://localhost:${port}/index.html`;
     const fresh = async (cloud, sub, opts = {}) => {
+        // Tests start past the first-time setup unless they are about it
+        if (!opts.firstRun) cloud = { ...cloud, finance: { setupDone: true, ...cloud.finance } };
+        delete opts.firstRun;
         const ctx = await b.newContext({ acceptDownloads: true, serviceWorkers: 'block', ...opts });
         await ctx.route(u => !u.href.startsWith('http://localhost'), r => {
             const u = r.request().url(), k = Object.keys(fake).find(k => u.includes(`${k}.js`));

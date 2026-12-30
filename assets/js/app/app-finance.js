@@ -330,7 +330,7 @@
     const DEFAULTS = {
         openingDate: '', openingBalance: 0, fyStartMonth: 1, countLoans: true,
         savingsTargetMonthly: 0, yearTargets: {}, dateFormat: 'auto', startPage: 'dashboard', lastYearSeen: 0,
-        persona: '', regularIncome: null, semester: null
+        persona: '', regularIncome: null, semester: null, setupDone: false, layout: {}
     };
 
     // What a semester usually costs a student
@@ -356,7 +356,17 @@
         const plan = input.semester;
         const costs = {};
         Object.keys(SEMESTER_COSTS).forEach(key => { if (amount(plan?.costs?.[key])) costs[key] = amount(plan.costs[key]); });
+        // Which cards each page shows, and in what order
+        const layout = {};
+        const keys = list => [...new Set(Array.isArray(list) ? list.filter(k => /^[a-z]{1,20}$/i.test(k)) : [])].slice(0, 20);
+        ['dashboard', 'savings'].forEach(page => {
+            const value = input.layout?.[page];
+            const order = keys(value?.order), hidden = keys(value?.hidden);
+            if (order.length || hidden.length) layout[page] = { order, hidden };
+        });
         return {
+            setupDone: input.setupDone === true,
+            layout,
             semester: plan && /^\d{4}-\d{2}-\d{2}$/.test(plan.start) && Object.keys(costs).length ? {
                 name: String(plan.name || 'Next semester').slice(0, 60),
                 start: plan.start,

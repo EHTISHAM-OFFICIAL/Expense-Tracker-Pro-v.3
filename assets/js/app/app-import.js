@@ -527,6 +527,8 @@ EnhancedExpenseTracker.prototype.processImport = function({ data, skipped }) {
                     persona: current.persona || data.finance.persona,
                     regularIncome: current.regularIncome || data.finance.regularIncome,
                     semester: current.semester || data.finance.semester,
+                    setupDone: current.setupDone || data.finance.setupDone,
+                    layout: { ...data.finance.layout, ...current.layout },
                     yearTargets: { ...data.finance.yearTargets, ...current.yearTargets }
                 });
             }

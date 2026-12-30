@@ -91,8 +91,8 @@
                 if (problem) return problem;
                 ['expenses', 'recurringExpenses', 'loans', 'challenges', 'incomes', 'savingsGoals', 'savingsTransactions'].forEach(key => { this[key] = []; });
                 this.budget = 0;
-                const { dateFormat, startPage, countLoans, fyStartMonth, lastYearSeen, persona } = this.finance;
-                this.finance = Finance.clean({ dateFormat, startPage, countLoans, fyStartMonth, lastYearSeen, persona });
+                const { dateFormat, startPage, countLoans, fyStartMonth, lastYearSeen, persona, setupDone, layout } = this.finance;
+                this.finance = Finance.clean({ dateFormat, startPage, countLoans, fyStartMonth, lastYearSeen, persona, setupDone, layout });
                 if (await this.finishReset('All financial data was removed.')) await this.deleteCloudBackups?.();
             }
         });
@@ -157,6 +157,8 @@
             if (act === 'reset-year') tracker.openYearReset(Number(document.getElementById('stResetYear').value));
             if (act === 'reset-all') tracker.openResetAll();
             if (act === 'logout') window.authManager?.logout();
+            if (act === 'setup') tracker.openSetup();
+            if (act?.startsWith('cards-')) tracker.openCardsForm(act.slice(6));
             if (act === 'install' && window.installPrompt) {
                 window.installPrompt.prompt();
                 window.installPrompt = null;
@@ -190,6 +192,10 @@
                     ${select('persona', 'I am a', [['', 'Not chosen'], ['student', 'Student'], ['working', 'Working professional'], ['business', 'Business owner'], ['other', 'Something else']], f.persona)}
                     ${select('dateFormat', 'Date format', [['auto', 'Mar 5, 2027'], ['dmy', '05/03/2027'], ['mdy', '03/05/2027'], ['ymd', '2027-03-05']], f.dateFormat)}
                     ${select('startPage', 'Open the app on', [['dashboard', 'Dashboard'], ['analytics', 'Analytics'], ['savings', 'Savings'], ['history', 'History']], f.startPage)}
+                    <div class="st-row"><span>Dashboard and Savings cards</span><span class="st-inline">
+                        <button type="button" class="btn btn-secondary" data-act="cards-dashboard">Dashboard</button>
+                        <button type="button" class="btn btn-secondary" data-act="cards-savings">Savings</button></span></div>
+                    <div class="st-row"><span>First-time setup</span><button type="button" class="btn btn-secondary" data-act="setup">Run again</button></div>
                 </section>
                 <section class="card st-balance">
                     <div class="card-header"><h2 class="card-title">Balance and financial year</h2></div>

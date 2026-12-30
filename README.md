@@ -20,6 +20,7 @@ A browser-based personal expense management application built with HTML, CSS, va
 - "Will my money last?": what is safe to spend a day until the next income, after bills, dues and planned savings
 - Split a bill: your share becomes an expense and friends' shares become loans
 - Semester planner with a linked savings goal
+- A short first-time setup, and dashboard and Savings cards you can hide or reorder
 - Installable on phones and desktops; the app opens without a connection, but your data needs one to load
 - Receipt scanning with OCR
 - Data import and export
