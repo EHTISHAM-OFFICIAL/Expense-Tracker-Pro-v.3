@@ -447,6 +447,51 @@
         };
     };
 
+    // ---- One month in a few figures. `month` is YYYY-MM, `today` is YYYY-MM-DD ----
+    const recap = (data, month, today) => {
+        const range = { from: `${month}-01`, to: `${month}-31` };
+        const spending = data.expenses.filter(e => inRange(e.date, range));
+        const totals = periodTotals(data, range);
+        const before = shiftMonth(month, -1);
+        const previous = money(total(data.expenses.filter(e => (e.date || '').slice(0, 7) === before), e => e.amount));
+
+        const group = (key, label) => {
+            const groups = new Map();
+            spending.forEach(e => {
+                const id = key(e);
+                if (!id) return;
+                const found = groups.get(id) || { name: label(e), count: 0, sum: 0 };
+                found.count++;
+                found.sum += cents(e.amount);
+                groups.set(id, found);
+            });
+            return [...groups.values()].map(g => ({ name: g.name, count: g.count, total: money(g.sum) }));
+        };
+        const categories = group(e => e.category || 'other', e => e.category || 'other').sort((a, b) => b.total - a.total);
+        const habit = group(e => String(e.description || '').trim().toLowerCase(), e => String(e.description).trim())
+            .filter(g => g.count > 1).sort((a, b) => b.count - a.count || b.total - a.total)[0] || null;
+        const biggest = spending.reduce((best, e) => (!best || cents(e.amount) > cents(best.amount) ? e : best), null);
+
+        // Only days you could have recorded something: from your first record, up to today
+        const first = recordDates(data).reduce((a, b) => (a && a < b ? a : b), '');
+        const [year, number] = month.split('-').map(Number);
+        const current = month === today.slice(0, 7);
+        const last = month > today.slice(0, 7) ? 0 : current ? Number(today.slice(8)) : new Date(year, number, 0).getDate();
+        const start = !first || first > range.to ? last + 1 : first > range.from ? Number(first.slice(8)) : 1;
+        const days = Math.max(0, last - start + 1);
+        const spentOn = new Set(spending.map(e => Number(e.date.slice(8))).filter(day => day >= start && day <= last));
+
+        return {
+            month, current, totals, previous,
+            change: previous ? Math.round((totals.expenses - previous) / previous * 100) : null,
+            count: spending.length,
+            categories: categories.map(c => ({ ...c, share: totals.expenses ? Math.round(c.total / totals.expenses * 100) : 0 })),
+            habit, days, noSpendDays: days - spentOn.size,
+            biggest: biggest && { name: biggest.description, amount: biggest.amount, date: biggest.date },
+            empty: !spending.length && !totals.income && !totals.deposited && !totals.withdrawn
+        };
+    };
+
     // ---- Splitting a bill: whole paisa each, and the parts add up to the total ----
     const splitShares = (amount, others, youPaid) => {
         const all = cents(amount);
@@ -458,7 +503,7 @@
         DEFAULTS, SOURCES, SEMESTER_COSTS, clean, runway, semesterPlan, splitShares, daysBetween,
         cents, money, ALL_TIME, yearOf, yearRange, yearLabel, inRange, periodRange, shiftMonth, monthsBetween,
         goalEffect, goalBalance, savingsTotal, overdraft, loanFlows, openBalances, position, periodTotals,
-        monthly, years, goalProgress, contributionId, nextContribution, planReset
+        monthly, recap, years, goalProgress, contributionId, nextContribution, planReset
     };
     root.Finance = Finance;
     if (typeof module !== 'undefined') module.exports = Finance;

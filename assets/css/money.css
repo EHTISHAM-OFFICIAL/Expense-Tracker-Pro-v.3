@@ -378,3 +378,17 @@ body #saveIndicator { right: auto !important; left: 20px; }
 .cd-list button:disabled { opacity: .3; cursor: default; }
 .cards-btn { display: block; margin: 8px auto 24px; padding: 10px 18px; border-radius: 999px; border: 1px dashed var(--border-color, rgba(127,127,127,.4)); background: none; color: var(--text-secondary); font: 700 13px "Manrope", sans-serif; cursor: pointer; }
 @media (max-width: 340px) { .su-who, .su-two { grid-template-columns: minmax(0, 1fr); } }
+
+/* ===== Monthly recap ===== */
+.rcp-head-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.an-head { position: relative; }
+.an-head .rcp-open { position: absolute; right: 0; top: 0; }
+.rcp-controls { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.rcp-controls > label:first-child { display: grid; gap: 6px; font-weight: 700; flex: 1 1 180px; }
+.rcp-preview { display: block; width: auto; max-width: 100%; max-height: 56vh; margin: 0 auto; border-radius: 14px; box-shadow: var(--card-shadow); }
+.money-modal .rcp-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 16px; }
+@media (max-width: 768px) {
+    .rcp-head-actions, .rcp-head-actions .btn { width: 100%; justify-content: center; }
+    .an-head .rcp-open { position: static; margin-top: 12px; width: 100%; justify-content: center; }
+    .rcp-actions .btn { flex: 1 1 140px; justify-content: center; }
+}

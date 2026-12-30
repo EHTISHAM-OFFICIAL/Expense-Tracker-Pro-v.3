@@ -14,7 +14,7 @@ const state=()=>p.evaluate(()=>{const t=window.tracker;return{pos:Finance.positi
 const count=(s,n)=>Object.keys(s.sub).filter(k=>k.startsWith(`users/u/${n}/`)).length;
 const fill=async v=>{for(const[k,val]of Object.entries(v)){const el=p.locator(`#moneyModal [name="${k}"]`);const tag=await el.evaluate(e=>e.tagName+':'+e.type);if(tag.startsWith('SELECT'))await el.selectOption(String(val));else if(tag.endsWith('checkbox'))await el.setChecked(val);else await el.fill(String(val))}};
 const submit=async()=>{await p.click('#moneyModal [type="submit"]');await p.waitForTimeout(900)};
-const open=async fn=>{await p.evaluate(fn);await p.waitForSelector('#moneyModal')};
+const open=async fn=>{await p.evaluate(fn);await p.waitForSelector('#moneyModal');await p.waitForTimeout(200)}; // let the dialog take focus first
 const go=async page=>{await p.evaluate(x=>window.tracker.switchPage(x),page);await p.waitForTimeout(150)};
 await h.ready(p);
 

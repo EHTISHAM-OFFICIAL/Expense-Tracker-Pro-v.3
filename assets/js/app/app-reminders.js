@@ -54,6 +54,11 @@
             add(`streak:${today.slice(0, 7)}`, left, 'fa-fire', `Keep your ${streak.current}-month saving streak`,
                 left ? `Save any amount in the next ${left} day${left === 1 ? '' : 's'}` : 'Save any amount today', 'savings');
         }
+        // In the first week of a month, offer the recap of the one just finished
+        const previous = Finance.shiftMonth(today.slice(0, 7), -1);
+        if (day <= 7 && this.expenses.some(e => e.date?.startsWith(previous))) {
+            add(`recap:${previous}`, 8, 'fa-image', `Your ${this.monthName(previous)} recap is ready`, 'See it and save it as a picture', 'recap');
+        }
         return list.sort((a, b) => a.days - b.days);
     };
 
@@ -74,7 +79,7 @@
             box.setAttribute('aria-label', 'Reminders');
             box.addEventListener('click', event => {
                 const open = event.target.closest('[data-open]');
-                if (open) return this.switchPage(open.dataset.open);
+                if (open) return open.dataset.open === 'recap' ? this.openRecap() : this.switchPage(open.dataset.open);
                 if (event.target.closest('[data-more]')) { this.allReminders = !this.allReminders; return this.renderReminders(); }
                 const hide = event.target.closest('[data-hide]');
                 if (!hide) return;
