@@ -21,7 +21,10 @@ A browser-based personal expense management application built with HTML, CSS, va
 - Split a bill: your share becomes an expense and friends' shares become loans
 - Semester planner with a linked savings goal
 - A short first-time setup, and dashboard and Savings cards you can hide or reorder
-- Installable on phones and desktops; the app opens without a connection, but your data needs one to load
+- Monthly recap with a picture you can save or share, with amounts hidden if you like
+- Installable on phones and desktops; with "Keep me signed in" it opens without a connection and syncs your changes later
+- Optional PIN lock for this device
+- Urdu, right to left (menus, buttons, headings and forms; many longer sentences are still English)
 - Receipt scanning with OCR
 - Data import and export
 - Currency and theme preferences
@@ -101,6 +104,10 @@ Firebase Authentication itself still lets anyone create a bare account with the 
 The browser keeps a working copy of the signed-in user's data. It is removed on logout, and when the login page finds no kept sign-in. If the last changes cannot be uploaded at logout, the app warns and offers a backup download first.
 
 One exception: changes the cloud has not yet confirmed are also stored on the device, per account (`etp_outbox_<uid>`). They survive a closed tab or an expired sign-in and are uploaded the next time that account signs in. A completed upload, or choosing "Log out and erase", removes them.
+
+With "Keep me signed in", the last confirmed data is also kept in IndexedDB (`etp-offline`) so the app can open offline. It is removed on logout and can be turned off in Settings. Nothing is written to the cloud from this copy: on reconnect the app reloads and merges the waiting changes.
+
+The PIN lock stores only a salted PBKDF2 hash. It hides the app from someone holding the device; it does not encrypt anything on it. A forgotten PIN signs the account out.
 
 ## Data model
 

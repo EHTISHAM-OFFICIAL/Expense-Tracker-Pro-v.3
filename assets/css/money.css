@@ -415,3 +415,22 @@ body #saveIndicator { right: auto !important; left: 20px; }
 .pin-forgot { background: none; border: 0; padding: 10px; color: var(--text-secondary); font: 700 14px inherit; text-decoration: underline; cursor: pointer; }
 .pin-confirm p { font-size: 14px; color: var(--text-secondary); margin-bottom: 12px; }
 @media (max-height: 640px) { .pin-pad { grid-template-columns: repeat(3, 62px); gap: 10px; } .pin-pad button { height: 62px; } }
+
+/* ===== Urdu, right to left ===== */
+html[lang="ur"] body[class^="theme-"], html[lang="ur"] body[class^="theme-"] :is(h1, h2, h3, h4, button, input, select, textarea, .logo-text) {
+    font-family: Manrope, "Noto Naskh Arabic", sans-serif;
+}
+html[lang="ur"] body[class^="theme-"] :is(h1, h2, h3, .logo-text) { font-family: Sora, "Noto Naskh Arabic", sans-serif; letter-spacing: 0; line-height: 1.5; }
+html[lang="ur"] * { letter-spacing: 0 !important; }
+[dir="rtl"] .logo-text { direction: ltr; }
+[dir="rtl"] #quickFab { right: auto; left: 20px; }
+[dir="rtl"] .an-head .rcp-open { right: auto; left: 0; }
+[dir="rtl"] :is(th, td) { text-align: right; }
+[dir="rtl"] #offlineBanner { border-left-width: 1px; border-right-width: 5px; }
+[dir="rtl"] :is(input[type="number"], input[type="date"], input[type="email"]) { text-align: right; }
+[dir="rtl"] .pin-pad, [dir="rtl"] .pin-dots, [dir="rtl"] canvas { direction: ltr; }
+[dir="rtl"] #dashboardPage .health-card .tooltip-content { right: auto; left: 0; margin: 0 0 8px; }
+/* Time runs left to right in every chart and bar, so their markers and labels stay matched */
+[dir="rtl"] :is(.mc-plot, .mc-axis, .progress-bar, .pace, .fc-chart, .mn-chart, .analytics-chart, .heatmap-calendar, .qs-bars) { direction: ltr; }
+/* A sentence still in English reads left to right, but stays where the layout puts it */
+[dir="rtl"] :is(p, small, li, .card-note, .rm-open b) { unicode-bidi: plaintext; text-align: -webkit-match-parent; }

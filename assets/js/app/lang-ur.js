@@ -1,0 +1,515 @@
+// lang-ur.js — Urdu wording. Each line is "English|اردو"; anything not listed stays in English.
+window.ETP_URDU = `
+Dashboard|ڈیش بورڈ
+Savings|بچت
+Analytics|تجزیہ
+History|سابقہ ریکارڈ
+Challenges|چیلنجز
+Recurring|باقاعدہ ادائیگیاں
+Loans|قرض
+Settings|ترتیبات
+Theme|تھیم
+Export|ایکسپورٹ
+Import|امپورٹ
+Logout|لاگ آؤٹ
+Log out|لاگ آؤٹ
+Add Expense|خرچ درج کریں
+Spent this month|اس مہینے کا خرچ
+Left to spend|خرچ کے لیے باقی
+Per day from now|اب سے روزانہ
+Days left|باقی دن
+Set budget|بجٹ مقرر کریں
+All-time spending|اب تک کا کل خرچ
+Transactions|اندراجات
+Last expense|آخری خرچ
+Available balance|دستیاب رقم
+Money you can spend|جو رقم آپ خرچ کر سکتے ہیں
+Total savings|کل بچت
+Set aside in goals|مقاصد کے لیے الگ رکھی
+Net position|مجموعی مالی حالت
+Balance, savings and loans|رقم، بچت اور قرض
+Money in this month|اس مہینے کی آمدن
+Starts again each year|ہر سال نئے سرے سے
+Add income|آمدن درج کریں
+Add pocket money|جیب خرچ درج کریں
+Add to savings|بچت میں ڈالیں
+Add when your income arrives|آمدن آنے پر درج کریں
+This month, day by day|اس مہینے کا روزانہ حساب
+Spent|خرچ
+Forecast|اندازہ
+Even budget pace|بجٹ کی متوازن رفتار
+Today|آج
+Yesterday|کل
+Nothing recorded|کچھ درج نہیں
+No-spend days|بغیر خرچ کے دن
+Biggest this month|اس مہینے کا سب سے بڑا خرچ
+Your Expenses|آپ کے اخراجات
+All Time|تمام عرصہ
+All time|تمام عرصہ
+This Week|اس ہفتے
+This Month|اس مہینے
+This month|اس مہینے
+This Year|اس سال
+Filters|فلٹرز
+Category|قسم
+All Categories|تمام اقسام
+All categories|تمام اقسام
+Food|کھانا
+Transport|سفر
+Entertainment|تفریح
+Utilities|بل
+Shopping|خریداری
+Health|صحت
+Education|تعلیم
+Other|دیگر
+Payment Method|ادائیگی کا طریقہ
+All Methods|تمام طریقے
+Cash|نقد
+Card|کارڈ
+Bank Transfer|بینک ٹرانسفر
+Bank transfer|بینک ٹرانسفر
+Sort By|ترتیب
+Newest First|نئے پہلے
+Oldest First|پرانے پہلے
+Highest Amount|بڑی رقم پہلے
+Lowest Amount|چھوٹی رقم پہلے
+From Date|تاریخ سے
+To Date|تاریخ تک
+Clear All Filters|تمام فلٹرز ہٹائیں
+Coming up|آنے والی ادائیگیاں
+Where your money went|آپ کی رقم کہاں گئی
+Financial Health Score|مالی صحت کا سکور
+Based on budget adherence, spending consistency and debt.|بجٹ کی پابندی، خرچ کے تسلسل اور قرض کی بنیاد پر۔
+See how it is scored|سکور کا حساب دیکھیں
+Budget Adherence|بجٹ کی پابندی
+Spending Consistency|خرچ میں تسلسل
+Need more data|مزید ریکارڈ درکار
+Debt Management|قرض کا انتظام
+Smart Alerts|ضروری اطلاعات
+Choose and reorder cards|کارڈ چنیں اور ترتیب دیں
+Currency|کرنسی
+Monthly budget|ماہانہ بجٹ
+Your money|آپ کی رقم
+Will your money last|کیا رقم کافی رہے گی
+Search expenses|اخراجات تلاش کریں
+Edit expense|خرچ میں تبدیلی
+Delete expense|خرچ مٹائیں
+Quick add|فوری اندراج
+Quick add an expense|خرچ فوراً درج کریں
+Save money|رقم بچائیں
+Reminders|یاد دہانیاں
+Hide|چھپائیں
+Show fewer|کم دکھائیں
+New goal|نیا مقصد
+Total saved|کل بچت
+Savings rate|بچت کی شرح
+Taken out|نکالی گئی رقم
+This month’s target|اس مہینے کا ہدف
+Change targets|ہدف بدلیں
+Behind|پیچھے
+Still to save|ابھی بچانا ہے
+Needed a month|ماہانہ درکار
+Adding a month|ماہانہ جمع
+Target date|ہدف کی تاریخ
+Next automatic|اگلی خودکار جمع
+Add money|رقم ڈالیں
+Take out|رقم نکالیں
+Move|منتقل کریں
+Edit|تبدیلی
+Pause|روکیں
+Resume|دوبارہ شروع
+Done|مکمل
+Delete|مٹائیں
+Start something new|نیا مقصد شروع کریں
+Emergency fund|ہنگامی فنڈ
+Laptop|لیپ ٹاپ
+Phone|فون
+Bike|موٹر سائیکل
+Travel|سیر و سفر
+Books|کتابیں
+Semester fee|سمسٹر فیس
+Money coming in|آنے والی رقم
+Pocket money|جیب خرچ
+Salary|تنخواہ
+Freelance|فری لانس
+Part-time job|پارٹ ٹائم نوکری
+Eidi|عیدی
+Scholarship|وظیفہ
+Tutoring|ٹیوشن
+Gift|تحفہ
+Stipend or internship|وظیفہ یا انٹرن شپ
+Investment|سرمایہ کاری
+More|مزید
+Set up|ترتیب دیں
+I am a|میں ہوں
+Student|طالب علم
+Job|نوکری پیشہ
+Business|کاروبار
+Saving streak|بچت کا تسلسل
+months in a row|مہینے مسلسل
+This month counts. Keep it going.|یہ مہینہ شمار ہو گیا۔ جاری رکھیں۔
+Badges|اعزازات
+First saving|پہلی بچت
+Month target hit|ماہانہ ہدف پورا
+Goal reached|مقصد حاصل
+First goal reached|پہلا مقصد حاصل
+earned|حاصل
+locked|ابھی بند
+Semester planner|سمسٹر منصوبہ
+Add up fees, books and transport, and see how much to set aside each week.|فیس، کتابیں اور کرایہ جمع کریں اور دیکھیں کہ ہر ہفتے کتنا الگ رکھنا ہے۔
+Plan a semester|سمسٹر کا منصوبہ بنائیں
+What your records suggest|آپ کا ریکارڈ کیا بتاتا ہے
+Worked out on this device, nothing is sent anywhere|حساب اسی آلے پر ہوتا ہے، کچھ باہر نہیں بھیجا جاتا
+Savings over time|وقت کے ساتھ بچت
+Added and taken out|جمع اور نکالی گئی رقم
+Comparisons|موازنہ
+Saved|بچایا
+Now|اب
+Before|پہلے
+Change|فرق
+Month|مہینہ
+Year|سال
+Best month:|بہترین مہینہ:
+Lowest month:|کم ترین مہینہ:
+Goal by goal|ہر مقصد کی تفصیل
+Goal|مقصد
+Put in|جمع کیا
+Holds|موجود
+Savings history|بچت کا ریکارڈ
+Savings summary|بچت کا خلاصہ
+Edit entry|اندراج بدلیں
+Delete entry|اندراج مٹائیں
+Monthly recap|ماہانہ جائزہ
+Average transaction|اوسط خرچ
+Highest spending day|سب سے زیادہ خرچ والا دن
+No-spend days this month|اس مہینے بغیر خرچ کے دن
+Weekend spending|ہفتہ اتوار کا خرچ
+Spending days|خرچ والے دن
+Across all recorded dates|تمام درج تاریخوں میں
+Transactions this month|اس مہینے کے اندراجات
+Click any bar to open that month.|مہینہ دیکھنے کے لیے اس کی پٹی دبائیں۔
+This month against last|یہ مہینہ بمقابلہ پچھلا
+Same days of each month|دونوں مہینوں کے ایک جتنے دن
+What you buy often|جو آپ اکثر خریدتے ہیں
+No-spend streaks|بغیر خرچ کا تسلسل
+Days in a row|مسلسل دن
+days|دن
+Current run without spending|اس وقت بغیر خرچ کے دن
+Breakdown|تفصیل
+Period|عرصہ
+Categories|اقسام
+By weekday|ہفتے کے دن کے حساب سے
+Payment methods|ادائیگی کے طریقے
+Spending heatmap|خرچ کا کیلنڈر
+Small|چھوٹا
+Medium|درمیانہ
+Large|بڑا
+Very low|بہت کم
+Low|کم
+High|زیادہ
+Very high|بہت زیادہ
+Monday|پیر
+Tuesday|منگل
+Wednesday|بدھ
+Thursday|جمعرات
+Friday|جمعہ
+Saturday|ہفتہ
+Sunday|اتوار
+Mon|پیر
+Tue|منگل
+Wed|بدھ
+Thu|جمعرات
+Fri|جمعہ
+Sat|ہفتہ
+Sun|اتوار
+January|جنوری
+February|فروری
+March|مارچ
+April|اپریل
+May|مئی
+June|جون
+July|جولائی
+August|اگست
+September|ستمبر
+October|اکتوبر
+November|نومبر
+December|دسمبر
+Jan|جنوری
+Feb|فروری
+Mar|مارچ
+Apr|اپریل
+Jun|جون
+Jul|جولائی
+Aug|اگست
+Sep|ستمبر
+Oct|اکتوبر
+Nov|نومبر
+Dec|دسمبر
+What your spending says|آپ کا خرچ کیا کہتا ہے
+Top category|سب سے بڑی قسم
+See details|تفصیل دیکھیں
+Against last month|پچھلے مہینے کے مقابلے میں
+Spending is rising|خرچ بڑھ رہا ہے
+Spending is falling|خرچ کم ہو رہا ہے
+Weekends|ہفتہ اتوار
+You mostly spend on weekdays|آپ زیادہ تر کام کے دنوں میں خرچ کرتے ہیں
+Budget used|استعمال شدہ بجٹ
+Still within budget|ابھی بجٹ کے اندر
+Habit|عادت
+Estimate from your recent months|پچھلے مہینوں سے اندازہ
+Expect about|تقریباً متوقع
+Actual|اصل
+So far|اب تک
+Expected|متوقع
+Where you could save|کہاں بچت ہو سکتی ہے
+a month|ماہانہ
+Previous year|پچھلا سال
+Next year|اگلا سال
+Highlight days by spending level|خرچ کی سطح کے حساب سے دن دکھائیں
+Every year stays here. A new year starts its totals at zero without removing anything.|ہر سال کا ریکارڈ یہاں محفوظ رہتا ہے۔ نیا سال صفر سے شروع ہوتا ہے، کچھ مٹایا نہیں جاتا۔
+Custom dates|اپنی تاریخیں
+From|سے
+To|تک
+left after expenses and savings|اخراجات اور بچت کے بعد باقی
+Money in|آمدن
+Expenses|اخراجات
+Left over|باقی رقم
+Of income|آمدن کا
+Month by month|مہینہ بہ مہینہ
+Years compared|سالوں کا موازنہ
+Select a year to open it|دیکھنے کے لیے سال چنیں
+Income|آمدن
+Expenses by category|قسم کے حساب سے اخراجات
+Rate|شرح
+Records|ریکارڈ
+Show|دکھائیں
+Everything|سب کچھ
+Search|تلاش
+Description or note|تفصیل یا نوٹ
+Open loans|قرض کھولیں
+Period summary|عرصے کا خلاصہ
+Surprise me|کوئی بھی چیلنج دیں
+New challenge|نیا چیلنج
+All goals together|تمام مقاصد مل کر
+Saving days|بچت والے دن
+First deposit|پہلی جمع
+Add savings|بچت درج کریں
+Restart|دوبارہ شروع
+Amount saved|بچائی گئی رقم
+New payment|نئی ادائیگی
+Bill calendar|بلوں کا کیلنڈر
+Next five weeks|اگلے پانچ ہفتے
+Over a year|سال بھر میں
+By category|قسم کے حساب سے
+Per month|ماہانہ
+Mark paid|ادا شدہ لکھیں
+Nothing is past its due date.|کوئی ادائیگی تاخیر میں نہیں۔
+Split a bill|بل تقسیم کریں
+New loan|نیا قرض
+You owe|آپ نے دینے ہیں
+Owed to you|آپ کو ملنے ہیں
+Paid back|واپس ادا شدہ
+You borrowed|آپ نے ادھار لیا
+You lent|آپ نے ادھار دیا
+Due dates|ادائیگی کی تاریخیں
+Record payment|ادائیگی درج کریں
+Paid in full|مکمل ادا
+Details and history|تفصیل اور ریکارڈ
+Given on|دینے کی تاریخ
+Due|آخری تاریخ
+Intention|نیت
+Payment|ادائیگی
+Undo last entry|آخری اندراج واپس لیں
+Undo|واپس لیں
+Copy reminder|یاد دہانی کاپی کریں
+Forgive as Sadaqah|صدقہ سمجھ کر معاف کریں
+Amount paid|ادا شدہ رقم
+Changes are saved to your account and follow you to other devices.|تبدیلیاں آپ کے اکاؤنٹ میں محفوظ ہوتی ہیں اور دوسرے آلات پر بھی ملتی ہیں۔
+General|عمومی
+Changing currency changes the symbol only; amounts are not converted.|کرنسی بدلنے سے صرف علامت بدلتی ہے، رقم تبدیل نہیں ہوتی۔
+Dark|گہرا
+Light|روشن
+Not chosen|منتخب نہیں
+Working professional|ملازمت پیشہ
+Business owner|کاروباری
+Something else|کچھ اور
+Date format|تاریخ کا انداز
+Open the app on|ایپ اس صفحے پر کھلے
+Dashboard and Savings cards|ڈیش بورڈ اور بچت کے کارڈ
+Open without internet|انٹرنیٹ کے بغیر کھولیں
+Keeps a copy of your records on this device until you log out.|لاگ آؤٹ تک آپ کے ریکارڈ کی ایک نقل اس آلے پر رہتی ہے۔
+Tick “Keep me signed in” when you log in to use this.|اس کے لیے لاگ اِن کرتے وقت “Keep me signed in” پر نشان لگائیں۔
+App lock|ایپ لاک
+Ask for a PIN when the app is opened on this device.|اس آلے پر ایپ کھلتے وقت پن پوچھا جائے۔
+A PIN is asked when the app is opened on this device.|اس آلے پر ایپ کھلتے وقت پن پوچھا جاتا ہے۔
+Set a PIN|پن مقرر کریں
+Change PIN|پن بدلیں
+Turn off|بند کریں
+Lock again after leaving|ایپ چھوڑنے کے بعد دوبارہ لاک
+Immediately|فوراً
+1 minute|1 منٹ
+5 minutes|5 منٹ
+15 minutes|15 منٹ
+Lock the app now|ایپ ابھی لاک کریں
+Lock|لاک
+First-time setup|ابتدائی ترتیب
+Run again|دوبارہ چلائیں
+Balance and financial year|رقم اور مالی سال
+Starting balance|ابتدائی رقم
+Count loans in available balance|قرض کو دستیاب رقم میں شمار کریں
+Financial year starts in|مالی سال کا آغاز
+Spending budget|خرچ کا بجٹ
+Savings target|بچت کا ہدف
+Save monthly figures|ماہانہ ہدف محفوظ کریں
+Both carry over to every new month and year until you change them.|بدلنے تک دونوں ہر نئے مہینے اور سال میں لاگو رہتے ہیں۔
+Yearly targets|سالانہ ہدف
+Save at least|کم از کم بچت
+Spend at most|زیادہ سے زیادہ خرچ
+Earn at least|کم از کم آمدن
+Each year has its own targets. A new year starts with none.|ہر سال کے اپنے ہدف ہیں۔ نیا سال بغیر ہدف کے شروع ہوتا ہے۔
+Backup and restore|بیک اپ اور بحالی
+A backup holds expenses, income, savings, loans, recurring payments, challenges and money settings. Restoring lets you merge it with what you have or replace it.|بیک اپ میں اخراجات، آمدن، بچت، قرض، باقاعدہ ادائیگیاں، چیلنجز اور مالی ترتیبات ہوتی ہیں۔ بحال کرتے وقت آپ اسے موجودہ ریکارڈ میں ملا سکتے ہیں یا اس کی جگہ رکھ سکتے ہیں۔
+Download backup|بیک اپ ڈاؤن لوڈ کریں
+Restore from file|فائل سے بحال کریں
+Account|اکاؤنٹ
+Install on this device|اس آلے پر انسٹال کریں
+Reset data|ریکارڈ صاف کرنا
+You do not need to reset for a new year. These remove records for good, after downloading a backup.|نئے سال کے لیے کچھ صاف کرنے کی ضرورت نہیں۔ یہ بٹن بیک اپ ڈاؤن لوڈ کرنے کے بعد ریکارڈ ہمیشہ کے لیے مٹا دیتے ہیں۔
+Reset this year|اس سال کا ریکارڈ مٹائیں
+A chosen year|منتخب سال
+Reset|مٹائیں
+All financial data|تمام مالی ریکارڈ
+Reset everything|سب کچھ مٹائیں
+Not set|مقرر نہیں
+Year to reset|مٹانے والا سال
+Language|زبان
+Add New Expense|نیا خرچ
+Amount *|رقم *
+Category *|قسم *
+Description *|تفصیل *
+Date *|تاریخ *
+Payment Method *|ادائیگی کا طریقہ *
+Notes (Optional)|نوٹ (اختیاری)
+Notes (optional)|نوٹ (اختیاری)
+Scan Receipt|رسید اسکین کریں
+Close|بند کریں
+What did you spend on?|کس چیز پر خرچ کیا؟
+Add any additional details...|مزید تفصیل لکھیں...
+Your usual, saved with one tap|آپ کے معمول کے خرچ، ایک دبانے سے درج
+Set date, payment method or receipt|تاریخ، طریقہ یا رسید لگائیں
+Split a bill with friends|دوستوں کے ساتھ بل بانٹیں
+Something else|کچھ اور
+Type the amount, then tap a category|رقم لکھیں، پھر قسم دبائیں
+Type an amount first.|پہلے رقم لکھیں۔
+Amount|رقم
+Note (optional)|نوٹ (اختیاری)
+Date received|وصولی کی تاریخ
+Where it came from|رقم کہاں سے آئی
+Cancel|منسوخ
+New savings goal|بچت کا نیا مقصد
+Name|نام
+Target amount|ہدف کی رقم
+Leave empty for an open-ended pot|بغیر ہدف کے لیے خالی چھوڑیں
+Target date (optional)|ہدف کی تاریخ (اختیاری)
+Already saved (optional)|پہلے سے بچائی رقم (اختیاری)
+Does not come out of your balance|آپ کی دستیاب رقم سے نہیں کٹے گی
+Regular contribution|باقاعدہ جمع
+Optional|اختیاری
+Every week|ہر ہفتے
+Every month|ہر مہینے
+Every year|ہر سال
+Create goal|مقصد بنائیں
+What happened|کیا ہوا
+Move from available balance|دستیاب رقم سے منتقل کریں
+Already saved earlier (balance unchanged)|پہلے سے بچائی ہوئی (رقم میں تبدیلی نہیں)
+Take out, back to available balance|نکال کر دستیاب رقم میں ڈالیں
+Date|تاریخ
+None|کوئی نہیں
+Side income|اضافی آمدن
+Bonus|بونس
+Leftover budget|بچا ہوا بجٹ
+Emergency|ہنگامی ضرورت
+Purchase|خریداری
+Add|شامل کریں
+Money you had|آپ کے پاس رقم
+At the start of|اس دن کے آغاز پر
+Count money lent, borrowed and repaid in the balance|ادھار دی، لی اور واپس کی گئی رقم بھی شمار کریں
+Save|محفوظ کریں
+Hide amounts|رقمیں چھپائیں
+Save image|تصویر محفوظ کریں
+Share|شیئر کریں
+Welcome|خوش آمدید
+Which one sounds like you?|آپ پر کیا صادق آتا ہے؟
+Pocket money, Eidi, scholarship|جیب خرچ، عیدی، وظیفہ
+I have a job|میں نوکری کرتا ہوں
+Salary and side income|تنخواہ اور اضافی آمدن
+I run a business|میرا کاروبار ہے
+Income that varies|آمدن کم زیادہ ہوتی ہے
+A bit of everything|سب کچھ تھوڑا تھوڑا
+Skip for now|ابھی رہنے دیں
+Next|آگے
+Back|پیچھے
+What was it?|کیا خریدا؟
+Total bill|کل بل
+Friends sharing it, without you|آپ کے علاوہ شریک دوست
+Separate names with commas|ناموں کے درمیان کوما لگائیں
+Who paid?|ادائیگی کس نے کی؟
+You paid with|آپ نے کس طرح ادا کیا
+Settle up by|حساب کب تک
+Split it|تقسیم کریں
+Reset all financial data|تمام مالی ریکارڈ مٹائیں
+Delete everything|سب کچھ مٹائیں
+Enter your PIN|اپنا پن درج کریں
+Forgot PIN?|پن بھول گئے؟
+Sign out|سائن آؤٹ
+You will be signed out and can log in with your password. The PIN is removed; changes not yet uploaded stay on this device.|آپ سائن آؤٹ ہو جائیں گے اور پاس ورڈ سے لاگ اِن کر سکیں گے۔ پن ہٹ جائے گا، اور جو تبدیلیاں اپلوڈ نہیں ہوئیں وہ اسی آلے پر رہیں گی۔
+You are offline|آپ آف لائن ہیں
+You are back online|انٹرنیٹ واپس آ گیا
+Sync now|ابھی ہم آہنگ کریں
+Saved to cloud|کلاؤڈ پر محفوظ
+Saved on this device|اس آلے پر محفوظ
+Saved.|محفوظ ہو گیا۔
+Current PIN|موجودہ پن
+New PIN|نیا پن
+Repeat new PIN|نیا پن دوبارہ
+Save PIN|پن محفوظ کریں
+Add Recurring Expense|باقاعدہ ادائیگی شامل کریں
+Frequency *|کتنی بار *
+Daily|روزانہ
+Weekly|ہفتہ وار
+Monthly|ماہانہ
+Yearly|سالانہ
+Start Date *|آغاز کی تاریخ *
+End Date (Optional)|اختتام کی تاریخ (اختیاری)
+Day of Month|مہینے کا دن
+Auto-add to expenses when due|تاریخ آنے پر خود بخود خرچ میں شامل کریں
+Add Loan/Debt|قرض شامل کریں
+Type *|قسم *
+Select Category|قسم چنیں
+Select Method|طریقہ چنیں
+Select Frequency|مدت چنیں
+Select Type|قسم چنیں
+Money Lent (Qard Hasan)|دیا گیا قرض (قرضِ حسنہ)
+Money borrowed|لیا گیا قرض
+Person/Entity *|شخص یا ادارہ *
+Name of person or bank|شخص یا بینک کا نام
+Still unpaid (leave blank if nothing is paid)|باقی رقم (کچھ ادا نہ ہوا ہو تو خالی چھوڑیں)
+Due Date *|ادائیگی کی تاریخ *
+Purpose *|مقصد *
+Intention (Niyyah) *|نیت *
+Witnesses (Optional)|گواہ (اختیاری)
+Additional Notes (Optional)|مزید نوٹ (اختیاری)
+Create Savings Challenge|بچت چیلنج بنائیں
+Challenge Type *|چیلنج کی قسم *
+No-Spend Weekend|بغیر خرچ کا ہفتہ اتوار
+Cook-at-Home Challenge|گھر کا کھانا چیلنج
+Coffee Shop Detox|کافی شاپ سے پرہیز
+Subscription Audit|سبسکرپشن کا جائزہ
+Custom Challenge|اپنا چیلنج
+Goal Amount *|ہدف کی رقم *
+Duration (days) *|مدت (دن) *
+Description|تفصیل
+Create Challenge|چیلنج بنائیں
+Upload a receipt image|رسید کی تصویر اپلوڈ کریں
+Upload Receipt Image|رسید کی تصویر اپلوڈ کریں
+`;

@@ -199,6 +199,7 @@
                         ? 'Keeps a copy of your records on this device until you log out.'
                         : 'Tick “Keep me signed in” when you log in to use this.'}</small></span>
                         <input type="checkbox" data-offline-copy ${this.offlineCopyAllowed?.() ? 'checked' : ''} ${localStorage.getItem('etp_keep') === '1' ? '' : 'disabled'}></label>
+                    ${this.languageRow?.() || ''}
                     ${this.lockRow?.() || ''}
                     <div class="st-row"><span>First-time setup</span><button type="button" class="btn btn-secondary" data-act="setup">Run again</button></div>
                 </section>
