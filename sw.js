@@ -18,6 +18,7 @@ const SHELL = [
     'assets/css/details.css',
     'assets/css/insights.css',
     'assets/css/loans.css',
+    'assets/css/mobile.css',
     'assets/css/money.css',
     'assets/css/recurring.css',
     'assets/css/styles.css',

@@ -1,0 +1,87 @@
+/* mobile.css — Comfort on phones and tablets. Loaded last. Layout and sizing
+   only: nothing here changes what the app does. */
+
+/* ===== Any touch screen: thumb-sized controls ===== */
+@media (pointer: coarse) {
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  button, a, summary, label, select, .btn { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  body .btn, body .quick-filter-btn, body .heatmap-size-btn { min-height: 44px; }
+  body .sv-goal footer button, body .sv-goal .btn, body .ln-link, body .rm-hide, body .rm-more, body .qa-full, body .hs-year, body .hm-month, body .hm-link { min-height: 40px; }
+  body #savingsPage button[data-act], body .sv-who button { min-height: 40px; }
+  body .ch-tool, body .rc-tool, body .close-btn, body .refresh-btn { min-width: 42px; min-height: 42px; }
+  body summary { min-height: 40px; align-content: center; }
+  body .btn:active, body .qa-usual button:active, body .qa-cats button:active, body .nav-tab:active { transform: scale(0.97); }
+  /* Under 16px, phones zoom the page when a field is tapped */
+  body input:not([type="checkbox"]):not([type="radio"]), body select, body textarea,
+  body .filter-select, body .filter-date, body .search-input, body .budget-input,
+  body .page .form-select, body .page .form-input, body .an-bar select { font-size: 16px; }
+}
+
+/* ===== Tablets ===== */
+@media (min-width: 641px) and (max-width: 1100px) {
+  /* Five money tiles fill two full rows: three, then two */
+  body .mo-tiles, body .mn-tiles { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  body .mo-tiles > *, body .mn-tiles > * { grid-column: span 2; }
+  body .mo-tiles > :nth-child(4):nth-last-child(2), body .mo-tiles > :nth-child(5):last-child,
+  body .mn-tiles > :nth-child(4):nth-last-child(2), body .mn-tiles > :nth-child(5):last-child { grid-column: span 3; }
+  body .nav-tab { min-height: 44px; }
+}
+@media (min-width: 769px) and (max-width: 1024px) {
+  body .nav-tab { padding-inline: 10px; }
+}
+
+/* ===== Phones ===== */
+@media (max-width: 768px) {
+  body { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+  body .container { padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); }
+  body .nav-tabs { box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.22); }
+  body .nav-tab, body .nav-more { min-height: 50px; font-size: 11px; }
+  body:has(.nav-tabs.more-open) #quickFab { display: none; }
+  body #quickFab { width: 56px; height: 56px; }
+
+  /* Header actions: five equal buttons with their names under the icons */
+  body #dashboardPage .header .header-controls { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+  body #dashboardPage .header .header-controls > :has(#addExpenseBtn), body #dashboardPage #addExpenseBtn { display: none; }
+  body #dashboardPage .header .dropdown-container { min-width: 0; }
+  body #dashboardPage .header .header-controls .btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 100%; min-width: 0; min-height: 52px; margin: 0; padding: 6px 2px; border-radius: 14px; font-size: 11px; }
+  body #dashboardPage .header .btn-text { display: block; font-size: 11px; line-height: 1; }
+  body #dashboardPage .header #currencyBtn { font-size: 11px; }
+  body #dashboardPage .header #currencySymbol { font-size: 14px; line-height: 1; }
+  body .hero .budget-input { padding-inline: 12px; }
+  body .hero .budget-input::placeholder { font-size: 14px; }
+
+  /* A long list scrolls in its own box, so the summaries below stay reachable */
+  body #dashboardPage .expenses-list { max-height: 68vh; max-height: 68dvh; overflow-y: auto; }
+
+  /* Readable small print */
+  body .hero dt, body .summary dt { font-size: 11.5px; }
+  body .badge, body .bill-cell small, body .fc-month small, body .fc-col > b, body .heatmap-weekdays > span { font-size: 11px; }
+
+  /* Settings: less empty space between controls */
+  body .st-row { padding: 7px 0; row-gap: 6px; }
+  body .st-row .form-select, body .st-row .form-input { min-height: 46px; }
+  body #settingsPage .card-title { margin: 0; }
+
+  /* One button per row looks unfinished beside two, so headers share the width */
+  body .mn-actions { gap: 8px; }
+}
+@media (min-width: 341px) and (max-width: 400px) {
+  body .hero .hero-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  body .hero dd { font-size: 16px; }
+  body .hero dt { font-size: 11px; letter-spacing: 0.02em; }
+}
+
+/* ===== Phones: dialogs rise from the bottom, within thumb reach ===== */
+@media (max-width: 600px) {
+  body .modal.active { align-items: flex-end; justify-content: center; padding: 0; }
+  body .modal .modal-content, body #expenseModal .modal-content { width: 100%; max-width: 100%; margin: 0; max-height: 92vh; max-height: 92dvh; overflow-y: auto; overscroll-behavior: contain; border-radius: 24px 24px 0 0; border-width: 1px 0 0; padding: 20px 16px calc(20px + env(safe-area-inset-bottom)); }
+}
+
+/* ===== Phone held sideways ===== */
+@media (max-height: 500px) and (orientation: landscape) {
+  body .modal .modal-content, body #expenseModal .modal-content { max-height: 96vh; max-height: 96dvh; }
+  body #quickFab { width: 48px; height: 48px; }
+}
+
+/* The + never sits on top of an open menu */
+body:has(.dropdown-menu.active) #quickFab, body:has(.dropdown-menu.show) #quickFab { display: none; }
