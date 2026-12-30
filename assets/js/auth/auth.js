@@ -47,7 +47,7 @@ class AuthManager {
           window.dispatchEvent(new CustomEvent("userDataLoaded"));
         } else if (!this.isRedirecting) {
           this.isRedirecting = true;
-          forgetSignIn();
+          await forgetSignIn();
           window.location.replace("login.html");
         }
       });
@@ -58,8 +58,14 @@ class AuthManager {
     }
   }
 
+  // Without internet, show this device's copy of the signed-in account, if it keeps one
+  async openOffline() {
+    return Boolean(await window.tracker?.loadOffline?.(this.currentUser.uid));
+  }
+
   async loadUserData() {
     if (!this.currentUser) return;
+    if (navigator.onLine === false && await this.openOffline()) return true;
 
     try {
       const userDocRef = this.doc(this.db, "users", this.currentUser.uid);
@@ -70,12 +76,13 @@ class AuthManager {
         console.log("User data loaded successfully");
 
         if (!window.tracker?.loadFromFirebase) return false;
-        return await window.tracker.loadFromFirebase(userData);
+        if (await window.tracker.loadFromFirebase(userData)) return true;
+        return window.tracker.lostConnection?.(window.tracker.loadError) ? this.openOffline() : false;
       }
 
       console.warn("Authenticated account has no approved application profile.");
       this.isRedirecting = true;
-      forgetSignIn();
+      await forgetSignIn();
       await this.signOut(this.auth);
       this.currentUser = null;
       sessionStorage.setItem("auth_notice", "This account is not approved for Expense Tracker Pro.");
@@ -83,7 +90,7 @@ class AuthManager {
       return false;
     } catch (error) {
       console.error("Error loading user data:", error);
-      return false;
+      return window.tracker?.lostConnection?.(error) ? this.openOffline() : false;
     }
   }
 
@@ -118,6 +125,8 @@ class AuthManager {
         for (;;) {
           dialog.busy();
           clearTimeout(tracker.saveTimer);
+          // Opened offline with nothing waiting: there is nothing to upload
+          if (tracker.offlineMode && !tracker.hasUnsynced()) break;
           const saved = await tracker.saveToFirebase();
           if (saved) {
             // Something changed while we were uploading: upload that too
@@ -129,6 +138,11 @@ class AuthManager {
           if (choice === "discard") {
             tracker.discardOutbox();
             break;
+          }
+          // The connection is back: reopen, which uploads what is waiting
+          if (tracker.offlineMode && navigator.onLine) {
+            window.location.reload();
+            return { success: false };
           }
         }
         dialog.busy("Logging out…");
@@ -143,7 +157,7 @@ class AuthManager {
         tracker.savePending = false;
         tracker.cloudReady = false;
       }
-      forgetSignIn();
+      await forgetSignIn();
       this.currentUser = null;
       // No financial data stays on this device after logout
       ["expenses", "recurringExpenses", "loans", "challenges", "incomes", "savingsGoals", "savingsTransactions", "finance", "merchantHistory", "budget"]
@@ -250,9 +264,19 @@ class AuthManager {
   }
 }
 
+// Also removes the copy kept for offline use. Never waits long: leaving matters more.
 function forgetSignIn() {
   localStorage.removeItem("etp_keep");
   sessionStorage.removeItem("etp_tab");
+  return new Promise((resolve) => {
+    try {
+      const request = indexedDB.deleteDatabase("etp-offline");
+      request.onsuccess = request.onerror = request.onblocked = () => resolve();
+      setTimeout(resolve, 1000);
+    } catch (error) {
+      resolve();
+    }
+  });
 }
 
 // Create global auth manager

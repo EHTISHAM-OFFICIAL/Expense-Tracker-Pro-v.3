@@ -20,6 +20,7 @@ import {
     writeBatch,
     deleteField
 } from './firebase-config.js';
+import { readCopy, writeCopy, removeCopies } from './offline-store.js';
 
 // Goals come before their entries, so a half-finished save cannot orphan an entry
 const RECORD_SETS = ['expenses', 'recurringExpenses', 'loans', 'challenges', 'incomes', 'savingsGoals', 'savingsTransactions'];
@@ -30,6 +31,7 @@ const BATCH_BYTES = 4_000_000; // and 10 MiB per request; receipts are large
 const PAGE_SIZE = 500;
 const SAVE_TIMEOUT = 8000; // offline writes never answer, so stop waiting
 const OUTBOX = 'etp_outbox_';
+const OFFLINE_OFF = 'etp_offline_off'; // the owner's choice for this device
 
 // Same text for the same content, whatever order the fields come back in
 const stable = value => Array.isArray(value)
@@ -196,6 +198,7 @@ async function writeToCloud(tracker, uid) {
 // so closing the tab while offline does not lose them
 EnhancedExpenseTracker.prototype.storeOutbox = function() {
     if (!this.cloudReady || this.schemaVersion !== 2 || this.discarding) return;
+    this.outboxFailed = false;
     const changes = [...pendingChanges(this).map(({ name, key, record }) =>
         ({ name, key, record, base: this.cloudKnown[name].get(key) ?? null })), ...(this.heldChanges || [])];
     const settings = changedSettings(this);
@@ -206,6 +209,8 @@ EnhancedExpenseTracker.prototype.storeOutbox = function() {
         localStorage.setItem(OUTBOX + this.cloudUid, JSON.stringify({ changes, settings, base }));
     } catch (error) {
         console.warn('Could not keep an offline copy of unsaved changes:', error);
+        this.outboxFailed = true;
+        if (this.offlineMode) this.showNotice?.('This device is out of space. Keep the app open until you are back online.');
     }
 };
 
@@ -248,6 +253,90 @@ function restoreOutbox(tracker, uid) {
     return restored;
 }
 
+// ---- Opening without internet ----
+
+// A copy is kept only for someone who chose to stay signed in on this device
+const mayKeepCopy = () => {
+    try { return localStorage.getItem('etp_keep') === '1' && localStorage.getItem(OFFLINE_OFF) !== '1'; }
+    catch (error) { return false; }
+};
+
+const lostConnection = error => navigator.onLine === false || error?.code === 'unavailable'
+    || /offline|network|failed to fetch/i.test(error?.message || '');
+
+EnhancedExpenseTracker.prototype.lostConnection = lostConnection;
+
+// Only what the cloud has confirmed goes in; unsent changes stay in the outbox
+EnhancedExpenseTracker.prototype.keepOfflineCopy = async function() {
+    if (!this.cloudReady || this.offlineMode || this.schemaVersion !== 2) return;
+    try {
+        if (!mayKeepCopy()) return await removeCopies();
+        await writeCopy(this.cloudUid, {
+            savedAt: Date.now(),
+            settings: this.knownSettings,
+            locked: [...this.lockedSets],
+            records: Object.fromEntries(RECORD_SETS.map(name => [name, [...this.cloudKnown[name]]]))
+        });
+    } catch (error) {
+        console.warn('Could not keep a copy for offline use:', error);
+    }
+};
+
+EnhancedExpenseTracker.prototype.offlineCopyAllowed = mayKeepCopy;
+
+EnhancedExpenseTracker.prototype.setOfflineCopy = async function(on) {
+    if (on) localStorage.removeItem(OFFLINE_OFF);
+    else localStorage.setItem(OFFLINE_OFF, '1');
+    if (on) await this.keepOfflineCopy();
+    else await removeCopies();
+};
+
+// Opens the account from this device's copy. Nothing is written to the cloud in this state.
+EnhancedExpenseTracker.prototype.loadOffline = async function(uid) {
+    if (!mayKeepCopy()) return false;
+    try {
+        const copy = await readCopy(uid);
+        if (!copy) return false;
+        this.cloudReady = false;
+        const finance = {};
+        Object.entries(copy.settings).forEach(([key, value]) => {
+            if (key.startsWith('finance.')) finance[key.slice(8)] = value;
+            else this[key] = value;
+        });
+        this.finance = window.Finance.clean(finance);
+        this.cloudKnown = {};
+        RECORD_SETS.forEach(name => {
+            this.cloudKnown[name] = new Map(copy.records[name] || []);
+            this[name] = inOrder(name, [...this.cloudKnown[name].values()].map(text => JSON.parse(text)));
+        });
+        this.lockedSets = new Set(copy.locked);
+        this.heldChanges = [];
+        this.knownSettings = settingsOf(this);
+        this.cloudUid = uid;
+        this.schemaVersion = 2;
+        this.offlineMode = true;
+        this.offlineSince = copy.savedAt;
+        restoreOutbox(this, uid);
+        this.normalizeData();
+        this.buildMerchantHistory();
+        this.cloudReady = true;
+    } catch (error) {
+        console.error('Could not open the offline copy:', error);
+        return false;
+    }
+    try {
+        this.showAccount();
+    } catch (error) {
+        console.error('Error showing the offline data:', error);
+    }
+    return true;
+};
+
+EnhancedExpenseTracker.prototype.hasUnsynced = function() {
+    return pendingChanges(this).length > 0 || (this.heldChanges || []).length > 0
+        || Object.keys(changedSettings(this)).length > 0;
+};
+
 // Used only by "reset all": the copies kept from the account upgrade go too
 EnhancedExpenseTracker.prototype.deleteCloudBackups = async function() {
     try {
@@ -267,6 +356,13 @@ EnhancedExpenseTracker.prototype.saveToFirebase = function() {
     const uid = window.authManager?.currentUser?.uid;
     // Never overwrite cloud data before it has been loaded
     if (!uid || !this.cloudReady || uid !== this.cloudUid) return Promise.resolve(false);
+    // Opened from the device copy: changes wait here until the account is re-read
+    if (this.offlineMode) {
+        this.storeOutbox();
+        this.savePending = this.outboxFailed; // warn before closing only if they could not be stored
+        this.showSaveIndicator('offline');
+        return Promise.resolve(false);
+    }
 
     // One save at a time; calls made while one waits to start share it
     if (!this.queuedSave) {
@@ -281,6 +377,7 @@ EnhancedExpenseTracker.prototype.saveToFirebase = function() {
             this.retryDelay = 0;
             this.savePending = (this.changeSeq || 0) !== this.savedSeq;
             this.storeOutbox();
+            this.keepOfflineCopy();
             this.showSaveIndicator(true);
             return true;
         }, error => {
@@ -317,6 +414,8 @@ EnhancedExpenseTracker.prototype.loadFromFirebase = function(userData) {
 
 EnhancedExpenseTracker.prototype.readAccount = async function(userData) {
     this.cloudReady = false;
+    this.offlineMode = false;
+    this.loadError = null;
     let restored = 0;
     try {
         const uid = window.authManager.currentUser.uid;
@@ -356,26 +455,33 @@ EnhancedExpenseTracker.prototype.readAccount = async function(userData) {
         this.cloudReady = true;
     } catch (error) {
         console.error('Error loading from Firebase:', error);
+        this.loadError = error;
         return false;
     }
+
+    this.keepOfflineCopy();
 
     // The data is in; a drawing problem must not count as a failed load
     try {
         if (restored) this.saveAllData();
         const autoAdded = this.addDueRecurring();
-        this.applyTheme(this.theme);
-        this.updateBudgetDisplay();
-        this.renderAll();
-        this.renderAnalytics();
-        this.renderChallenges();
-        this.renderRecurringExpenses();
-        this.renderLoans();
+        this.showAccount();
         this.announceRecurring(autoAdded);
         if (restored) this.showNotice('Restored changes that had not reached the cloud.');
     } catch (error) {
         console.error('Error showing the loaded data:', error);
     }
     return true;
+};
+
+EnhancedExpenseTracker.prototype.showAccount = function() {
+    this.applyTheme(this.theme);
+    this.updateBudgetDisplay();
+    this.renderAll();
+    this.renderAnalytics();
+    this.renderChallenges();
+    this.renderRecurringExpenses();
+    this.renderLoans();
 };
 
 EnhancedExpenseTracker.prototype.showSaveIndicator = function(state = true) {
@@ -402,6 +508,7 @@ EnhancedExpenseTracker.prototype.showSaveIndicator = function(state = true) {
     }
 
     const [color, icon, text] = state === true ? ['var(--success)', 'fa-cloud-upload-alt', 'Saved to cloud']
+        : state === 'offline' ? ['var(--warning, #b7791f)', 'fa-mobile-alt', 'Saved on this device']
         : state === 'waiting' ? ['var(--warning, #b7791f)', 'fa-clock', 'Not uploaded yet. Waiting for connection']
         : ['var(--error)', 'fa-exclamation-triangle', 'Save failed. Will retry'];
     indicator.style.opacity = '1';
@@ -423,9 +530,36 @@ EnhancedExpenseTracker.prototype.scheduleCloudSave = function() {
     }, 500);
 };
 
+// Back online: start again from the cloud's data, which merges the waiting changes.
+// Never while something is being typed, so no half-filled form is thrown away.
+EnhancedExpenseTracker.prototype.reconnect = async function() {
+    if (!this.offlineMode || this.reconnecting || navigator.onLine === false) return;
+    this.reconnecting = true;
+    try {
+        await getDoc(doc(db, 'users', this.cloudUid));
+        this.storeOutbox();
+        if (this.outboxFailed) { // no room to carry them over a reload, so send them from here
+            this.offlineMode = false;
+            this.saveToFirebase();
+        } else if (document.querySelector('.modal.active') || document.activeElement?.matches('input, textarea, select')) {
+            this.backOnline = true;
+        } else {
+            window.location.reload();
+        }
+    } catch (error) {
+        console.warn('Still offline:', error.message);
+    } finally {
+        this.reconnecting = false;
+        this.showOfflineBanner?.();
+    }
+};
+
 window.addEventListener('online', () => {
+    if (window.tracker?.offlineMode) return window.tracker.reconnect();
     if (window.tracker?.savePending) window.tracker.saveToFirebase();
 });
+// Weak connections do not always announce that they are back
+setInterval(() => window.tracker?.reconnect(), 30000);
 
 // Warn if the page is closed before the latest change reaches the cloud
 window.addEventListener('beforeunload', (event) => {

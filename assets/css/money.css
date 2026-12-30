@@ -392,3 +392,10 @@ body #saveIndicator { right: auto !important; left: 20px; }
     .an-head .rcp-open { position: static; margin-top: 12px; width: 100%; justify-content: center; }
     .rcp-actions .btn { flex: 1 1 140px; justify-content: center; }
 }
+
+/* ===== Offline ===== */
+#offlineBanner { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 18px; margin-bottom: 18px; border: 1px solid var(--warning); border-left-width: 5px; border-radius: 14px; background: var(--bg-secondary); }
+#offlineBanner > i { color: var(--warning); font-size: 20px; }
+#offlineBanner p { flex: 1 1 220px; margin: 0; }
+#offlineBanner b { display: block; }
+#offlineBanner small { color: var(--text-secondary); font-size: 13.5px; }

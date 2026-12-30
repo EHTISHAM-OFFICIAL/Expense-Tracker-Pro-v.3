@@ -1,12 +1,13 @@
 // In-memory Firestore kept in localStorage. __cloud = users/u, __sub = subcollection docs.
-// __fail: 'batch' | 'read' | 'write' | 'offline' forces that operation to fail; 'hang' never acknowledges until cleared.
+// __fail: 'batch' | 'read' | 'write' | 'offline' | 'down' (no connection) forces that operation to fail; 'hang' never acknowledges until cleared.
 module.exports=`export const getFirestore=()=>({});
 const get=(k)=>JSON.parse(localStorage.getItem(k)||'{}'), put=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
-const fail=(op)=>{const f=localStorage.getItem('__fail');if(f===op||(f==='offline'&&op!=='read'))throw new Error('forced '+op+' failure')};
+const down=()=>{if(localStorage.getItem('__fail')==='down')throw Object.assign(new Error('client is offline'),{code:'unavailable'})};
+const fail=(op)=>{down();const f=localStorage.getItem('__fail');if(f===op||(f==='offline'&&op!=='read'))throw new Error('forced '+op+' failure')};
 export const doc=(db,...p)=>({path:p.join('/')}), collection=(db,...p)=>({path:p.join('/')});
 const hang=async()=>{while(localStorage.getItem('__fail')==='hang')await new Promise(r=>setTimeout(r,100))};
 const DEL='__delete__'; export const deleteField=()=>DEL;
-export const getDoc=async(r)=>{const d=!r||r.path==='users/u'?get('__cloud'):get('__sub')[r.path];return{exists:()=>!!d,data:()=>d}};
+export const getDoc=async(r)=>{down();const d=!r||r.path==='users/u'?get('__cloud'):get('__sub')[r.path];return{exists:()=>!!d,data:()=>d}};
 export const query=(c,...p)=>Object.assign({},c,...p),orderBy=()=>({}),documentId=()=>'__name__',limit=(n)=>({n}),startAfter=(s)=>({after:s.id});
 export const updateDoc=async(r,d)=>{await hang();fail('write');const c={...get('__cloud')};for(const[k,v]of Object.entries(d)){const[h,t]=k.split('.');if(t){c[h]={...(c[h]||{}),[t]:v}}else if(v===DEL)delete c[k];else c[k]=v}
  if(get('__cloud').schemaVersion===2&&['expenses','recurringExpenses','loans','challenges','merchantHistory'].some(k=>k in c))throw new Error('rules: old arrays refused');

@@ -195,6 +195,10 @@
                     <div class="st-row"><span>Dashboard and Savings cards</span><span class="st-inline">
                         <button type="button" class="btn btn-secondary" data-act="cards-dashboard">Dashboard</button>
                         <button type="button" class="btn btn-secondary" data-act="cards-savings">Savings</button></span></div>
+                    <label class="st-row"><span>Open without internet<small>${this.offlineCopyAllowed?.() || localStorage.getItem('etp_keep') === '1'
+                        ? 'Keeps a copy of your records on this device until you log out.'
+                        : 'Tick “Keep me signed in” when you log in to use this.'}</small></span>
+                        <input type="checkbox" data-offline-copy ${this.offlineCopyAllowed?.() ? 'checked' : ''} ${localStorage.getItem('etp_keep') === '1' ? '' : 'disabled'}></label>
                     <div class="st-row"><span>First-time setup</span><button type="button" class="btn btn-secondary" data-act="setup">Run again</button></div>
                 </section>
                 <section class="card st-balance">
