@@ -40,6 +40,7 @@ const SHELL = [
     'assets/js/app/app-money.js',
     'assets/js/app/app-planner.js',
     'assets/js/app/app-quick.js',
+    'assets/js/app/app-lock.js',
     'assets/js/app/app-offline.js',
     'assets/js/app/app-recap.js',
     'assets/js/app/app-recurring.js',

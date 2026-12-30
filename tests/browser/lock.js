@@ -1,0 +1,22 @@
+// App lock: what shows while locked, wrong tries, forgetting the PIN
+const H=require('./h'),assert=require('assert');
+const results=[];
+const t=async(name,fn)=>{try{await fn();results.push('PASS '+name)}catch(e){results.push('FAIL '+name+': '+e.message.split('\n').slice(0,4).join(' | '))}};
+const sub={'users/u/expenses/1':{id:1,date:'2026-01-05',amount:100,category:'food',description:'Lunch',paymentMethod:'cash',notes:''}};
+const cloud={schemaVersion:2,currency:'PKR',budget:5000,finance:{lastYearSeen:new Date().getFullYear()}};
+(async()=>{
+const h=await H(8781);
+const p=await h.fresh(cloud,sub);await h.ready(p);
+const locked=()=>p.locator('#pinLock').count();
+const type=async pin=>{for(const d of pin)await p.click(`#pinLock [data-key="${d}"]`);await p.waitForTimeout(700)};
+const fill=async v=>{await p.waitForTimeout(200);for(const[k,x]of Object.entries(v))await p.fill(`#moneyModal [name="${k}"]`,x);await p.click('#moneyModal [type="submit"]');await p.waitForTimeout(900)};
+const reload=async()=>{await p.reload();await p.waitForFunction(()=>window.tracker?.cloudReady&&!document.documentElement.classList.contains('auth-pending'));await p.waitForTimeout(500)};
+await t('setting a PIN refuses weak or mismatched ones and stores only a hash',async()=>{await p.evaluate(()=>tracker.switchPage('settings'));await p.click('[data-lock="set"]');await fill({pin:'1111',again:'1111'});assert.match(await p.textContent('#moneyModal .mf-error'),/easy/);await fill({pin:'2580',again:'2581'});assert.match(await p.textContent('#moneyModal .mf-error'),/not the same/);await fill({pin:'2580',again:'2580'});assert.equal(await p.locator('#moneyModal').count(),0);const stored=await p.evaluate(()=>localStorage.getItem('etp_lock_u'));assert.ok(!stored.includes('2580'));assert.match(stored,/"hash":"[0-9a-f]{64}"/)});
+await t('opening the app shows only the lock screen',async()=>{await reload();assert.equal(await locked(),1);assert.ok(!(await p.isVisible('#dashboardPage')));assert.ok(!(await p.isVisible('#quickFab')));await p.keyboard.press('Control+n');await p.keyboard.press('Escape');assert.equal(await locked(),1);assert.equal(await p.locator('.modal.active:visible').count(),0)});
+await t('a wrong PIN stays locked, the right one opens',async()=>{await type('1357');assert.equal(await locked(),1);assert.match(await p.textContent('.pin-note'),/Wrong PIN. 9/);await p.keyboard.type('2580');await p.waitForTimeout(800);assert.equal(await locked(),0);assert.ok(await p.isVisible('#dashboardPage'))});
+await t('changing or removing needs the current PIN',async()=>{await p.evaluate(()=>tracker.switchPage('settings'));await p.click('[data-lock="off"]');await fill({current:'0000'});assert.match(await p.textContent('#moneyModal .mf-error'),/not right/);await p.click('#moneyModal .close-btn');assert.ok(await p.evaluate(()=>tracker.hasPin()))});
+await t('leaving and coming back locks again',async()=>{await p.selectOption('[data-lock-after]','0');await p.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>true});document.dispatchEvent(new Event('visibilitychange'));Object.defineProperty(document,'hidden',{configurable:true,get:()=>false});document.dispatchEvent(new Event('visibilitychange'))});assert.equal(await locked(),1);await type('2580');assert.equal(await locked(),0)});
+await t('five wrong tries force a wait that a reload does not clear',async()=>{await reload();for(let i=0;i<5;i++)await type('1357');assert.match(await p.textContent('.pin-note'),/Wait/);await reload();await type('2580');assert.equal(await locked(),1);assert.match(await p.textContent('.pin-note'),/Wait/)});
+await t('forgot PIN signs out, removes the lock and keeps unsent changes',async()=>{await p.evaluate(()=>{localStorage.setItem('__fail','batch');tracker.expenses[0].amount=123;tracker.saveAllData()});await p.click('.pin-forgot');await Promise.all([p.waitForURL(/login/),p.click('[data-signout]')]);await p.waitForTimeout(500);const s=await p.evaluate(()=>({lock:localStorage.getItem('etp_lock_u'),outbox:localStorage.getItem('etp_outbox_u'),cached:localStorage.getItem('expenses'),out:localStorage.getItem('__out')}));assert.equal(s.lock,null);assert.match(s.outbox,/123/);assert.equal(s.cached,null);assert.equal(s.out,'1')});
+console.log(results.join('\n'));if(results.some(r=>r.startsWith('FAIL'))||h.errs.length)process.exitCode=1;console.log('page errors:',h.errs);await h.b.close();h.srv.close();
+})();

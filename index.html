@@ -12,6 +12,11 @@
           } catch (e) { return false; }
         }
         if (!allowed()) { window.location.replace("login.html"); }
+        // With an app lock on this device, only the PIN screen may show
+        try {
+          if (Object.keys(localStorage).some(function (k) { return k.indexOf("etp_lock_") === 0; }))
+            document.documentElement.classList.add("pin-locked");
+        } catch (e) { /* storage unavailable: nothing to lock with */ }
         // Stays covered until Firebase confirms the account
         document.documentElement.classList.add("auth-pending");
         setTimeout(function () { document.documentElement.classList.add("auth-slow"); }, 8000);
@@ -23,6 +28,7 @@
     </script>
     <style>
       html.auth-pending { background: #091211; }
+      html.pin-locked body > :not(#pinLock):not(#authError) { display: none !important; }
       html.auth-pending body { visibility: hidden; }
       html.auth-pending::after { content: ""; position: fixed; top: 50%; left: 50%; width: 40px; height: 40px; margin: -20px 0 0 -20px; border: 3px solid rgba(69, 214, 160, 0.2); border-top-color: #45d6a0; border-radius: 50%; animation: auth-spin 0.8s linear infinite; }
       html.auth-slow.auth-pending::before { content: "Still signing you in. Check your internet connection, then reload."; position: fixed; top: calc(50% + 40px); left: 24px; right: 24px; text-align: center; color: #bdd0c9; font: 600 14px sans-serif; }
@@ -1164,6 +1170,7 @@
     <script src="assets/js/app/app-setup.js"></script>
     <script src="assets/js/app/app-recap.js"></script>
     <script src="assets/js/app/app-offline.js"></script>
+    <script src="assets/js/app/app-lock.js"></script>
     <script src="assets/js/app/app-a11y.js"></script>
     <script src="assets/js/app/app-modals.js"></script>
   </body>

@@ -98,7 +98,7 @@
             const extra = f.type === 'number' ? 'step="0.01" inputmode="decimal"' : '';
             return `<input class="form-input" type="${f.type || 'text'}" ${common} ${extra} value="${esc(f.value ?? '')}"
                 ${f.min !== undefined ? `min="${f.min}"` : ''} ${f.max !== undefined ? `max="${f.max}"` : ''}
-                ${f.placeholder ? `placeholder="${esc(f.placeholder)}"` : ''} ${f.type === 'text' || !f.type ? 'maxlength="120"' : ''} autocomplete="off">`;
+                ${f.placeholder ? `placeholder="${esc(f.placeholder)}"` : ''} ${f.inputmode ? `inputmode="${f.inputmode}" maxlength="6"` : ''} ${f.type === 'text' || !f.type ? 'maxlength="120"' : ''} autocomplete="off">`;
         };
         const modal = document.createElement('div');
         modal.className = 'modal active money-modal';

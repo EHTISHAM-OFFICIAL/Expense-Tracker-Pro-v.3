@@ -159,9 +159,7 @@ class AuthManager {
       }
       await forgetSignIn();
       this.currentUser = null;
-      // No financial data stays on this device after logout
-      ["expenses", "recurringExpenses", "loans", "challenges", "incomes", "savingsGoals", "savingsTransactions", "finance", "merchantHistory", "budget"]
-        .forEach((key) => localStorage.removeItem(key));
+      forgetCachedData();
 
       // Use replace to prevent going back to dashboard
       window.location.replace("login.html");
@@ -183,6 +181,37 @@ class AuthManager {
         dialog?.close();
         this.loggingOut = false;
       }
+    }
+  }
+
+  // Sign-out from the lock screen: nothing on screen to choose from, so unsent
+  // changes stay stored on this device for the next sign-in of this account
+  async signOutKeepingChanges() {
+    const tracker = window.tracker;
+    try {
+      if (tracker?.cloudReady) {
+        clearTimeout(tracker.saveTimer);
+        const saved = tracker.hasUnsynced() ? await tracker.saveToFirebase() : true;
+        tracker.storeOutbox();
+        if (!saved && tracker.outboxFailed) return false;
+      }
+      const firebaseModule = await import("../firebase/firebase-config.js");
+      this.isRedirecting = true;
+      await firebaseModule.signOut(firebaseModule.auth);
+      if (tracker) {
+        clearTimeout(tracker.retryTimer);
+        tracker.savePending = false;
+        tracker.cloudReady = false;
+      }
+      await forgetSignIn();
+      this.currentUser = null;
+      forgetCachedData();
+      window.location.replace("login.html");
+      return true;
+    } catch (error) {
+      console.error("Sign-out error:", error);
+      this.isRedirecting = false;
+      return false;
     }
   }
 
@@ -262,6 +291,12 @@ class AuthManager {
       },
     };
   }
+}
+
+// No financial data stays on this device after signing out
+function forgetCachedData() {
+  ["expenses", "recurringExpenses", "loans", "challenges", "incomes", "savingsGoals", "savingsTransactions", "finance", "merchantHistory", "budget"]
+    .forEach((key) => localStorage.removeItem(key));
 }
 
 // Also removes the copy kept for offline use. Never waits long: leaving matters more.
