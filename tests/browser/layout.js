@@ -1,0 +1,10 @@
+const H=require('./h');
+let problems=0;
+(async()=>{const h=await H(8769);const sub={'users/u/savingsGoals/1':{id:1,name:'A very long savings goal name that keeps going and going',status:'active',target:9e9,createdAt:'a'},'users/u/savingsGoals/2':{id:2,name:'Supercalifragilisticexpialidocious_no_spaces_here_at_all_x',status:'active',target:0,createdAt:'b'},
+'users/u/savingsTransactions/3':{id:3,goalId:1,type:'opening',amount:999999999.99,date:new Date().toISOString().slice(0,10)},'users/u/incomes/4':{id:4,amount:987654321,date:new Date().toISOString().slice(0,10),source:'salary',note:'x'.repeat(80)}};
+for(const w of[320,390,768,1024,1440]){const p=await h.fresh({schemaVersion:2,finance:{openingDate:'2026-01-01',openingBalance:1e9,lastYearSeen:2026}},sub,{viewport:{width:w,height:800}});await h.ready(p);
+ const check=async label=>{const o=await p.evaluate(()=>{const m=document.querySelector('.money-modal .modal-content');const bad=[];if(document.documentElement.scrollWidth>innerWidth)bad.push('page '+(document.documentElement.scrollWidth-innerWidth)+' '+[...document.querySelectorAll('.page.active *')].filter(e=>e.getBoundingClientRect().right>innerWidth+.5).slice(0,3).map(e=>e.tagName+'.'+e.className));if(m){const r=m.getBoundingClientRect();if([...m.querySelectorAll('input,select,textarea,button')].some(e=>e.getBoundingClientRect().right>r.right+.5))bad.push('modal')}return bad});if(o.length)problems++;if(o.length)console.log(w,label,o.join())};
+ for(const pg of['dashboard','savings','history','settings','analytics']){await p.evaluate(x=>tracker.switchPage(x),pg);await p.waitForTimeout(250);await check(pg)}
+ for(const f of['openIncomeForm()','openBalanceForm()','openRegularIncomeForm()','openGoalForm()','openGoalForm(1)','openContribution({goalId:1})',"openContribution({goalId:1,type:'transfer'})",'deleteGoal(1)','openResetAll()','openYearReset(2026)']){await p.evaluate('tracker.'+f);await p.waitForTimeout(350);await check(f);await p.evaluate(()=>document.querySelector('.money-modal')?.remove())}
+}
+console.log('done',h.errs);if(problems||h.errs.length)process.exitCode=1;await h.b.close();h.srv.close()})();

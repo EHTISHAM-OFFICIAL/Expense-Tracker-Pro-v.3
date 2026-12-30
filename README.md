@@ -153,8 +153,13 @@ Nothing is reset or deleted when a year starts. "This year" totals are worked ou
 ## Tests
 
 ```bash
-node --test tests/*.test.js
+npm ci
+npm test              # money calculations and app files
+npm run test:browser  # the app in a real browser, with an in-memory stand-in for Firebase
+npm run test:rules    # firestore.rules against the Firebase emulator (needs Java)
 ```
+
+The first two never touch your Firebase project. All three run on GitHub for every push to `main`. `package.json` exists only for these tests; the site has no build step.
 
 ## Development notes
 
