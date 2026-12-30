@@ -182,7 +182,7 @@
         root.innerHTML = `
             <header class="ln-head"><div><h1>Settings</h1><p>Changes are saved to your account and follow you to other devices.</p></div></header>
             <div class="st-grid">
-                <section class="card">
+                <section class="card st-general">
                     <div class="card-header"><h2 class="card-title">General</h2></div>
                     ${select('currency', 'Currency', Object.entries(this.currencies).map(([k, c]) => [k, `${k}, ${c.name}`]), this.currency)}
                     <p class="st-note">Changing currency changes the symbol only; amounts are not converted.</p>
@@ -191,7 +191,7 @@
                     ${select('dateFormat', 'Date format', [['auto', 'Mar 5, 2027'], ['dmy', '05/03/2027'], ['mdy', '03/05/2027'], ['ymd', '2027-03-05']], f.dateFormat)}
                     ${select('startPage', 'Open the app on', [['dashboard', 'Dashboard'], ['analytics', 'Analytics'], ['savings', 'Savings'], ['history', 'History']], f.startPage)}
                 </section>
-                <section class="card">
+                <section class="card st-balance">
                     <div class="card-header"><h2 class="card-title">Balance and financial year</h2></div>
                     <div class="st-row"><span>Starting balance<small>${f.openingDate ? `${this.formatAmount(f.openingBalance)} on ${this.formatDate(f.openingDate)}` : 'Not set yet'}</small></span>
                         <button type="button" class="btn btn-secondary" data-act="balance">${f.openingDate ? 'Change' : 'Set'}</button></div>
@@ -199,7 +199,7 @@
                     ${select('fyStartMonth', 'Financial year starts in', MONTHS.map((m, i) => [i + 1, m]), f.fyStartMonth)}
                     <p class="st-note">This year is ${this.yearName(current)}. Changing the start month only regroups your records; nothing is moved or removed.</p>
                 </section>
-                <section class="card">
+                <section class="card st-monthly">
                     <div class="card-header"><h2 class="card-title">Monthly</h2></div>
                     <form id="stMonthly" novalidate>
                         ${amountField('budget', 'Spending budget', this.budget)}
@@ -208,7 +208,7 @@
                     </form>
                     <p class="st-note">Both carry over to every new month and year until you change them.</p>
                 </section>
-                <section class="card">
+                <section class="card st-yearly">
                     <div class="card-header"><h2 class="card-title">Yearly targets</h2></div>
                     <label class="st-row"><span>Year</span><select class="form-select" id="stTargetYear">
                         ${[...new Set([current + 1, ...years])].sort((a, b) => b - a).map(y => `<option value="${y}" ${y === target ? 'selected' : ''}>${this.yearName(y)}</option>`).join('')}</select></label>
@@ -220,7 +220,7 @@
                     </form>
                     <p class="st-note">Each year has its own targets. A new year starts with none.</p>
                 </section>
-                <section class="card">
+                <section class="card st-backup">
                     <div class="card-header"><h2 class="card-title">Backup and restore</h2></div>
                     <p class="st-note">A backup holds expenses, income, savings, loans, recurring payments, challenges and money settings. Restoring lets you merge it with what you have or replace it.</p>
                     <div class="st-buttons">
@@ -229,7 +229,14 @@
                         <input type="file" id="stRestore" accept=".json,.csv" hidden aria-label="Backup file">
                     </div>
                 </section>
-                <section class="card st-danger">
+                <section class="card st-account">
+                    <div class="card-header"><h2 class="card-title">Account</h2></div>
+                    <div class="st-row"><span>${esc(window.authManager?.currentUser?.email || 'Signed in')}</span><button type="button" class="btn btn-secondary" data-act="logout">Log out</button></div>
+                    ${window.matchMedia('(display-mode: standalone)').matches ? '' : `
+                    <div class="st-row"><span>Install on this device</span>${window.installPrompt ? '<button type="button" class="btn btn-primary" data-act="install">Install app</button>' : ''}</div>
+                    <p class="st-note">On Android, open the browser menu and choose Install app or Add to Home screen. On iPhone, open this site in Safari, tap Share, then Add to Home Screen.</p>`}
+                </section>
+                <section class="card st-danger st-reset">
                     <div class="card-header"><h2 class="card-title">Reset data</h2></div>
                     <p class="st-note">You do not need to reset for a new year. These remove records for good, after downloading a backup.</p>
                     <div class="st-row"><span>This year (${this.yearName(current)})</span><button type="button" class="btn btn-secondary" data-act="reset-current">Reset this year</button></div>
@@ -237,13 +244,6 @@
                         <select class="form-select" id="stResetYear" aria-label="Year to reset">${years.map(y => `<option value="${y}">${this.yearName(y)}</option>`).join('')}</select>
                         <button type="button" class="btn btn-secondary" data-act="reset-year">Reset</button></span></div>
                     <div class="st-row"><span>All financial data</span><button type="button" class="btn btn-danger" data-act="reset-all">Reset everything</button></div>
-                </section>
-                <section class="card">
-                    <div class="card-header"><h2 class="card-title">Account</h2></div>
-                    <div class="st-row"><span>${esc(window.authManager?.currentUser?.email || 'Signed in')}</span><button type="button" class="btn btn-secondary" data-act="logout">Log out</button></div>
-                    ${window.matchMedia('(display-mode: standalone)').matches ? '' : `
-                    <div class="st-row"><span>Install on this device</span>${window.installPrompt ? '<button type="button" class="btn btn-primary" data-act="install">Install app</button>' : ''}</div>
-                    <p class="st-note">On Android, open the browser menu and choose Install app or Add to Home screen. On iPhone, open this site in Safari, tap Share, then Add to Home Screen.</p>`}
                 </section>
             </div>`;
     };

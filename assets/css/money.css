@@ -81,7 +81,7 @@ div.card.hs-filters { margin-bottom: 18px; }
 .hs-months summary { cursor: pointer; font-weight: 800; }
 .hs-months[open] summary { margin-bottom: 12px; }
 
-.st-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
+.st-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: stretch; }
 .st-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 10px 0; }
 .st-row > span:first-child { font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
 .st-row small { display: block; font-weight: 500; color: var(--text-muted); }
@@ -265,13 +265,13 @@ div.card.hs-filters { margin-bottom: 18px; }
 
 /* ===== Small accents shared by the other pages ===== */
 #historyPage .card-title::before, #settingsPage .card-title::before, #savingsPage .card-title::before { font-family: "Font Awesome 6 Free"; font-weight: 900; font-size: 14px; margin-right: 9px; color: var(--accent-1); content: "\f201"; }
-#settingsPage .st-grid > :nth-child(1) .card-title::before { content: "\f1de"; }
-#settingsPage .st-grid > :nth-child(2) .card-title::before { content: "\f555"; }
-#settingsPage .st-grid > :nth-child(3) .card-title::before { content: "\f073"; }
-#settingsPage .st-grid > :nth-child(4) .card-title::before { content: "\f140"; }
-#settingsPage .st-grid > :nth-child(5) .card-title::before { content: "\f019"; }
-#settingsPage .st-grid > :nth-child(6) .card-title::before { content: "\f071"; color: var(--error); }
-#settingsPage .st-grid > :nth-child(7) .card-title::before { content: "\f007"; }
+#settingsPage .st-general .card-title::before { content: "\f1de"; }
+#settingsPage .st-balance .card-title::before { content: "\f555"; }
+#settingsPage .st-monthly .card-title::before { content: "\f073"; }
+#settingsPage .st-yearly .card-title::before { content: "\f140"; }
+#settingsPage .st-backup .card-title::before { content: "\f019"; }
+#settingsPage .st-reset .card-title::before { content: "\f071"; color: var(--error); }
+#settingsPage .st-account .card-title::before { content: "\f007"; }
 #savingsPage .sv-in .card-title::before { content: "\f4c0"; }
 #savingsPage .sv-streak .card-title::before { content: "\f06d"; }
 #savingsPage .sv-badges .card-title::before { content: "\f5a2"; }
@@ -324,3 +324,10 @@ body #saveIndicator { right: auto !important; left: 20px; }
   .page.active { padding-bottom: 76px; }
 }
 @media (max-width: 340px) { .qa-usual, .qa-inputs { grid-template-columns: minmax(0, 1fr); } }
+
+/* ===== Boxes that sit side by side share one height ===== */
+.st-grid > .card, .mn-two > .card, #loanStats > *, #recurringStats > *, .sv-goals > .card { margin: 0; }
+.st-reset { grid-column: 1 / -1; }
+.mn-two, #loanStats, #recurringStats, .sv-goals { align-items: stretch !important; }
+.sv-goals > .sv-goal { display: flex; flex-direction: column; }
+.sv-goal footer { margin-top: auto; }
