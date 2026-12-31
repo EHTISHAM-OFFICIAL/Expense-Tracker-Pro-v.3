@@ -512,6 +512,64 @@ Description|تفصیل
 Create Challenge|چیلنج بنائیں
 Upload a receipt image|رسید کی تصویر اپلوڈ کریں
 Upload Receipt Image|رسید کی تصویر اپلوڈ کریں
+Fit the whole receipt inside the frame.|پوری رسید فریم کے اندر رکھیں۔
+Starting the camera…|کیمرہ کھل رہا ہے…
+Looks good. Hold still…|بالکل ٹھیک۔ فون نہ ہلائیں…
+Too dark. Move into the light or turn on the torch.|بہت اندھیرا ہے۔ روشنی میں آئیں یا ٹارچ جلائیں۔
+Too bright. Move out of direct light.|بہت زیادہ روشنی ہے۔ سیدھی روشنی سے ہٹیں۔
+Receipt not visible. Place it on a darker surface, inside the frame.|رسید نظر نہیں آ رہی۔ اسے گہرے رنگ کی سطح پر فریم کے اندر رکھیں۔
+Too far away. Move closer until the receipt fills the frame.|بہت دور ہے۔ قریب آئیں تاکہ رسید فریم بھر دے۔
+Part of the receipt is cut off. Move back a little.|رسید کا کچھ حصہ کٹ رہا ہے۔ ذرا پیچھے ہوں۔
+Receipt is tilted. Line it up with the frame.|رسید ٹیڑھی ہے۔ اسے فریم کے ساتھ سیدھا کریں۔
+Receipt is out of range. Move it to the middle of the frame.|رسید حد سے باہر ہے۔ اسے فریم کے درمیان لائیں۔
+Light reflection on the receipt. Tilt the phone or move the light.|رسید پر روشنی کی چمک ہے۔ فون ترچھا کریں یا روشنی ہٹائیں۔
+Hold the phone still.|فون ساکن رکھیں۔
+Picture is blurry. Hold still, about a hand’s length away.|تصویر دھندلی ہے۔ ایک ہاتھ کے فاصلے پر فون ساکن رکھیں۔
+No glare|چمک نہیں
+Sharp|صاف
+In frame|فریم میں
+Auto|خودکار
+Torch|ٹارچ
+Take the photo|تصویر لیں
+Lay the receipt flat on a dark surface, in good light.|رسید کو اچھی روشنی میں گہرے رنگ کی سطح پر سیدھا رکھیں۔
+Upload a photo instead|اس کے بجائے تصویر اپلوڈ کریں
+Retake|دوبارہ لیں
+Rotate|گھمائیں
+Read anyway|پھر بھی پڑھیں
+Try again|دوبارہ کوشش کریں
+Use these details|یہ تفصیلات استعمال کریں
+Photo looks good.|تصویر ٹھیک ہے۔
+Retake it for a better result, or read it as it is.|بہتر نتیجے کے لیے دوبارہ لیں، یا ایسے ہی پڑھیں۔
+The photo is very dark.|تصویر بہت اندھیری ہے۔
+The photo is washed out.|تصویر بہت ہلکی پڑ گئی ہے۔
+No receipt could be seen clearly.|کوئی رسید صاف نظر نہیں آئی۔
+There is a light reflection on the receipt.|رسید پر روشنی کی چمک ہے۔
+The photo looks blurry.|تصویر دھندلی لگتی ہے۔
+The receipt may be cut off at an edge.|شاید رسید کنارے سے کٹی ہوئی ہے۔
+Getting the reader ready…|پڑھنے والا تیار ہو رہا ہے…
+Cleaning up the picture…|تصویر صاف ہو رہی ہے…
+Reading the receipt…|رسید پڑھی جا رہی ہے…
+Done. Review the details.|ہو گیا۔ تفصیلات دیکھ لیں۔
+Could not read this one.|یہ پڑھی نہیں جا سکی۔
+All read. Check and adjust if needed.|سب پڑھ لیا گیا۔ دیکھ لیں، ضرورت ہو تو درست کریں۔
+Please check these against your receipt before using them.|استعمال سے پہلے انہیں اپنی رسید سے ملا لیں۔
+Nothing useful could be read. Retake the photo, or fill these in yourself.|کچھ کام کا نہیں پڑھا جا سکا۔ دوبارہ تصویر لیں یا خود بھریں۔
+Shop or description|دکان یا تفصیل
+Total|کل رقم
+Not found|نہیں ملی
+Other figures|دیگر رقمیں
+No date was found, so today is filled in.|تاریخ نہیں ملی، اس لیے آج کی تاریخ لکھی گئی ہے۔
+Paid with|ادائیگی کا طریقہ
+Choose later|بعد میں چنیں
+Add the item list to the notes|اشیا کی فہرست نوٹس میں شامل کریں
+Keep the photo with this expense|تصویر اس خرچ کے ساتھ رکھیں
+Text that was read|پڑھا گیا متن
+Camera permission is off. Allow it in your browser settings, or upload a photo.|کیمرے کی اجازت بند ہے۔ براؤزر کی سیٹنگز میں اجازت دیں، یا تصویر اپلوڈ کریں۔
+No camera could be opened. Upload a photo of the receipt instead.|کیمرہ نہیں کھل سکا۔ رسید کی تصویر اپلوڈ کریں۔
+That file could not be opened as a picture. Try a JPG or PNG.|یہ فائل تصویر کے طور پر نہیں کھلی۔ JPG یا PNG آزمائیں۔
+Take or upload a photo of the receipt first.|پہلے رسید کی تصویر لیں یا اپلوڈ کریں۔
+Reading needs internet the first time. Connect and try again, or type the details yourself.|پہلی بار پڑھنے کے لیے انٹرنیٹ چاہیے۔ جڑ کر دوبارہ کوشش کریں یا تفصیلات خود لکھیں۔
+The receipt could not be read. Try again, or retake the photo.|رسید پڑھی نہیں جا سکی۔ دوبارہ کوشش کریں یا نئی تصویر لیں۔
 Goals|اہداف
 Charts|چارٹ
 Overview|جائزہ

@@ -61,10 +61,10 @@
     <link rel="stylesheet" href="assets/css/theme.css" />
     <link rel="stylesheet" href="assets/css/details.css" />
     <link rel="stylesheet" href="assets/css/money.css" />
+    <link rel="stylesheet" href="assets/css/scanner.css" />
     <link rel="stylesheet" href="assets/css/mobile.css" />
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@4/dist/tesseract.min.js"></script>
     <link rel="manifest" href="manifest.webmanifest" />
     <meta name="theme-color" content="#091211" />
     <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png" />
@@ -726,57 +726,54 @@
     <div class="modal" id="receiptScannerModal">
       <div class="modal-content">
         <div class="modal-header">
-          <h2 class="modal-title">📷 Scan Receipt</h2>
-          <button class="close-btn" id="closeScannerBtn">
-            <i class="fas fa-times"></i>
+          <h2 class="modal-title">Scan Receipt</h2>
+          <button type="button" class="close-btn" id="closeScannerBtn" aria-label="Close">
+            <i class="fas fa-times" aria-hidden="true"></i>
           </button>
         </div>
+        <p id="scanMessage" role="status" aria-live="polite">Fit the whole receipt inside the frame.</p>
         <div class="camera-preview" id="cameraPreview">
-          <video id="cameraVideo" autoplay playsinline></video>
-          <div class="camera-controls">
-            <button class="capture-btn" id="captureBtn">
-              <i class="fas fa-camera"></i>
+          <video id="cameraVideo" autoplay playsinline muted></video>
+          <div class="scan-guide" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+          <ul id="scanChecks">
+            <li data-check="light">Light</li>
+            <li data-check="glare">No glare</li>
+            <li data-check="focus">Sharp</li>
+            <li data-check="frame">In frame</li>
+          </ul>
+          <div class="scan-controls">
+            <label class="scan-toggle"><input type="checkbox" id="scanAuto" /> Auto</label>
+            <button type="button" class="capture-btn" id="captureBtn" aria-label="Take the photo">
+              <span><i class="fas fa-camera" aria-hidden="true"></i></span>
+            </button>
+            <button type="button" id="scanTorch" aria-pressed="false" hidden>
+              <i class="fas fa-bolt" aria-hidden="true"></i> Torch
             </button>
           </div>
         </div>
-        <div style="text-align: center; margin: 20px 0">
-          <span style="color: var(--text-secondary)">OR</span>
-        </div>
-        <div style="margin-bottom: 20px">
-          <label for="receiptUpload" class="form-label"
-            >Upload Receipt Image</label
-          ><input
-            type="file"
-            id="receiptUpload" aria-label="Upload a receipt image"
-            accept="image/*"
-            class="form-input"
-          />
-        </div>
-        <img
-          id="receiptPreview"
-          class="receipt-preview"
-          alt="Receipt preview"
-        />
+        <p class="scan-tips">Lay the receipt flat on a dark surface, in good light.</p>
+        <img id="receiptPreview" class="receipt-preview" alt="Receipt preview" />
+        <ul id="scanWarnings" hidden></ul>
+        <div id="scanProgress" role="progressbar" aria-label="Reading the receipt" aria-valuemin="0" aria-valuemax="100" hidden><i></i></div>
         <div id="ocrResults" class="ocr-results" style="display: none">
-          <h4 style="margin-bottom: 15px">Extracted Information</h4>
           <div id="ocrData"></div>
         </div>
+        <label class="btn btn-secondary" id="scanUpload">
+          <i class="fas fa-image" aria-hidden="true"></i> Upload a photo instead
+          <input type="file" id="receiptUpload" aria-label="Upload a receipt image" accept="image/*" />
+        </label>
         <div class="modal-actions" id="scannerActions">
-          <button
-            type="button"
-            class="btn btn-secondary"
-            id="processReceiptBtn"
-            style="display: none"
-          >
-            <i class="fas fa-magic"></i> Process Receipt
+          <button type="button" class="btn btn-secondary" id="scanRetake" hidden>
+            <i class="fas fa-camera" aria-hidden="true"></i> Retake
           </button>
-          <button
-            type="button"
-            class="btn btn-primary"
-            id="useExtractedDataBtn"
-            style="display: none"
-          >
-            <i class="fas fa-check"></i> Use Extracted Data
+          <button type="button" class="btn btn-secondary" id="scanRotate" hidden>
+            <i class="fas fa-rotate-right" aria-hidden="true"></i> Rotate
+          </button>
+          <button type="button" class="btn btn-primary" id="processReceiptBtn" style="display: none">
+            <i class="fas fa-magic" aria-hidden="true"></i> Process Receipt
+          </button>
+          <button type="button" class="btn btn-primary" id="useExtractedDataBtn" style="display: none">
+            <i class="fas fa-check" aria-hidden="true"></i> Use these details
           </button>
         </div>
       </div>
@@ -1156,6 +1153,7 @@
     <script src="assets/js/app/app-import.js"></script>
     <script src="assets/js/app/app-expenses.js"></script>
     <script src="assets/js/app/app-features.js"></script>
+    <script src="assets/js/app/app-receipt.js"></script>
     <script src="assets/js/app/app-scanner.js"></script>
     <script src="assets/js/app/app-events.js"></script>
     <script src="assets/js/app/app-loans.js"></script>

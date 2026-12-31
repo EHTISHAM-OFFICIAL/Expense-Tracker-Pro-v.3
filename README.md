@@ -25,7 +25,7 @@ A browser-based personal expense management application built with HTML, CSS, va
 - Installable on phones and desktops; with "Keep me signed in" it opens without a connection and syncs your changes later
 - Optional PIN lock for this device
 - Urdu, right to left (menus, buttons, headings and forms; many longer sentences are still English)
-- Receipt scanning with OCR
+- Receipt scanning: a guided camera that warns about light, glare, blur and framing, reads the receipt on your device (needs internet the first time) and lets you check the shop, total, date and items before saving
 - Data import and export
 - Currency and theme preferences
 - Firebase-backed accounts and cloud data synchronization

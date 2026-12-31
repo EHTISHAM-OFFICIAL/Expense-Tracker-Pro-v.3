@@ -64,6 +64,7 @@
         [/^Spent in (.+)$/, y => `${keep(y)} کا خرچ`],
         [/^Until (.+)$/, d => `${translate(d)} تک`],
         [/^(.+) moved to savings$/, a => `${keep(a)} بچت میں منتقل`],
+        [/^Items found \((\d+)\)$/, n => `ملی ہوئی اشیا (${n})`],
         [/^left in your balance for the last day$/, () => 'آخری دن کے لیے آپ کے پاس باقی رقم'],
         [/^safe to spend a day, from your balance$/, () => 'آپ کی رقم سے روزانہ خرچ کی محفوظ حد'],
         [/^At your recent (.+) a day, it lasts\.$/, a => `حالیہ ${keep(a)} روزانہ خرچ سے رقم کافی رہے گی۔`],
