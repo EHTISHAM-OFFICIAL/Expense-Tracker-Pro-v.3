@@ -13,7 +13,8 @@ A browser-based personal expense management application built with HTML, CSS, va
 - Made for students too: pocket money, Eidi, scholarship, stipend and tutoring as income sources, weekly or monthly regular income, and an "I am a" choice that puts your usual sources and goal ideas first
 - One-tap quick saving with undo, goal templates, monthly saving streak and badges
 - History for any year, all time or custom dates
-- Settings for balance, financial year, targets, backup, restore and resets
+- Settings for balance, financial year, targets, backup (with an optional password), restore and resets
+- Monthly recap and year in review as a picture you can save or share
 - Savings challenges
 - Quick add: a floating + button that records a usual purchase in two taps, with undo
 - Reminders on the dashboard for loans, recurring payments, savings plans and streaks
@@ -152,6 +153,7 @@ Nothing is reset or deleted when a year starts. "This year" totals are worked ou
 ## Backup, restore and reset
 
 - A JSON backup (version 3) holds expenses, income, savings, loans, recurring payments, challenges, budget, currency and money settings. CSV, Excel and text exports hold expenses only.
+- **Download with password** locks the file with AES-256-GCM, using a key made from the password with PBKDF2-SHA256 (600,000 rounds). The password is not stored, so it cannot be recovered. Other downloads, including the automatic one before a reset or replace, are not locked.
 - Restore can merge (no duplicates) or replace. Parts missing from an older backup are left as they are.
 - A reset needs a connection, uploads pending changes, downloads a backup and asks for a typed phrase.
   - A past year: that year's records are removed; balances today stay the same.

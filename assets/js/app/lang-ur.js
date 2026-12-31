@@ -579,4 +579,22 @@ Months|مہینے
 All-time figures|اب تک کے اعداد
 Budget|بجٹ
 Sections of this page|اس صفحے کے حصے
+Download with password|پاس ورڈ کے ساتھ ڈاؤن لوڈ کریں
+The file can only be opened with this password. It is not saved anywhere and nobody can reset it, so a forgotten password means the file cannot be restored.|یہ فائل صرف اسی پاس ورڈ سے کھلے گی۔ پاس ورڈ کہیں محفوظ نہیں ہوتا اور کوئی اسے دوبارہ نہیں بنا سکتا، اس لیے پاس ورڈ بھول گئے تو فائل بحال نہیں ہو گی۔
+Password|پاس ورڈ
+Repeat password|پاس ورڈ دوبارہ لکھیں
+Download|ڈاؤن لوڈ کریں
+Use at least 8 characters.|کم از کم 8 حروف رکھیں۔
+The two passwords are not the same.|دونوں پاس ورڈ ایک جیسے نہیں۔
+Protected backup downloaded.|پاس ورڈ والا بیک اپ ڈاؤن لوڈ ہو گیا۔
+Open protected backup|پاس ورڈ والا بیک اپ کھولیں
+This backup is locked. Enter the password it was saved with. Nothing changes until you choose how to restore it.|یہ بیک اپ بند ہے۔ وہ پاس ورڈ لکھیں جس سے اسے محفوظ کیا تھا۔ بحال کرنے کا طریقہ چننے تک کچھ نہیں بدلے گا۔
+Open backup|بیک اپ کھولیں
+That password did not open the file. Check it and try again.|اس پاس ورڈ سے فائل نہیں کھلی۔ پاس ورڈ دیکھ کر دوبارہ کوشش کریں۔
+This file is damaged or incomplete. Nothing was imported.|یہ فائل خراب یا نامکمل ہے۔ کچھ درآمد نہیں ہوا۔
+This browser cannot lock or open protected backups here. Try an up-to-date browser over https.|یہ براؤزر یہاں پاس ورڈ والا بیک اپ نہیں بنا یا کھول سکتا۔ https پر تازہ براؤزر آزمائیں۔
+Year in review|سالانہ جائزہ
+Recap|جائزہ
+Whole year|پورا سال
+The whole year in one picture|پورا سال ایک تصویر میں
 `;

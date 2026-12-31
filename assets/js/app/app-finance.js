@@ -447,13 +447,10 @@
         };
     };
 
-    // ---- One month in a few figures. `month` is YYYY-MM, `today` is YYYY-MM-DD ----
-    const recap = (data, month, today) => {
-        const range = { from: `${month}-01`, to: `${month}-31` };
+    // ---- What stands out between two dates. `today` is YYYY-MM-DD ----
+    const highlights = (data, range, today) => {
         const spending = data.expenses.filter(e => inRange(e.date, range));
         const totals = periodTotals(data, range);
-        const before = shiftMonth(month, -1);
-        const previous = money(total(data.expenses.filter(e => (e.date || '').slice(0, 7) === before), e => e.amount));
 
         const group = (key, label) => {
             const groups = new Map();
@@ -474,21 +471,48 @@
 
         // Only days you could have recorded something: from your first record, up to today
         const first = recordDates(data).reduce((a, b) => (a && a < b ? a : b), '');
-        const [year, number] = month.split('-').map(Number);
-        const current = month === today.slice(0, 7);
-        const last = month > today.slice(0, 7) ? 0 : current ? Number(today.slice(8)) : new Date(year, number, 0).getDate();
-        const start = !first || first > range.to ? last + 1 : first > range.from ? Number(first.slice(8)) : 1;
-        const days = Math.max(0, last - start + 1);
-        const spentOn = new Set(spending.map(e => Number(e.date.slice(8))).filter(day => day >= start && day <= last));
+        const start = first > range.from ? first : range.from;
+        const end = today < range.to ? today : range.to;
+        const days = first && start <= end ? daysBetween(start, end) + 1 : 0;
+        const spentOn = new Set(spending.map(e => e.date).filter(date => date >= start && date <= end));
 
         return {
-            month, current, totals, previous,
-            change: previous ? Math.round((totals.expenses - previous) / previous * 100) : null,
-            count: spending.length,
+            totals, count: spending.length,
             categories: categories.map(c => ({ ...c, share: totals.expenses ? Math.round(c.total / totals.expenses * 100) : 0 })),
             habit, days, noSpendDays: days - spentOn.size,
             biggest: biggest && { name: biggest.description, amount: biggest.amount, date: biggest.date },
             empty: !spending.length && !totals.income && !totals.deposited && !totals.withdrawn
+        };
+    };
+
+    const monthEnd = month => `${month}-${pad(new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0).getDate())}`;
+    const percentChange = (now, before) => (before ? Math.round((now - before) / before * 100) : null);
+
+    // ---- One month in a few figures. `month` is YYYY-MM ----
+    const recap = (data, month, today) => {
+        const found = highlights(data, { from: `${month}-01`, to: monthEnd(month) }, today);
+        const before = shiftMonth(month, -1);
+        const previous = money(total(data.expenses.filter(e => (e.date || '').slice(0, 7) === before), e => e.amount));
+        return {
+            month, current: month === today.slice(0, 7), previous,
+            change: percentChange(found.totals.expenses, previous), ...found
+        };
+    };
+
+    // ---- A whole year, which may start in any month ----
+    const yearReview = (data, year, startMonth, today) => {
+        const range = yearRange(year, startMonth);
+        const found = highlights(data, range, today);
+        const previous = periodTotals(data, yearRange(year - 1, startMonth)).expenses;
+        const months = Array.from({ length: 12 }, (_, i) => {
+            const month = shiftMonth(range.from.slice(0, 7), i);
+            const { expenses, income, saved } = periodTotals(data, { from: `${month}-01`, to: monthEnd(month) });
+            return { month, expenses, income, saved };
+        });
+        const biggestMonth = months.reduce((best, m) => (m.expenses > (best?.expenses || 0) ? m : best), null);
+        return {
+            year, current: inRange(today, range), previous, months, biggestMonth,
+            change: percentChange(found.totals.expenses, previous), ...found
         };
     };
 
@@ -503,7 +527,7 @@
         DEFAULTS, SOURCES, SEMESTER_COSTS, clean, runway, semesterPlan, splitShares, daysBetween,
         cents, money, ALL_TIME, yearOf, yearRange, yearLabel, inRange, periodRange, shiftMonth, monthsBetween,
         goalEffect, goalBalance, savingsTotal, overdraft, loanFlows, openBalances, position, periodTotals,
-        monthly, recap, years, goalProgress, contributionId, nextContribution, planReset
+        monthly, recap, yearReview, years, goalProgress, contributionId, nextContribution, planReset
     };
     root.Finance = Finance;
     if (typeof module !== 'undefined') module.exports = Finance;

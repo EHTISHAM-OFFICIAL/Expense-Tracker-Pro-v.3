@@ -96,8 +96,9 @@ EnhancedExpenseTracker.prototype.refreshData = function() {
     }, 500);
 };
 
-EnhancedExpenseTracker.prototype.exportData = function(format) {
-    const exportData = {
+// What a JSON backup holds, as text
+EnhancedExpenseTracker.prototype.backupText = function() {
+    return JSON.stringify({
         expenses: this.expenses,
         recurringExpenses: this.recurringExpenses,
         loans: this.loans,
@@ -111,13 +112,15 @@ EnhancedExpenseTracker.prototype.exportData = function(format) {
         exportDate: new Date().toISOString(),
         totalExpenses: this.expenses.reduce((sum, exp) => sum + exp.amount, 0),
         version: '3.0'
-    };
-    
+    }, null, 2);
+};
+
+EnhancedExpenseTracker.prototype.exportData = function(format) {
     const filename = `expense_tracker_${localDate()}`;
     
     switch(format) {
         case 'json':
-            this.downloadFile(JSON.stringify(exportData, null, 2), `${filename}.json`, 'application/json');
+            this.downloadFile(this.backupText(), `${filename}.json`, 'application/json');
             break;
         case 'csv':
             const csv = this.convertToCSV(this.expenses);

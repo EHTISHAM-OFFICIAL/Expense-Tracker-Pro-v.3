@@ -39,3 +39,35 @@ test('a month with nothing, or before any record, is empty', () => {
     assert.equal(r.habit, null);
     assert.equal(r.biggest, null);
 });
+
+test('a year review adds up twelve months and compares with the year before', () => {
+    const r = Finance.yearReview({ ...data, expenses: [...data.expenses, spend('2025-03-01', 1000)] }, 2026, 1, '2027-01-01');
+    assert.equal(r.totals.expenses, 1249);
+    assert.equal(r.previous, 1000);
+    assert.equal(r.change, 25);
+    assert.equal(r.current, false);
+    assert.equal(r.months.length, 12);
+    assert.equal(r.months[0].month, '2026-01');
+    assert.equal(r.months[10].expenses, 150);
+    assert.equal(r.biggestMonth.month, '2026-12');
+    assert.equal(r.days, 365);
+    assert.equal(r.noSpendDays, 361);
+});
+
+test('a year review follows the month the financial year starts in', () => {
+    const r = Finance.yearReview(data, 2026, 11, '2026-12-15');
+    assert.equal(r.months[0].month, '2026-11');
+    assert.equal(r.months[11].month, '2027-10');
+    assert.equal(r.totals.expenses, 1149);
+    assert.equal(r.previous, 100);
+    assert.equal(r.current, true);
+    assert.equal(r.days, 45);
+});
+
+test('a year with nothing in it has no biggest month', () => {
+    const r = Finance.yearReview(data, 2024, 1, '2027-01-01');
+    assert.equal(r.biggestMonth, null);
+    assert.equal(r.change, null);
+    assert.equal(r.days, 0);
+    assert.equal(r.empty, true);
+});

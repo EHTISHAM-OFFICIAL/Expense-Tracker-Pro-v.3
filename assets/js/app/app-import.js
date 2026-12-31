@@ -370,11 +370,8 @@ EnhancedExpenseTracker.prototype.importData = function(file) {
             const content = String(reader.result).replace(/^\uFEFF/, '');
             const looksLikeJson = /^\s*[[{]/.test(content);
             const raw = looksLikeJson ? JSON.parse(content) : this.parseCSV(content);
-            if (!raw || (!Array.isArray(raw) && !Array.isArray(raw.expenses))) {
-                alert('Invalid file format. Please upload a JSON or CSV export file.');
-                return;
-            }
-            this.showImportConfirmation(this.checkImport(raw));
+            if (Backup.isProtected(raw)) return this.askBackupPassword(raw);
+            this.reviewImport(raw);
         } catch (error) {
             console.error('Import error:', error);
             alert(error instanceof SyntaxError ? 'This JSON file is damaged or incomplete. Nothing was imported.' : error.message);
@@ -382,6 +379,15 @@ EnhancedExpenseTracker.prototype.importData = function(file) {
     };
     reader.onerror = () => alert('Error reading file.');
     reader.readAsText(file);
+};
+
+// Checks what a file holds and shows it before anything changes
+EnhancedExpenseTracker.prototype.reviewImport = function(raw) {
+    if (!raw || (!Array.isArray(raw) && !Array.isArray(raw.expenses))) {
+        alert('Invalid file format. Please upload a JSON or CSV export file.');
+        return;
+    }
+    this.showImportConfirmation(this.checkImport(raw));
 };
 
 EnhancedExpenseTracker.prototype.showImportConfirmation = function(checked) {

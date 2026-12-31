@@ -78,6 +78,7 @@
         [/^(\d+) months in a row$/, n => `${n} مہینے مسلسل`],
         [/^(.+) left of (.+)$/, (a, b) => `${keep(b)} میں سے ${keep(a)} باقی`],
         [/^left of (.+)$/, a => `${keep(a)} میں سے باقی`],
+        [/^Your (.+) in review is ready$/, y => `آپ کا ${keep(y)} کا سالانہ جائزہ تیار ہے`],
         [/^Show more \((\d+) left\)$/, n => `مزید دکھائیں (${n} باقی)`],
         [/^Save targets for (.+)$/, y => `${keep(y)} کے ہدف محفوظ کریں`],
         [/^(\d+) recorded transactions$/, n => `${n} درج اندراجات`],
@@ -116,7 +117,7 @@
 
     // What people typed themselves is left exactly as written
     const OWN = '[translate="no"], script, style, textarea, .expense-description, .recent-description, .dp-bar-label, .up-name, .freq-name, .tl-name, .ch-desc, .sv-note, .sv-goal h3, .qa-usual b';
-    const ATTRIBUTES = ['placeholder', 'title', 'aria-label'];
+    const ATTRIBUTES = ['placeholder', 'title', 'aria-label', 'label'];
 
     const text = node => {
         const parent = node.parentElement;

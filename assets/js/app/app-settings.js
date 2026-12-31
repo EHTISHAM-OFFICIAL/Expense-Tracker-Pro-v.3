@@ -152,6 +152,7 @@
             const tracker = window.tracker;
             if (act === 'balance') tracker.openBalanceForm();
             if (act === 'backup') { tracker.exportData('json'); tracker.showNotice('Backup downloaded.'); }
+            if (act === 'backup-locked') tracker.openProtectedBackup();
             if (act === 'restore') document.getElementById('stRestore').click();
             if (act === 'reset-current') tracker.openYearReset(tracker.currentYear());
             if (act === 'reset-year') tracker.openYearReset(Number(document.getElementById('stResetYear').value));
@@ -237,6 +238,7 @@
                     <p class="st-note">A backup holds expenses, income, savings, loans, recurring payments, challenges and money settings. Restoring lets you merge it with what you have or replace it.</p>
                     <div class="st-buttons">
                         <button type="button" class="btn btn-primary" data-act="backup"><i class="fas fa-download" aria-hidden="true"></i> Download backup</button>
+                        <button type="button" class="btn btn-secondary" data-act="backup-locked"><i class="fas fa-lock" aria-hidden="true"></i> Download with password</button>
                         <button type="button" class="btn btn-secondary" data-act="restore"><i class="fas fa-upload" aria-hidden="true"></i> Restore from file</button>
                         <input type="file" id="stRestore" accept=".json,.csv" hidden aria-label="Backup file">
                     </div>

@@ -146,6 +146,7 @@
                 <div><h1>History</h1><p>Every year stays here. A new year starts its totals at zero without removing anything.</p></div>
                 <div class="rcp-head-actions">
                     <button type="button" class="btn btn-secondary" data-recap><i class="fas fa-image" aria-hidden="true"></i> Monthly recap</button>
+                    <button type="button" class="btn btn-secondary" data-recap="year"><i class="fas fa-calendar-check" aria-hidden="true"></i> Year in review</button>
                     <button type="button" class="btn btn-primary" data-act="income"><i class="fas fa-plus" aria-hidden="true"></i> ${this.incomeVerb()}</button>
                 </div>
             </header>

@@ -59,6 +59,14 @@
         if (day <= 7 && this.expenses.some(e => e.date?.startsWith(previous))) {
             add(`recap:${previous}`, 8, 'fa-image', `Your ${this.monthName(previous)} recap is ready`, 'See it and save it as a picture', 'recap');
         }
+        // Through the first month of a new year, offer the one that just ended
+        const start = this.finance.fyStartMonth;
+        const finished = this.currentYear() - 1;
+        const range = Finance.yearRange(finished, start);
+        const firstMonth = Finance.yearRange(this.currentYear(), start).from.slice(0, 7);
+        if (today.startsWith(firstMonth) && this.expenses.some(e => e.date >= range.from && e.date <= range.to)) {
+            add(`review:${finished}`, 9, 'fa-calendar-check', `Your ${this.yearName(finished)} in review is ready`, 'The whole year in one picture', 'review');
+        }
         return list.sort((a, b) => a.days - b.days);
     };
 
@@ -79,7 +87,10 @@
             box.setAttribute('aria-label', 'Reminders');
             box.addEventListener('click', event => {
                 const open = event.target.closest('[data-open]');
-                if (open) return open.dataset.open === 'recap' ? this.openRecap() : this.switchPage(open.dataset.open);
+                if (open) {
+                    if (open.dataset.open === 'review') return this.openRecap('year');
+                    return open.dataset.open === 'recap' ? this.openRecap() : this.switchPage(open.dataset.open);
+                }
                 if (event.target.closest('[data-more]')) { this.allReminders = !this.allReminders; return this.renderReminders(); }
                 const hide = event.target.closest('[data-hide]');
                 if (!hide) return;

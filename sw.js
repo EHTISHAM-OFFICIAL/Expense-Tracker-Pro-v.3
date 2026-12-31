@@ -1,7 +1,7 @@
 // sw.js — Lets the installed app open quickly and without a connection.
 // It stores app files and public libraries only. Account data and sign-in
 // requests go straight to Firebase and are never stored here.
-const CACHE = 'etp-v4';
+const CACHE = 'etp-v5';
 const SHELL = [
     './',
     'index.html',
@@ -46,6 +46,7 @@ const SHELL = [
     'assets/js/app/lang-ur.js',
     'assets/js/app/app-offline.js',
     'assets/js/app/app-recap.js',
+    'assets/js/app/app-backup.js',
     'assets/js/app/app-recurring.js',
     'assets/js/app/app-reminders.js',
     'assets/js/app/app-savings.js',
