@@ -16,10 +16,10 @@ body.theme-dark {
   color-scheme: dark;
 }
 body.theme-light {
-  --bg-primary: #edf2f0; --bg-secondary: #ffffff; --bg-tertiary: #e4edea;
+  --bg-primary: #e3ece8; --bg-secondary: #ffffff; --bg-tertiary: #d9e6e1;
   --text-primary: #0c1d18; --text-secondary: #364c45; --text-muted: #546a63;
   --accent-1: #08724f; --accent-2: #0f6b70; --accent-3: #1d5fb8;
-  --border-color: rgba(12, 56, 42, 0.13); --border-strong: rgba(12, 56, 42, 0.26);
+  --border-color: rgba(12, 56, 42, 0.2); --border-strong: rgba(12, 56, 42, 0.34);
   --success: #08724f; --warning: #8a4f00; --error: #bd2f25;
   --on-accent: #ffffff; --on-warning: #ffffff; --on-error: #ffffff;
   --gradient-1: linear-gradient(135deg, #0a8259, #0b6b66);
@@ -100,9 +100,9 @@ body .an-head p, body .ch-head p, body .rc-head p, body .ln-head p { font-size: 
 body .card .card-title, body .mc-card h2, body .ci-card h2,
 body #dashboardPage .card-title, body #analyticsPage .card-title {
   font-family: var(--font-display); font-size: 17px; font-weight: 700; letter-spacing: -0.015em;
-  text-transform: capitalize; color: var(--text-primary);
+  color: var(--text-primary);
 }
-body .ch-section, body .rc-section, body .ln-section, body .modal-title { font-family: var(--font-display); text-transform: capitalize; }
+body .ch-section, body .rc-section, body .ln-section, body .modal-title { font-family: var(--font-display); }
 body .ch-section, body .rc-section, body .ln-section { font-size: 19px; font-weight: 700; letter-spacing: -0.02em; margin-top: 32px; }
 
 /* Small labels: capitals, bold, spaced */
@@ -113,7 +113,7 @@ body .cal-head, body .bill-head {
 }
 body .summary dt, body .qs-label, body .an-stats .pattern-stat-label, body .ln-total > span,
 body .year-total > span, body .form-label, body #dashboardPage .filter-label { color: var(--text-secondary); }
-body .cal-head, body .bill-head { font-size: 11px; color: var(--text-muted); }
+body .cal-head, body .bill-head { font-size: 12px; color: var(--text-muted); }
 
 /* Readable sizes for supporting text */
 body .card-note, body .mc-headline, body .cal-readout, body .bill-readout, body .ch-desc, body .ch-note,
@@ -173,8 +173,8 @@ body .nav-tab.active { background: var(--gradient-1); color: var(--on-accent); b
 body .nav-tab i { margin-right: 4px; }
 body #dashboardPage .logo-icon { width: 44px; height: 44px; font-size: 19px; border-radius: 14px; background: var(--gradient-1); color: var(--on-accent); box-shadow: 0 8px 18px color-mix(in srgb, var(--accent-1) 30%, transparent); }
 body #dashboardPage .logo-text { font-size: 23px; letter-spacing: -0.035em; }
-body #dashboardPage .header .btn-secondary { background: transparent; border-color: transparent; font-weight: 700; }
-body #dashboardPage .header .btn-secondary:hover { background: var(--bg-secondary); border-color: var(--border-color); color: var(--text-primary); }
+body #appHeader.header .btn-secondary { background: transparent; border-color: transparent; font-weight: 700; }
+body #appHeader.header .btn-secondary:hover { background: var(--bg-secondary); border-color: var(--border-color); color: var(--text-primary); }
 
 /* ===== Buttons, inputs, menus ===== */
 body .btn { font-weight: 700; border-radius: 12px; }
@@ -241,23 +241,23 @@ body .swatch-sunset { --a: #c8430c; --b: #bd1c64; }
 @media (max-width: 768px) {
   body[class^="theme-"] { font-size: 14.5px; }
   body .nav-tabs { margin: 0; padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.14); gap: 2px; }
-  body .nav-tab { font-size: 11px; padding: 7px 0; letter-spacing: 0; }
+  body .nav-tab { font-size: 12px; padding: 7px 0; letter-spacing: 0; }
   body .nav-tab i { margin: 0; font-size: 16px; }
   body #dashboardPage .logo-text { font-size: 20px; }
   body #dashboardPage .card, body #analyticsPage .card, body .mc-card, body .ci-card, body .ch-card, body .ln-card { padding: 18px 16px; border-radius: 18px; }
   body .hero { padding: 24px 20px; border-radius: 22px; }
   body .hero dd { font-size: 18px; }
-  body .hero dt { font-size: 10.5px; letter-spacing: 0.06em; }
+  body .hero dt { font-size: 12px; letter-spacing: 0.06em; }
   body .summary > div { padding: 14px 16px; }
   body .summary dd { font-size: 17px; }
   body .qs-tile { padding: 14px; }
   body .qs-tile strong { font-size: 20px; }
-  body .summary dt, body .qs-label, body .an-stats .pattern-stat-label { font-size: 11px; letter-spacing: 0.06em; }
+  body .summary dt, body .qs-label, body .an-stats .pattern-stat-label { font-size: 12px; letter-spacing: 0.06em; }
   body .modal .modal-content, body #expenseModal .modal-content { padding: 20px 16px; border-radius: 20px; }
-  body .category-chips button { font-size: 11px; }
+  body .category-chips button { font-size: 12px; }
 }
 @media (max-width: 480px) { body .category-chips button { font-size: clamp(8.5px, 2.45vw, 10px); font-weight: 700; letter-spacing: -0.03em; overflow-wrap: normal; } }
-@media (max-width: 360px) { body .hero .hero-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } body .category-chips { grid-template-columns: repeat(3, minmax(0, 1fr)); } body .category-chips button { font-size: 10px; } }
+@media (max-width: 360px) { body .hero .hero-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } body .category-chips { grid-template-columns: repeat(3, minmax(0, 1fr)); } body .category-chips button { font-size: 12px; } }
 
 /* Notes inside card titles keep their own case */
 body .card-title span:not(.badge), body .ci-card h2 span, body .ln-section span { text-transform: none; }

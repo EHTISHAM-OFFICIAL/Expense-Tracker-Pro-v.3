@@ -106,5 +106,6 @@
         button.innerHTML = '<i class="fas fa-plus" aria-hidden="true"></i>';
         button.addEventListener('click', () => window.tracker?.openQuickAdd());
         document.body.appendChild(button);
+        document.getElementById('quickAddBtn')?.addEventListener('click', () => window.tracker?.openQuickAdd());
     });
 })();

@@ -1,0 +1,20 @@
+const H=require('./h'),assert=require('assert');
+const results=[];
+const t=async(name,fn)=>{try{await fn();results.push('PASS '+name)}catch(e){results.push('FAIL '+name+': '+e.message.split('\n').slice(0,4).join(' | '))}};
+const sub={};const put=(n,r)=>sub[`users/u/${n}/${r.id}`]=r;
+put('expenses',{id:1,date:'2026-01-05',amount:200,category:'food',description:'Lunch',paymentMethod:'cash'});
+put('savingsGoals',{id:1,name:'Laptop',category:'Laptop',target:1000,status:'active',createdAt:'a'});
+put('savingsTransactions',{id:2,goalId:1,type:'deposit',amount:100,date:'2026-01-06',category:'',note:''});
+(async()=>{
+const h=await H(8779);
+const p=await h.fresh({schemaVersion:2,currency:'PKR',finance:{lastYearSeen:new Date().getFullYear(),setupDone:true}},sub);await p.setViewportSize({width:390,height:800});await h.ready(p);
+const go=async page=>{await p.evaluate(x=>tracker.switchPage(x),page);await p.waitForTimeout(400)};
+const tab=name=>p.locator('.page.active .sec-tabs button',{hasText:name}).click();
+await t('savings on a phone shows one section at a time',async()=>{await go('savings');assert.ok(await p.isVisible('.sv-goals'));assert.ok(!(await p.isVisible('#svLog')));await tab('History');assert.ok(await p.isVisible('#svLog'));assert.ok(!(await p.isVisible('.sv-goals')))});
+await t('the chosen section survives a redraw',async()=>{await p.evaluate(()=>tracker.renderSavings());await p.waitForTimeout(200);assert.ok(await p.isVisible('#svLog'));assert.ok(!(await p.isVisible('.sv-goals')))});
+await t('a goal\'s History button brings that section forward',async()=>{await tab('Goals');await p.locator('.sv-goal [data-act="log"]').click();await p.waitForTimeout(300);assert.ok(await p.isVisible('#svLog'))});
+await t('history and analytics have their sections',async()=>{await go('history');await tab('Records');assert.ok(await p.isVisible('#hsList'));assert.ok(!(await p.isVisible('.hs-hero')));await go('analytics');await tab('Advice');assert.ok(await p.isVisible('#adviceSection'));assert.ok(!(await p.isVisible('#monthlyChart')))});
+await t('the + sits in the bottom bar and the name stays on every page',async()=>{const fab=await p.locator('#quickFab').boundingBox(),nav=await p.locator('.nav-tabs').boundingBox();assert.ok(fab.y>=nav.y-4&&fab.y+fab.height<=800);assert.ok(await p.isVisible('#appHeader .logo-text'));assert.ok(!(await p.isVisible('#themeBtn')))});
+await t('wide screens show everything, without tabs or the floating +',async()=>{await p.setViewportSize({width:1360,height:900});await go('savings');assert.ok(!(await p.isVisible('.sec-tabs')));assert.ok(await p.isVisible('.sv-goals'));assert.ok(await p.isVisible('#svLog'));assert.ok(!(await p.isVisible('#quickFab')));assert.ok(await p.isVisible('#quickAddBtn'))});
+console.log(results.join('\n'));if(results.some(r=>r.startsWith('FAIL'))||h.errs.length)process.exitCode=1;console.log('page errors:',h.errs);await h.b.close();h.srv.close();
+})();

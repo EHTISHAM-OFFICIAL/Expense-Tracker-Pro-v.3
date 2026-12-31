@@ -13,7 +13,7 @@ put('recurringExpenses',{id:700,description:'Mobile package',amount:900,category
 put('savingsGoals',{id:1,name:'Laptop',category:'Laptop',target:1000,targetDate:ago(-20),status:'active',createdAt:'a'});
 (async()=>{
 const h=await H(8774);
-const p=await h.fresh({schemaVersion:2,currency:'PKR',finance:{lastYearSeen:now.getFullYear()}},sub);await h.ready(p);
+const p=await h.fresh({schemaVersion:2,currency:'PKR',finance:{lastYearSeen:now.getFullYear()}},sub);await p.setViewportSize({width:390,height:800});await h.ready(p); // the + button is for phones
 const state=()=>p.evaluate(()=>({n:tracker.expenses.length,first:tracker.expenses[0],cloud:Object.values(JSON.parse(localStorage.getItem('__sub'))).length,keys:Object.keys(JSON.parse(localStorage.getItem('__sub'))).filter(k=>k.includes('/expenses/')).length}));
 const wait=()=>p.waitForTimeout(900);
 await t('usual items come from the last 90 days, most frequent first, with last price',async()=>{const u=await p.evaluate(()=>tracker.usualExpenses());assert.equal(u[0].description,'Canteen lunch');assert.equal(u[0].amount,200);assert.equal(u[0].count,3);assert.ok(!u.some(x=>x.description==='Old thing'))});

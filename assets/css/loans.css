@@ -14,7 +14,7 @@
 
 .ln-section { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; font-size: 16px; font-weight: 700; margin: 26px 0 12px; }
 .ln-section span { font-size: 13px; font-weight: 600; color: var(--text-secondary); }
-.ln-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: 16px; align-items: start; }
+.ln-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 16px; align-items: start; }
 .ln-card { background: var(--bg-secondary); border: 1px solid var(--glass-border); border-radius: 18px; padding: 20px; min-width: 0; }
 
 .ln-top { display: flex; align-items: center; gap: 12px; }

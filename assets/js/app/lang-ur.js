@@ -512,4 +512,13 @@ Description|تفصیل
 Create Challenge|چیلنج بنائیں
 Upload a receipt image|رسید کی تصویر اپلوڈ کریں
 Upload Receipt Image|رسید کی تصویر اپلوڈ کریں
+Goals|اہداف
+Charts|چارٹ
+Overview|جائزہ
+Advice|مشورے
+Summary|خلاصہ
+Months|مہینے
+All-time figures|اب تک کے اعداد
+Budget|بجٹ
+Sections of this page|اس صفحے کے حصے
 `;

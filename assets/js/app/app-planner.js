@@ -30,7 +30,7 @@
 
     EET.renderRunway = function () {
         if (!this.cloudReady) return;
-        const after = document.getElementById('moneyOverview') || document.querySelector('#dashboardPage .summary');
+        const after = document.getElementById('moneyOverview') || document.querySelector('#dashboardPage .all-time');
         if (!after) return;
         let box = document.getElementById('runway');
         if (!box) {
@@ -68,7 +68,7 @@
         box.classList.toggle('short', !r.enough);
         box.innerHTML = `
             <div class="card-header"><h2 class="card-title">${title}</h2><span class="card-note">${r.days} day${r.days === 1 ? '' : 's'}</span></div>
-            <p class="rw-big"><strong>${amount(r.perDay)}</strong> <span>safe to spend a day, from your balance</span></p>
+            <p class="rw-big"><strong>${amount(r.perDay)}</strong> <span>${r.days === 1 ? 'left in your balance for the last day' : 'safe to spend a day, from your balance'}</span></p>
             <p class="rw-verdict">${verdict}</p>
             <p class="rw-note">Balance ${amount(r.available)}${aside.map(([label, value]) => `, less ${amount(value)} for ${label}`).join('')}.
                 ${end.income ? '' : `<button type="button" data-act="regular">Add when your ${name} arrives</button>`}</p>`;

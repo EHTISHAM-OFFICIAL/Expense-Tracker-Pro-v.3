@@ -120,7 +120,7 @@
     const CARDS = {
         dashboard: {
             reminders: ['Reminders', page => page.querySelector('#reminders')],
-            figures: ['Key figures', page => page.querySelector('.summary')],
+            figures: ['Key figures', page => page.querySelector('.all-time')],
             money: ['Your money', page => page.querySelector('#moneyOverview')],
             runway: ['Will it last', page => page.querySelector('#runway')],
             chart: ['This month, day by day', page => page.querySelector('.mc-card')],

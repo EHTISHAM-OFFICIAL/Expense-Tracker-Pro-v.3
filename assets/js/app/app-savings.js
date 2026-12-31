@@ -405,7 +405,7 @@
                     resume: () => tracker.setGoalStatus(id, 'active'),
                     complete: () => tracker.setGoalStatus(id, 'completed'),
                     remove: () => tracker.deleteGoal(id),
-                    log: () => { tracker.savingsFilter = tracker.savingsFilter === id ? null : id; tracker.savingsShown = 10; tracker.renderSavings(); document.getElementById('svLog')?.scrollIntoView({ behavior: 'smooth' }); },
+                    log: () => { tracker.savingsFilter = tracker.savingsFilter === id ? null : id; tracker.savingsShown = 10; tracker.renderSavings(); tracker.showSection?.(document.getElementById('svLog')); document.getElementById('svLog')?.scrollIntoView({ behavior: 'smooth' }); },
                     all: () => { tracker.savingsFilter = null; tracker.renderSavings(); },
                     more: () => { tracker.savingsShown = (tracker.savingsShown || 10) + 20; tracker.renderSavings(); },
                     'edit-entry': () => tracker.openContribution({ id }),

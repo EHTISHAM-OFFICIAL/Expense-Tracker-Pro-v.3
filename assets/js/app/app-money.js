@@ -310,7 +310,7 @@
 
     // ---- Dashboard overview ----
     EET.renderMoneyOverview = function () {
-        const summary = document.querySelector('#dashboardPage .summary');
+        const summary = document.querySelector('#dashboardPage .all-time');
         if (!summary) return;
         let box = document.getElementById('moneyOverview');
         if (!box) {

@@ -4,7 +4,7 @@
 .mn-tile, .mo-tile { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 16px 18px; text-align: left; background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 16px; box-shadow: var(--card-shadow); color: var(--text-primary); }
 .mo-tile { font: inherit; cursor: pointer; }
 .mo-tile:hover { border-color: var(--accent-1); }
-.mn-tile > span, .mo-tile > span { font-size: 11.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--text-secondary); }
+.mn-tile > span, .mo-tile > span { font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--text-secondary); }
 .mn-tile strong, .mo-tile strong { font-family: var(--font-display); font-size: 21px; font-weight: 800; letter-spacing: -.02em; overflow-wrap: anywhere; }
 .mn-tile small, .mo-tile small { font-size: 12.5px; color: var(--text-muted); }
 .mo { margin-bottom: 18px; }
@@ -31,7 +31,7 @@
 .mn-table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .mn-table th, .mn-table td { padding: 9px 8px; text-align: right; border-bottom: 1px solid var(--border-color); white-space: nowrap; }
 .mn-table th:first-child { text-align: left; }
-.mn-table thead th { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); }
+.mn-table thead th { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); }
 .mn-table tbody th { font-weight: 700; white-space: normal; }
 .mn-list { list-style: none; margin: 0; padding: 0; }
 .mn-list li { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border-color); }
@@ -57,7 +57,7 @@
 .sv-amount strong { font-family: var(--font-display); font-size: 27px; font-weight: 800; letter-spacing: -.02em; }
 .sv-amount span { color: var(--text-secondary); font-size: 13.5px; }
 .sv-goal dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; margin: 14px 0 0; }
-.sv-goal dt { font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--text-muted); }
+.sv-goal dt { font-size: 12px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--text-muted); }
 .sv-goal dd { margin: 2px 0 0; font-size: 14px; font-weight: 700; }
 .sv-note { margin: 12px 0 0; font-size: 13.5px; color: var(--text-secondary); overflow-wrap: anywhere; }
 .sv-due { display: flex; align-items: center; gap: 8px; margin-top: 14px; padding: 10px 12px; border-radius: 12px; background: var(--bg-tertiary); font-weight: 700; }
@@ -74,7 +74,7 @@
 
 .hs-filters { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
 div.card.hs-filters { margin-bottom: 18px; }
-.hs-filters label { display: flex; flex-direction: column; gap: 5px; font-size: 11.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--text-secondary); flex: 1 1 180px; max-width: 320px; }
+.hs-filters label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--text-secondary); flex: 1 1 180px; max-width: 320px; }
 .hs-cat { margin-bottom: 12px; }
 .hs-cat p { display: flex; justify-content: space-between; margin: 0 0 5px; font-size: 14px; }
 .hs-year { background: none; border: 0; padding: 0; color: var(--accent-1); font: 800 14px "Manrope", sans-serif; cursor: pointer; text-decoration: underline; }
@@ -127,7 +127,7 @@ div.card.hs-filters { margin-bottom: 18px; }
   body .nav-tabs > * { grid-column: span 4; }
   body .nav-tabs > .nav-secondary { display: none; }
   body .nav-tabs.more-open > .nav-secondary { display: flex; grid-column: span 5; order: -1; padding-block: 10px; }
-  .nav-more { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border: 0; background: transparent; color: var(--text-secondary); font: 700 11px "Manrope", sans-serif; cursor: pointer; border-radius: 12px; }
+  .nav-more { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border: 0; background: transparent; color: var(--text-secondary); font: 700 12px "Manrope", sans-serif; cursor: pointer; border-radius: 12px; }
   .nav-more i { font-size: 16px; }
   .nav-more.active { background: var(--gradient-1); color: var(--on-accent); }
   #appNotice { bottom: calc(84px + env(safe-area-inset-bottom)); }
@@ -152,7 +152,7 @@ div.card.hs-filters { margin-bottom: 18px; }
 .st-grid > *, .mn-two > * { min-width: 0; }
 .st-grid .form-select, .st-grid .form-input, .hs-filters .form-select, .hs-filters .form-input { min-width: 0; max-width: 100%; box-sizing: border-box; }
 @media (max-width: 768px) { .money-modal .form-grid { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 360px) { .mn-table { font-size: 11.5px; } }
+@media (max-width: 360px) { .mn-table { font-size: 12px; } }
 .st-row .st-inline .form-select { width: auto; flex: 1 1 auto; min-width: 0; }
 .st-row .st-inline .btn { flex: none; width: auto; }
 #dashboardPage .health-card .tooltip-content { left: auto; right: 0; transform: none; }
@@ -162,7 +162,7 @@ div.card.hs-filters { margin-bottom: 18px; }
 .sv-hero h2 { margin: 0; font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; opacity: .85; }
 .sv-hero-amount { margin: 6px 0 18px; font-family: var(--font-display); font-size: clamp(38px, 6.5vw, 64px); font-weight: 800; letter-spacing: -.035em; line-height: 1.1; overflow-wrap: anywhere; }
 .sv-hero dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0; }
-.sv-hero dt { font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; opacity: .78; }
+.sv-hero dt { font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; opacity: .78; }
 .sv-hero dd { margin: 4px 0 0; font-family: var(--font-display); font-size: 20px; font-weight: 700; overflow-wrap: anywhere; }
 .sv-hero-ring { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
 .sv-hero-ring p { margin: 0; font-size: 13px; font-weight: 700; opacity: .85; text-align: center; }
@@ -226,9 +226,9 @@ div.card.hs-filters { margin-bottom: 18px; }
 .sv-streak ol { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; list-style: none; margin: 0; padding: 0; text-align: center; }
 .sv-streak li i { display: block; height: 34px; border-radius: 6px; background: var(--bg-tertiary); }
 .sv-streak li.on i { background: var(--gradient-1); }
-.sv-streak li small { font-size: 11px; color: var(--text-muted); }
+.sv-streak li small { font-size: 12px; color: var(--text-muted); }
 .sv-badges ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 6px; list-style: none; margin: 0; padding: 0; text-align: center; }
-.sv-badges li { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; color: var(--text-muted); line-height: 1.3; overflow-wrap: anywhere; }
+.sv-badges li { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--text-muted); line-height: 1.3; overflow-wrap: anywhere; }
 .sv-badges li i { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 13px; background: var(--bg-tertiary); font-size: 16px; }
 .sv-badges li.on { color: var(--text-primary); }
 .sv-badges li.on i { background: color-mix(in srgb, var(--accent-1) 18%, var(--bg-tertiary)); border: 1px solid var(--accent-1); color: var(--accent-1); }
