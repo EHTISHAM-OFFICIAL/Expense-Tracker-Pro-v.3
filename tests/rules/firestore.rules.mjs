@@ -71,3 +71,24 @@ test('admin and unknown paths are closed', async () => {
     await assertFails(setDoc(doc(as('alice'), 'public/x'), { a: 1 }));
     await assertFails(setDoc(doc(as('alice'), 'anything/x'), { a: 1 }));
 });
+
+test('records must keep a sensible shape', async () => {
+    const at = id => doc(as('alice'), `users/alice/expenses/${id}`);
+    await assertSucceeds(setDoc(at('2'), { amount: null, description: 'old record', receiptImage: null }));
+    await assertFails(setDoc(at('3'), { amount: 'lots' }));
+    await assertFails(setDoc(at('4'), { receiptImage: 'x'.repeat(1000001) }));
+    await assertFails(setDoc(at('5'), Object.fromEntries(Array.from({ length: 61 }, (_, i) => [`k${i}`, i]))));
+});
+
+test('an expired invitation can no longer be read or used', async () => {
+    await seed(async db => {
+        await setDoc(doc(db, 'invitations/old'), { status: 'available', expiresAt: new Date(Date.now() - 60000) });
+        await setDoc(doc(db, 'invitations/new'), { status: 'available', expiresAt: new Date(Date.now() + 3600000) });
+    });
+    await assertFails(getDoc(doc(as(null), 'invitations/old')));
+    await assertSucceeds(getDoc(doc(as(null), 'invitations/new')));
+    const db = as('dave'), batch = writeBatch(db);
+    batch.update(doc(db, 'invitations/old'), { status: 'claimed', claimedBy: 'dave', claimedAt: serverTimestamp() });
+    batch.set(doc(db, 'users/dave'), { invitationId: 'old', schemaVersion: 2 });
+    await assertFails(batch.commit());
+});

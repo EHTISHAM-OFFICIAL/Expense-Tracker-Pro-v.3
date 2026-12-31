@@ -20,7 +20,8 @@ This project uses one-time invitation tokens to gate creation of new Firestore u
 5. Create a collection named `invitations`.
 6. Create a document whose document ID is the generated SHA-256 hash.
 7. Add one field: `status` (type **string**) with value `available`.
-8. Save. Do not store the raw invitation token in the document.
+8. Recommended: add `expiresAt` (type **timestamp**), for example 7 days from now. After that time the token no longer works. Without it the token stays open until used.
+9. Save. Do not store the raw invitation token in the document.
 
 After registration, the app atomically changes `status` to `claimed`, adds `claimedBy` and `claimedAt`, and creates `users/{uid}`. A claimed invitation cannot be reused.
 

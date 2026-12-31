@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Login - Expense Tracker Pro</title>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Sora:wght@700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer">
     <style>
         /* Matches the app's default (dark) theme */
         :root { color-scheme: dark; --bg: #091211; --surface: #111f1d; --line: rgba(190, 240, 220, 0.16); --text: #f2f9f6; --soft: #bdd0c9; --muted: #91a9a1; --accent: #45d6a0; --on-accent: #042318; --danger: #ff8375; --grad: linear-gradient(135deg, #5be3ab, #35c4a8); }
@@ -104,7 +104,7 @@
                     <label class="form-label">Password</label>
                     <div class="input-with-icon">
                         <i class="fas fa-lock"></i>
-                        <input type="password" id="registerPassword" class="form-input" placeholder="•••••••• (min 6 chars)">
+                        <input type="password" id="registerPassword" class="form-input" placeholder="•••••••• (min 8 chars)">
                     </div>
                 </div>
                 <div class="form-group">
@@ -280,8 +280,11 @@
             } catch (error) {
                 let message = 'Login failed: ';
                 switch (error.code) {
-                    case 'auth/user-not-found': message += 'User not found.'; break;
-                    case 'auth/wrong-password': message += 'Wrong password.'; break;
+                    // One answer for both, so nobody can find out who has an account
+                    case 'auth/user-not-found':
+                    case 'auth/wrong-password':
+                    case 'auth/invalid-credential':
+                    case 'auth/invalid-login-credentials': message += 'Email or password is incorrect.'; break;
                     case 'auth/invalid-email': message += 'Invalid email format.'; break;
                     case 'auth/too-many-requests': message += 'Too many failed attempts. Try again later.'; break;
                     default: message += error.message;
@@ -317,8 +320,8 @@
                 showAlert('Passwords do not match', 'error');
                 return;
             }
-            if (password.length < 6) {
-                showAlert('Password must be at least 6 characters', 'error');
+            if (password.length < 8) {
+                showAlert('Password must be at least 8 characters', 'error');
                 return;
             }
 
@@ -403,7 +406,7 @@
                         break;
                     case 'permission-denied':
                     case 'firestore/permission-denied':
-                        message += 'Invitation unavailable or Firestore rules are not deployed yet.';
+                        message += 'This invitation has expired or is no longer available.';
                         break;
                     default:
                         message += error.message || 'Please check your invitation and try again.';
@@ -428,7 +431,7 @@
             
             try {
                 await sendPasswordResetEmail(auth, email);
-                showAlert('Password reset email sent! Check your inbox.', 'success');
+                showAlert('If an account exists for that email, a reset link is on its way.', 'success');
                 setTimeout(() => {
                     loginForm.style.display = 'block';
                     registerForm.style.display = 'none';
@@ -437,7 +440,8 @@
             } catch (error) {
                 let message = 'Password reset failed: ';
                 switch (error.code) {
-                    case 'auth/user-not-found': message += 'Email not found.'; break;
+                    // Looks the same as success, for the same reason
+                    case 'auth/user-not-found': showAlert('If an account exists for that email, a reset link is on its way.', 'success'); return;
                     case 'auth/invalid-email': message += 'Invalid email format.'; break;
                     default: message += error.message;
                 }

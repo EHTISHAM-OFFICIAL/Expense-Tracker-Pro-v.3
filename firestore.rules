@@ -2,16 +2,31 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // An invitation may carry an expiresAt time; without one it stays open
+    function inDate() {
+      return !("expiresAt" in resource.data) || request.time < resource.data.expiresAt;
+    }
+
+    // Records stay a sensible shape. Deliberately loose: a rejected record would
+    // stop a whole save, so this only refuses what the app never writes.
+    function sensible() {
+      let data = request.resource.data;
+      return data.keys().size() <= 60
+        && (data.get("amount", 0) == null || data.get("amount", 0) is number)
+        && (!(data.get("receiptImage", "") is string) || data.get("receiptImage", "").size() <= 1000000);
+    }
+
     // A token's SHA-256 hash is its document ID. Exact gets are allowed
     // for available invitations; collection listing is never allowed.
     match /invitations/{invitationId} {
-      allow get: if resource.data.status == "available";
+      allow get: if resource.data.status == "available" && inDate();
       allow list: if false;
       allow create, delete: if false;
 
       // An invitation can transition from available to claimed only once.
       allow update: if request.auth != null
         && resource.data.status == "available"
+        && inDate()
         && request.resource.data.status == "claimed"
         && request.resource.data.claimedBy == request.auth.uid
         && request.resource.data.claimedAt is timestamp
@@ -47,6 +62,7 @@ service cloud.firestore {
       // Once an account keeps its records in subcollections, it cannot go back,
       // so an outdated copy of the app cannot write the old arrays again.
       allow update: if ownsUser(userId)
+        && request.resource.data.keys().size() <= 100
         && (resource.data.get("schemaVersion", 1) != 2
           || (request.resource.data.get("schemaVersion", 1) == 2
             && !request.resource.data.keys().hasAny(
@@ -58,25 +74,32 @@ service cloud.firestore {
       allow create: if ownsUser(userId) && hasValidInvitationClaim();
 
       match /expenses/{expenseId} {
-        allow read, write: if isMember(userId);
+        allow read, delete: if isMember(userId);
+        allow create, update: if isMember(userId) && sensible();
       }
       match /recurringExpenses/{recurringId} {
-        allow read, write: if isMember(userId);
+        allow read, delete: if isMember(userId);
+        allow create, update: if isMember(userId) && sensible();
       }
       match /loans/{loanId} {
-        allow read, write: if isMember(userId);
+        allow read, delete: if isMember(userId);
+        allow create, update: if isMember(userId) && sensible();
       }
       match /challenges/{challengeId} {
-        allow read, write: if isMember(userId);
+        allow read, delete: if isMember(userId);
+        allow create, update: if isMember(userId) && sensible();
       }
       match /incomes/{incomeId} {
-        allow read, write: if isMember(userId);
+        allow read, delete: if isMember(userId);
+        allow create, update: if isMember(userId) && sensible();
       }
       match /savingsGoals/{goalId} {
-        allow read, write: if isMember(userId);
+        allow read, delete: if isMember(userId);
+        allow create, update: if isMember(userId) && sensible();
       }
       match /savingsTransactions/{transactionId} {
-        allow read, write: if isMember(userId);
+        allow read, delete: if isMember(userId);
+        allow create, update: if isMember(userId) && sensible();
       }
       match /backups/{backupId} {
         allow read, write: if isMember(userId);

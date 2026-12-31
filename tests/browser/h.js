@@ -3,6 +3,9 @@
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..', '..');
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml' };
+// The policy the real site is served with
+const policy = JSON.parse(fs.readFileSync(path.join(root, 'firebase.json'), 'utf8')).hosting.headers[0].headers
+    .find(h => h.key === 'Content-Security-Policy').value;
 const chartFile = path.join(root, 'node_modules', 'chart.js', 'dist', 'chart.umd.js');
 
 module.exports = async port => {
@@ -10,7 +13,7 @@ module.exports = async port => {
         let u = q.url.split('?')[0];
         if (u === '/') u = '/index.html';
         fs.readFile(path.join(root, u), (e, d) => {
-            r.writeHead(e ? 404 : 200, { 'content-type': types[path.extname(u)] || 'text/plain' });
+            r.writeHead(e ? 404 : 200, { 'content-type': types[path.extname(u)] || 'text/plain', 'content-security-policy': policy });
             r.end(e ? '' : d);
         });
     });
@@ -43,6 +46,7 @@ export const signInWithEmailAndPassword=0,createUserWithEmailAndPassword=0,sendP
         }, [JSON.stringify(cloud), JSON.stringify(sub || {})]);
         const p = await ctx.newPage();
         p.on('pageerror', e => errs.push(e.message));
+        p.on('console', m => { if (/Content Security Policy/i.test(m.text())) errs.push(m.text()); });
         p.on('dialog', d => { (p.__dialogs = p.__dialogs || []).push(d.message()); d.accept(); });
         return p;
     };

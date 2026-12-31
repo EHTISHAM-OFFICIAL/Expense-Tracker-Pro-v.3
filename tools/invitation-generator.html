@@ -30,7 +30,7 @@
     <button class="secondary" id="copyHashBtn" disabled>Copy document ID</button>
     <p id="status" role="status"></p>
     <hr style="border:0;border-top:1px solid #334155;margin:24px 0">
-    <small>In Firestore, create <code>invitations/{document ID}</code> with a string field <code>status</code> set to <code>available</code>. Never store the raw token in Firestore or GitHub.</small>
+    <small>In Firestore, create <code>invitations/{document ID}</code> with a string field <code>status</code> set to <code>available</code>, and a <b>timestamp</b> field <code>expiresAt</code> a few days from now so an unused token stops working. Never store the raw token in Firestore or GitHub.</small>
   </main>
   <script>
     const tokenOutput = document.getElementById('tokenOutput');

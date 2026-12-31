@@ -630,7 +630,8 @@ EnhancedExpenseTracker.prototype.generateAnomalyAlerts = function() {
         const dailyPace = monthExpenses / now.getDate();
         const projectedTotal = monthExpenses + (dailyPace * daysLeft);
         
-        if (projectedTotal > this.budget * 1.1) {
+        // A few days are too little to stretch over a month: one big day on the 1st is not a habit
+        if (now.getDate() >= 7 && projectedTotal > this.budget * 1.1) {
             alerts.push({
                 type: 'error',
                 icon: 'fas fa-exclamation-triangle',
