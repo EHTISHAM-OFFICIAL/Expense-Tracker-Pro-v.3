@@ -76,8 +76,6 @@ body { font-variant-numeric: tabular-nums; }
 .pace .progress-fill { background: #8ee6c2; border-radius: 99px; }
 .pace .progress-fill.warning { background: #f7c768; }
 .pace .progress-fill.danger { background: #ff9485; }
-.pace-today { display: none; position: absolute; left: var(--today); top: -4px; width: 3px; height: 20px; margin-left: -1px; background: #fff; border-radius: 2px; }
-.pace.has-budget .pace-today { display: block; }
 .hero-budget-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 14px; font-size: 13px; }
 .hero-budget-row p { opacity: 0.85; }
 .hero .budget-input-container { margin: 0; display: flex; gap: 8px; }
