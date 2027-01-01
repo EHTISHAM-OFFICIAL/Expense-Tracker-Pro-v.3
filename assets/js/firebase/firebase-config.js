@@ -42,8 +42,8 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 
 // App Check: lets the database refuse requests that do not come from this site.
-// Paste the reCAPTCHA v3 *site* key from the Firebase console here to switch it on.
-const APP_CHECK_SITE_KEY = '';
+// This is the reCAPTCHA v3 *site* key, which is public. The secret key stays in the Firebase console.
+const APP_CHECK_SITE_KEY = '6LcMAFYuAAAAAMFM0rr16mTdY3OMIO2tWyeZiIB9';
 if (APP_CHECK_SITE_KEY) {
     try {
         const { initializeAppCheck, ReCaptchaV3Provider } = await import('https://www.gstatic.com/firebasejs/10.8.0/firebase-app-check.js');
