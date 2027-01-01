@@ -30,8 +30,6 @@
   opacity: .9;
   transform: translate(0, 0);
 }
-.cmp-list > li.interaction-surface,
-.freq-list > li.interaction-surface,
 .hs-cat.interaction-surface,
 .ln-total.interaction-surface,
 .share-list > li.interaction-surface {

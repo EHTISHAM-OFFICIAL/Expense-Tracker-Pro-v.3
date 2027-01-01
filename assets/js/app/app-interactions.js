@@ -5,15 +5,16 @@
 (function () {
     'use strict';
 
-    const SELECTOR = '.qs-tile, .cmp-list > li, .freq-list > li, .hs-cat, .ln-total, .share-list > li';
+    // Analytics lists and charts already open their own detail panel (app-details.js)
+    const SELECTOR = '.qs-tile, .hs-cat, .ln-total, .share-list > li';
     const tracker = () => window.tracker;
 
     function categoryKey(label, app) {
-        const value = String(label || '').toLocaleLowerCase().replace(/[^\\p{L}\\p{N}]+/gu, ' ').trim();
+        const value = String(label || '').toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
         if (!value) return '';
         const categories = app && app.categories ? app.categories : {};
         return Object.keys(categories).find(key => {
-            const name = String(categories[key] && categories[key].name || key).toLocaleLowerCase();
+            const name = String(categories[key] && categories[key].name || key).toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
             return value === name || value.includes(name);
         }) || '';
     }
@@ -28,7 +29,7 @@
             item.tabIndex = 0;
             item.setAttribute('role', 'button');
             if (!item.hasAttribute('aria-label')) {
-                const label = item.innerText.replace(/\\s+/g, ' ').trim();
+                const label = item.innerText.replace(/\s+/g, ' ').trim();
                 if (label) item.setAttribute('aria-label', label + '. Activate to explore related details.');
             }
         });
@@ -80,21 +81,6 @@
                 app.switchPage && app.switchPage('analytics');
                 document.getElementById('spendingHeatmap')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
             }
-            return;
-        }
-
-        if (item.matches('.cmp-list > li')) {
-            const key = categoryKey(item.querySelector('.cmp-name')?.textContent, app);
-            if (key) {
-                setQuickFilter(app, 'month', key);
-            }
-            return;
-        }
-
-        if (item.matches('.freq-list > li')) {
-            const name = item.querySelector('.freq-name')?.childNodes[0]?.textContent?.trim()
-                || item.querySelector('.freq-name')?.textContent?.trim() || '';
-            if (name) setQuickFilter(app, 'all', '', name);
             return;
         }
 
@@ -160,30 +146,6 @@
             }));
         });
         if (document.body) observer.observe(document.body, { childList: true, subtree: true });
-    }
-
-    // Category doughnut segments are genuine drill-down controls, not just decoration.
-    const AppClass = typeof EnhancedExpenseTracker !== 'undefined' ? EnhancedExpenseTracker : null;
-    const proto = AppClass && AppClass.prototype;
-    if (proto && typeof proto.initCategoryChart === 'function') {
-        const original = proto.initCategoryChart;
-        proto.initCategoryChart = function () {
-            const result = original.apply(this, arguments);
-            const chart = this.categoryChart;
-            if (!chart) return result;
-            chart.options.onClick = (event, elements) => {
-                if (!elements || !elements.length) return;
-                const label = chart.data.labels[elements[0].index];
-                const key = Object.keys(this.categories || {}).find(k => this.categories[k].name === label);
-                if (key) setQuickFilter(this, 'all', key);
-            };
-            chart.options.onHover = (event, elements) => {
-                const target = event && event.native && event.native.target;
-                if (target) target.style.cursor = elements && elements.length ? 'pointer' : 'default';
-            };
-            chart.update('none');
-            return result;
-        };
     }
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind, { once: true });

@@ -8,7 +8,7 @@ const h=await H(8783);
 const p=await h.fresh({schemaVersion:2,currency:'PKR',finance:{lastYearSeen:now.getFullYear(),persona:'student'}},{});await h.ready(p);
 const state=()=>p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('__sub'));const k=n=>Object.keys(s).filter(x=>x.includes('/'+n+'/')).length;return{pos:Finance.position(tracker.money(),localDate()),e:k('expenses'),l:k('loans'),g:k('savingsGoals'),c:JSON.parse(localStorage.getItem('__cloud')),loans:tracker.loans,exp:tracker.expenses}});
 const wait=()=>p.waitForTimeout(900);
-const fill=async v=>{for(const[k,val]of Object.entries(v)){const el=p.locator(`#moneyModal [name="${k}"]`);if((await el.evaluate(e=>e.tagName))==='SELECT')await el.selectOption(String(val));else await el.fill(String(val))}};
+const fill=async v=>{await p.waitForTimeout(250);for(const[k,val]of Object.entries(v)){const el=p.locator(`#moneyModal [name="${k}"]`);if((await el.evaluate(e=>e.tagName))==='SELECT')await el.selectOption(String(val));else await el.fill(String(val))}};
 const submit=async()=>{await p.click('#moneyModal [type="submit"]');await wait()};
 const clean=()=>p.evaluate(()=>{document.getElementById('appNotice')?.remove();document.getElementById('saveIndicator')?.remove();document.getElementById('undoToast')?.remove()});
 await t('runway asks for a balance first, then shows a daily figure',async()=>{assert.match(await p.textContent('#runway'),/Set starting balance/);await p.click('#runway [data-act="balance"]');await fill({openingBalance:10000,openingDate:day(-30)});await submit();assert.match(await p.textContent('#runway'),/safe to spend a day|left in your balance for the last day/);assert.match(await p.textContent('#runway'),/Balance ₨10,000/)});
