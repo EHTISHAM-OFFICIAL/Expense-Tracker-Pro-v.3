@@ -1,0 +1,54 @@
+/* Thoughtful interaction affordances shared across the app. */
+.interaction-surface {
+  position: relative;
+  cursor: pointer;
+  border-radius: 10px;
+  transition: transform .18s ease, background-color .18s ease, border-color .18s ease, box-shadow .18s ease, opacity .18s ease;
+}
+.interaction-surface:hover {
+  transform: translateY(-2px);
+  background-color: var(--surface-hover, rgba(255,255,255,.06));
+}
+.interaction-surface:focus-visible {
+  outline: 2px solid var(--accent-1);
+  outline-offset: 3px;
+}
+.qs-tile.interaction-surface::after {
+  content: "↗";
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  color: var(--accent-1);
+  font-size: 14px;
+  font-weight: 800;
+  opacity: 0;
+  transform: translate(-3px, 3px);
+  transition: opacity .18s ease, transform .18s ease;
+}
+.qs-tile.interaction-surface:hover::after,
+.qs-tile.interaction-surface:focus-visible::after {
+  opacity: .9;
+  transform: translate(0, 0);
+}
+.cmp-list > li.interaction-surface,
+.freq-list > li.interaction-surface,
+.hs-cat.interaction-surface,
+.ln-total.interaction-surface,
+.share-list > li.interaction-surface {
+  padding: 8px 10px;
+  margin-inline: -10px;
+}
+.interaction-highlight {
+  outline: 2px solid color-mix(in srgb, var(--accent-1) 65%, transparent);
+  outline-offset: 3px;
+  border-radius: 10px;
+  background: var(--surface-hover);
+}
+.interaction-muted {
+  opacity: .24;
+  filter: saturate(.35);
+}
+@media (prefers-reduced-motion: reduce) {
+  .interaction-surface { transition: none !important; }
+  .interaction-surface:hover { transform: none; }
+}
