@@ -78,6 +78,7 @@ EnhancedExpenseTracker.prototype.addDueRecurring = function() {
             if (item.endDate && due > item.endDate) break;
             if (!this.expenses.some(e => e.recurringId === item.id && e.date === due)) {
                 const payment = this.recurringPayment(item, due, 'auto-added');
+                payment.id = Finance.dueId(item.id, due);
                 this.expenses.unshift(payment);
                 added.push(payment);
                 item.lastAdded = due;

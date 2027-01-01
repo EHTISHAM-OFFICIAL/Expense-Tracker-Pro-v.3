@@ -42,7 +42,27 @@ EnhancedExpenseTracker.prototype.convertToText = function(expenses) {
     return text;
 };
 
-EnhancedExpenseTracker.prototype.exportToExcel = function(filename) {
+// The spreadsheet library is large, so it is fetched only when first needed
+let excelLibrary = null;
+const loadExcelLibrary = () => excelLibrary || (excelLibrary = new Promise((resolve, reject) => {
+    if (window.XLSX) return resolve();
+    const script = document.createElement('script');
+    script.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+    script.integrity = 'sha512-r22gChDnGvBylk90+2e/ycr3RVrDi8DIOkIGNhJlKfuyQM4tIRAI062MaV8sfjQKYVGjOBaZBOA87z+IhZE9DA==';
+    script.crossOrigin = 'anonymous';
+    script.referrerPolicy = 'no-referrer';
+    script.onload = () => (window.XLSX ? resolve() : reject(new Error('library did not load')));
+    script.onerror = () => reject(new Error('library did not load'));
+    document.head.appendChild(script);
+}).catch(error => { excelLibrary = null; throw error; }));
+
+EnhancedExpenseTracker.prototype.exportToExcel = async function(filename) {
+    try {
+        await loadExcelLibrary();
+    } catch (error) {
+        this.showNotice('Excel export needs internet the first time. Connect and try again.');
+        return;
+    }
     const wsData = [
         ['Date', 'Description', 'Amount', 'Category', 'Payment Method', 'Notes'],
         ...this.expenses.map(exp => [

@@ -287,6 +287,8 @@ div.card.hs-filters { margin-bottom: 18px; }
 @media (max-width: 720px) { .hs-hero { grid-template-columns: minmax(0, 1fr); padding: 24px 20px; } }
 
 /* ===== Quick add ===== */
+.grecaptcha-badge { visibility: hidden; }
+.st-recaptcha a { color: inherit; text-decoration: underline; }
 #quickFab { position: fixed; right: 24px; bottom: 24px; z-index: 1500; width: 58px; height: 58px; border: 0; border-radius: 50%; background: var(--gradient-1); color: var(--on-accent); font-size: 21px; cursor: pointer; box-shadow: 0 10px 24px rgba(0, 0, 0, .32); }
 #quickFab:focus-visible { outline: 3px solid var(--text-primary); outline-offset: 3px; }
 body:has(.modal.active) #quickFab { display: none; }

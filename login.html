@@ -4,6 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Login - Expense Tracker Pro</title>
+    <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preconnect" href="https://firestore.googleapis.com" />
+    <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js" />
+    <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-check.js" />
+    <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js" />
+    <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js" />
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Sora:wght@700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer">
     <style>
@@ -50,6 +57,9 @@
         .fa-spin { animation: spin 1s linear infinite; }
         @media (max-width: 480px) { body { padding: 14px; } .login-card { border-radius: 22px; } }
         @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; } }
+        .grecaptcha-badge { visibility: hidden; }
+        .recaptcha-note { margin: 14px 0 0; font-size: 12px; line-height: 1.5; text-align: center; opacity: 0.75; }
+        .recaptcha-note a { color: inherit; }
     </style>
     <link rel="manifest" href="manifest.webmanifest" />
     <meta name="theme-color" content="#091211" />
@@ -141,6 +151,7 @@
 
             <div class="info-box"><i class="fas fa-shield-alt"></i> Your data is securely stored in the cloud</div>
             <div class="info-box"><i class="fa-solid fa-heart"></i> Created by EHTISHAM aka MESSI <i class="fa-solid fa-horse"></i></div>
+            <p class="recaptcha-note">This site is protected by reCAPTCHA and the Google <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Privacy Policy</a> and <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Terms of Service</a> apply.</p>
         </div>
     </div>
 
@@ -166,6 +177,7 @@
             writeBatch,
             serverTimestamp
         } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        import { startAppCheck } from "./assets/js/firebase/app-check.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyAOPAONmIthpr09X77PsxWC5WPG0cXwzQs",
@@ -177,6 +189,7 @@
         };
 
         const app = initializeApp(firebaseConfig);
+        startAppCheck(app);
         const auth = getAuth(app);
         const db = getFirestore(app);
 

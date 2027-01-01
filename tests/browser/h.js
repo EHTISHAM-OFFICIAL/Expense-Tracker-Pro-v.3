@@ -19,6 +19,7 @@ module.exports = async port => {
     });
     const fake = {
         'firebase-app': 'export const initializeApp=()=>({});',
+        'firebase-app-check': 'export const initializeAppCheck=()=>({});export class ReCaptchaV3Provider{}',
         'firebase-auth': `export const getAuth=()=>({});export const onAuthStateChanged=(a,cb)=>{window.__listeners=(window.__listeners||0)+1;(window.__cbs=window.__cbs||[]).push(cb);setTimeout(()=>cb(localStorage.getItem('__out')?null:{uid:'u',email:'t@x.com'}),60)};export const signOut=async()=>localStorage.setItem('__out','1');
 export const signInWithEmailAndPassword=0,createUserWithEmailAndPassword=0,sendPasswordResetEmail=0,deleteUser=0,setPersistence=0,browserLocalPersistence=0,browserSessionPersistence=0;`,
         'firebase-firestore': require('./fakefs')

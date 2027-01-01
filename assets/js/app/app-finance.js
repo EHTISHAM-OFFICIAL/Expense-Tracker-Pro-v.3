@@ -246,6 +246,55 @@
         for (const char of `${goalId}|${date}`) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
         return 4e15 + (hash >>> 0);
     };
+    // The same due payment gets the same ID on every device, so it is stored once.
+    // Still a time near the due date, because lists order by ID.
+    const dueId = (itemId, date) => {
+        const [y, m, d] = date.split('-').map(Number);
+        return Date.UTC(y, m - 1, d) + (contributionId(itemId, date) - 4e15) % 86400000;
+    };
+
+    // ---- One record changed both here and on another device ----
+    // `base` is what both started from. Returns the joined record and the fields
+    // that could not be joined (the other device's value is kept for those).
+    const mergeRecord = (base, local, cloud) => {
+        // The database may hand fields back in any order
+        const ordered = value => Array.isArray(value) ? value.map(ordered)
+            : value && typeof value === 'object'
+                ? Object.fromEntries(Object.keys(value).sort().map(k => [k, ordered(value[k])])) : value;
+        const same = (a, b) => JSON.stringify(ordered(a)) === JSON.stringify(ordered(b));
+        const record = { ...cloud };
+        const conflicts = [];
+        const idOf = entry => String(entry?.id ?? entry?.date);
+        new Set([...Object.keys(base), ...Object.keys(local)]).forEach(key => {
+            if (same(local[key], base[key]) || same(local[key], cloud[key])) return;
+            if (same(cloud[key], base[key])) {
+                if (local[key] === undefined) delete record[key];
+                else record[key] = local[key];
+            } else if (key === 'paymentHistory' || key === 'progress') {
+                const before = new Set((base[key] || []).map(idOf));
+                const here = new Set((local[key] || []).map(idOf));
+                const kept = (cloud[key] || []).filter(e => !before.has(idOf(e)) || here.has(idOf(e)));
+                const have = new Set(kept.map(idOf));
+                record[key] = [...kept, ...(local[key] || []).filter(e => !before.has(idOf(e)) && !have.has(idOf(e)))];
+            } else if (key === 'lastAdded' || key === 'nextDueDate') {
+                record[key] = local[key] > cloud[key] ? local[key] : cloud[key];
+            } else if (!['currentBalance', 'status', 'completedDate', 'isOverdue', 'updatedAt'].includes(key)) {
+                conflicts.push(key);
+            }
+        });
+        // A loan's balance follows its payments, from both devices
+        if (record.paymentHistory && typeof cloud.currentBalance === 'number') {
+            const paid = list => total(list || [], p => p.amount);
+            const added = paid(record.paymentHistory) - paid(cloud.paymentHistory);
+            const edited = local.amount !== base.amount && record.amount === local.amount;
+            const balance = edited && same(cloud.currentBalance, base.currentBalance)
+                ? local.currentBalance : money(Math.max(0, cents(cloud.currentBalance) - added));
+            record.currentBalance = balance;
+            if (balance === 0 && record.status !== 'forgiven') record.status = 'paid';
+            else if (balance > 0 && record.status === 'paid') record.status = balance < record.amount ? 'partial' : 'pending';
+        }
+        return { record, conflicts };
+    };
     const nextContribution = (date, frequency, day) => {
         const [y, m, d] = date.split('-').map(Number);
         let next;
@@ -527,7 +576,7 @@
         DEFAULTS, SOURCES, SEMESTER_COSTS, clean, runway, semesterPlan, splitShares, daysBetween,
         cents, money, ALL_TIME, yearOf, yearRange, yearLabel, inRange, periodRange, shiftMonth, monthsBetween,
         goalEffect, goalBalance, savingsTotal, overdraft, loanFlows, openBalances, position, periodTotals,
-        monthly, recap, yearReview, years, goalProgress, contributionId, nextContribution, planReset
+        monthly, recap, yearReview, years, dueId, mergeRecord, goalProgress, contributionId, nextContribution, planReset
     };
     root.Finance = Finance;
     if (typeof module !== 'undefined') module.exports = Finance;

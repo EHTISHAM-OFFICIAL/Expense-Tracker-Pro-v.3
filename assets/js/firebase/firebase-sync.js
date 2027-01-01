@@ -31,6 +31,11 @@ const BATCH_BYTES = 4_000_000; // and 10 MiB per request; receipts are large
 const PAGE_SIZE = 500;
 const SAVE_TIMEOUT = 8000; // offline writes never answer, so stop waiting
 const OUTBOX = 'etp_outbox_';
+// Tells apart the unsent changes of two open tabs
+const TAB = Math.random().toString(36).slice(2);
+// Only these are safe to keep twice; a second loan or recurring payment would count twice
+const PLAIN_SETS = ['expenses', 'incomes', 'savingsTransactions'];
+const STALE_AFTER = 2 * 60 * 1000;
 const OFFLINE_OFF = 'etp_offline_off'; // the owner's choice for this device
 
 // Same text for the same content, whatever order the fields come back in
@@ -195,18 +200,32 @@ async function writeToCloud(tracker, uid) {
 }
 
 // Changes the cloud has not confirmed are kept on this device, per account,
-// so closing the tab while offline does not lose them
-EnhancedExpenseTracker.prototype.storeOutbox = function() {
+// so closing the tab while offline does not lose them. Another tab's changes are
+// left alone, unless this tab has just taken them over (`adopted`).
+EnhancedExpenseTracker.prototype.storeOutbox = function(adopted) {
     if (!this.cloudReady || this.schemaVersion !== 2 || this.discarding) return;
     this.outboxFailed = false;
     const changes = [...pendingChanges(this).map(({ name, key, record }) =>
-        ({ name, key, record, base: this.cloudKnown[name].get(key) ?? null })), ...(this.heldChanges || [])];
+        ({ name, key, record, base: this.cloudKnown[name].get(key) ?? null })), ...(this.heldChanges || [])]
+        .map(change => ({ ...change, tab: TAB }));
     const settings = changedSettings(this);
     try {
+        const base = {}, tabs = {};
+        Object.keys(settings).forEach(key => { base[key] = this.knownSettings[key]; tabs[key] = TAB; });
+        let stored = null;
+        try { stored = JSON.parse(localStorage.getItem(OUTBOX + this.cloudUid)); } catch (error) { /* unreadable: replaced */ }
+        if (stored && !adopted) {
+            const mine = new Set(changes.map(c => `${c.name}/${c.key}`));
+            changes.push(...(stored.changes || []).filter(c => c.tab !== TAB && !mine.has(`${c.name}/${c.key}`)));
+            Object.entries(stored.settings || {}).forEach(([key, value]) => {
+                if (stored.tabs?.[key] === TAB || key in settings) return;
+                settings[key] = value;
+                base[key] = stored.base?.[key];
+                tabs[key] = stored.tabs?.[key];
+            });
+        }
         if (!changes.length && !Object.keys(settings).length) return localStorage.removeItem(OUTBOX + this.cloudUid);
-        const base = {};
-        Object.keys(settings).forEach(key => { base[key] = this.knownSettings[key]; });
-        localStorage.setItem(OUTBOX + this.cloudUid, JSON.stringify({ changes, settings, base }));
+        localStorage.setItem(OUTBOX + this.cloudUid, JSON.stringify({ changes, settings, base, tabs }));
     } catch (error) {
         console.warn('Could not keep an offline copy of unsaved changes:', error);
         this.outboxFailed = true;
@@ -220,12 +239,13 @@ EnhancedExpenseTracker.prototype.discardOutbox = function() {
 };
 
 // Re-applies unconfirmed changes to freshly read data. Where the cloud has since
-// changed the same record, both versions are kept.
+// changed the same record, plain entries are kept twice and others are joined.
 function restoreOutbox(tracker, uid) {
     let outbox;
     try { outbox = JSON.parse(localStorage.getItem(OUTBOX + uid)); } catch (error) { return 0; }
     if (!outbox) return 0;
     let restored = 0;
+    tracker.mergeConflicts = 0;
     // Changes that cannot be applied yet stay in the outbox
     tracker.heldChanges = (outbox.changes || []).filter(change => tracker.lockedSets.has(change.name));
     (outbox.changes || []).forEach(({ name, key, record, base }, n) => {
@@ -240,7 +260,12 @@ function restoreOutbox(tracker, uid) {
         if (cloud === stable(record)) return;
         if (index === -1) list.push(record);
         else if (cloud === base) list[index] = record;
-        else list.push({ ...record, id: Date.now() + n });
+        else if (PLAIN_SETS.includes(name) || base === null) list.push({ ...record, id: Date.now() + n });
+        else {
+            const merged = window.Finance.mergeRecord(JSON.parse(base), record, list[index]);
+            list[index] = merged.record;
+            if (merged.conflicts.length) tracker.mergeConflicts++;
+        }
         restored++;
     });
     Object.entries(outbox.settings || {}).forEach(([key, value]) => {
@@ -419,11 +444,7 @@ EnhancedExpenseTracker.prototype.readAccount = async function(userData) {
     let restored = 0;
     try {
         const uid = window.authManager.currentUser.uid;
-        this.budget = Math.max(0, Number(userData.budget) || 0);
-        this.currency = this.currencies[userData.currency] ? userData.currency : 'PKR';
-        this.theme = userData.theme || 'dark';
-        this.heatmapSize = userData.heatmapSize || 'large';
-        this.finance = window.Finance.clean(userData.finance);
+        this.applySettings(userData);
         this.lockedSets = new Set();
         this.heldChanges = [];
         this.knownSettings = settingsOf(this);
@@ -453,6 +474,8 @@ EnhancedExpenseTracker.prototype.readAccount = async function(userData) {
         this.buildMerchantHistory();
         this.saveLocal();
         this.cloudReady = true;
+        this.lastRead = Date.now();
+        this.storeOutbox(true);
     } catch (error) {
         console.error('Error loading from Firebase:', error);
         this.loadError = error;
@@ -468,11 +491,62 @@ EnhancedExpenseTracker.prototype.readAccount = async function(userData) {
         this.showAccount();
         this.announceRecurring(autoAdded);
         if (restored) this.showNotice('Restored changes that had not reached the cloud.');
+        if (this.mergeConflicts) this.showNotice('Something was changed on two devices. Check your loans, recurring payments and goals.');
     } catch (error) {
         console.error('Error showing the loaded data:', error);
     }
     return true;
 };
+
+EnhancedExpenseTracker.prototype.applySettings = function(userData) {
+    this.budget = Math.max(0, Number(userData.budget) || 0);
+    this.currency = this.currencies[userData.currency] ? userData.currency : 'PKR';
+    this.theme = userData.theme || 'dark';
+    this.heatmapSize = userData.heatmapSize || 'large';
+    this.finance = window.Finance.clean(userData.finance);
+};
+
+// Picks up what other devices saved. Does nothing while this one has unsent changes,
+// so nothing typed here can be replaced. Resolves true if the data is now current.
+EnhancedExpenseTracker.prototype.refreshFromCloud = async function() {
+    if (!this.cloudReady || this.offlineMode || this.schemaVersion !== 2 || this.refreshing || this.hasUnsynced()) return false;
+    this.refreshing = true;
+    try {
+        const uid = this.cloudUid;
+        const seq = this.changeSeq || 0;
+        const user = await getDoc(doc(db, 'users', uid));
+        if (!user.exists() || user.metadata?.fromCache) return false;
+        const { records, known, locked } = await readRecords(uid);
+        // Something was entered while reading: leave it be
+        if (uid !== this.cloudUid || seq !== (this.changeSeq || 0) || this.hasUnsynced()) return false;
+        this.applySettings(user.data());
+        this.knownSettings = settingsOf(this);
+        Object.assign(this, records);
+        this.cloudKnown = known;
+        this.lockedSets = locked;
+        this.normalizeData();
+        this.buildMerchantHistory();
+        this.saveLocal();
+        this.lastRead = Date.now();
+        this.keepOfflineCopy();
+        this.announceRecurring(this.addDueRecurring());
+        this.showAccount();
+        return true;
+    } catch (error) {
+        console.warn('Could not refresh from the cloud:', error);
+        return false;
+    } finally {
+        this.refreshing = false;
+    }
+};
+
+// Coming back to a tab that has been away a while: it may be out of date
+document.addEventListener('visibilitychange', () => {
+    const tracker = window.tracker;
+    if (document.hidden || !tracker?.cloudReady || Date.now() - tracker.lastRead < STALE_AFTER) return;
+    if (document.querySelector('.modal.active') || document.activeElement?.matches('input, textarea, select')) return;
+    tracker.refreshFromCloud();
+});
 
 EnhancedExpenseTracker.prototype.showAccount = function() {
     this.applyTheme(this.theme);

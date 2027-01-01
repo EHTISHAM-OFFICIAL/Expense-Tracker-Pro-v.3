@@ -1,7 +1,7 @@
 // sw.js — Lets the installed app open quickly and without a connection.
 // It stores app files and public libraries only. Account data and sign-in
 // requests go straight to Firebase and are never stored here.
-const CACHE = 'etp-v6';
+const CACHE = 'etp-v8';
 const SHELL = [
     './',
     'index.html',
@@ -58,6 +58,7 @@ const SHELL = [
     'assets/js/auth/auth.js',
     'assets/js/firebase/firebase-config.js',
     'assets/js/firebase/firebase-sync.js',
+    'assets/js/firebase/app-check.js',
 ];
 const LIBRARIES = ['cdnjs.cloudflare.com', 'cdn.jsdelivr.net', 'www.gstatic.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 // An address with an exact version never changes, so the stored copy can be used

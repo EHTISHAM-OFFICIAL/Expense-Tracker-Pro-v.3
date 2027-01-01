@@ -14,6 +14,8 @@
     EET.prepareReset = async function () {
         if (!this.cloudReady || navigator.onLine === false) return 'Connect to the internet first. Nothing was changed.';
         if (!await this.saveToFirebase()) return 'Your latest changes could not be uploaded, so nothing was reset. Try again when the connection is back.';
+        // The backup and the reset must cover what other devices saved too
+        if (this.schemaVersion === 2 && !await this.refreshFromCloud()) return 'Your account could not be checked, so nothing was reset. Try again.';
         try {
             this.exportData('json');
         } catch (error) {
@@ -246,6 +248,7 @@
                 <section class="card st-account">
                     <div class="card-header"><h2 class="card-title">Account</h2></div>
                     <div class="st-row"><span>${esc(window.authManager?.currentUser?.email || 'Signed in')}</span><button type="button" class="btn btn-secondary" data-act="logout">Log out</button></div>
+                    <p class="st-note st-recaptcha" translate="no">This site is protected by reCAPTCHA and the Google <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Privacy Policy</a> and <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Terms of Service</a> apply.</p>
                     ${window.matchMedia('(display-mode: standalone)').matches ? '' : `
                     <div class="st-row"><span>Install on this device</span>${window.installPrompt ? '<button type="button" class="btn btn-primary" data-act="install">Install app</button>' : ''}</div>
                     <p class="st-note">On Android, open the browser menu and choose Install app or Add to Home screen. On iPhone, open this site in Safari, tap Share, then Add to Home Screen.</p>`}

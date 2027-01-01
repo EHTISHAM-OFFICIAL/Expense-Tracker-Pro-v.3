@@ -143,3 +143,39 @@ test('stored settings are cleaned before use', () => {
     assert.equal(cleaned.startPage, 'dashboard');
     assert.equal(F.clean(null).countLoans, true);
 });
+
+test('a due recurring payment has one ID everywhere, close to its date', () => {
+    const id = Finance.dueId(5, '2027-01-01');
+    assert.equal(id, Finance.dueId(5, '2027-01-01'));
+    assert.notEqual(id, Finance.dueId(6, '2027-01-01'));
+    assert.ok(id >= Date.UTC(2027, 0, 1) && id < Date.UTC(2027, 0, 2));
+});
+
+test('a loan paid on two devices keeps both payments', () => {
+    const base = { id: 1, amount: 500, currentBalance: 500, status: 'pending', paymentHistory: [] };
+    const paid = (id, amount) => ({ ...base, currentBalance: 500 - amount, status: 'partial', paymentHistory: [{ id, amount, type: 'payment' }] });
+    const { record, conflicts } = Finance.mergeRecord(base, paid(11, 50), paid(12, 100));
+    assert.deepEqual(record.paymentHistory.map(p => p.amount), [100, 50]);
+    assert.equal(record.currentBalance, 350);
+    assert.equal(record.status, 'partial');
+    assert.deepEqual(conflicts, []);
+});
+
+test('separate edits join; the same field changed twice is reported', () => {
+    const base = { id: 2, amount: 100, description: 'Net', lastAdded: '2026-12-01' };
+    const joined = Finance.mergeRecord(base, { ...base, amount: 120 }, { ...base, lastAdded: '2027-01-01' });
+    assert.deepEqual(joined.record, { id: 2, amount: 120, description: 'Net', lastAdded: '2027-01-01' });
+    assert.deepEqual(joined.conflicts, []);
+    const clash = Finance.mergeRecord(base, { ...base, amount: 120 }, { ...base, amount: 130 });
+    assert.equal(clash.record.amount, 130);
+    assert.deepEqual(clash.conflicts, ['amount']);
+});
+
+test('field order alone is not a change', () => {
+    const base = { id: 3, recurring: { amount: 10, day: 1 } };
+    const cloud = { recurring: { day: 1, amount: 10 }, id: 3 };
+    const local = { id: 3, recurring: { amount: 20, day: 1 } };
+    const { record, conflicts } = Finance.mergeRecord(base, local, cloud);
+    assert.equal(record.recurring.amount, 20);
+    assert.deepEqual(conflicts, []);
+});
