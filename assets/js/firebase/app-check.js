@@ -2,7 +2,7 @@ import { initializeAppCheck, ReCaptchaV3Provider } from 'https://www.gstatic.com
 
 // App Check: lets the database refuse requests that do not come from this site.
 // This is the reCAPTCHA v3 *site* key, which is public. The secret key stays in the Firebase console.
-const SITE_KEY = '6LcMAFYuAAAAAMFM0rr16mTdY3OMIO2tWyeZiIB9';
+const SITE_KEY = '6Le2dFYuAAAAAIS6w3fJayC6PAoyA07RfqKw_4sI';
 
 // Call before the app's first database or sign-in request
 export function startAppCheck(app) {
