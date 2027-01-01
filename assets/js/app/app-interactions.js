@@ -86,8 +86,7 @@
         if (item.matches('.cmp-list > li')) {
             const key = categoryKey(item.querySelector('.cmp-name')?.textContent, app);
             if (key) {
-                app.filterByCategory ? app.filterByCategory(key) : setQuickFilter(app, 'month', key);
-                app.switchPage && app.switchPage('dashboard');
+                setQuickFilter(app, 'month', key);
             }
             return;
         }
