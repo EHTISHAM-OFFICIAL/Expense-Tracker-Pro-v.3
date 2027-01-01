@@ -27,7 +27,7 @@
             case 'dmy': return `${d}/${m}/${y}`;
             case 'mdy': return `${m}/${d}/${y}`;
             case 'ymd': return date;
-            default: return expenseDay(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+            default: return cachedFormat(Intl.DateTimeFormat, { month: 'short', day: 'numeric', year: 'numeric' }).format(expenseDay(date));
         }
     };
     EET.monthName = function (month, short) {

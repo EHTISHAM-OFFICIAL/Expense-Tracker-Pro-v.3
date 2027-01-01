@@ -7,7 +7,7 @@ const dxMonth = (offset = 0) => {
     return localDate(new Date(now.getFullYear(), now.getMonth() + offset, 1, 12)).slice(0, 7);
 };
 const dxMonthName = (key, month = 'long') => new Date(key + '-01T12:00:00').toLocaleDateString('en-US', { month, year: 'numeric' });
-const dxDayName = key => new Date(key + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+const dxDayName = key => cachedFormat(Intl.DateTimeFormat, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(key + 'T12:00:00'));
 const dxWeekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const dxKey = (...parts) => parts.map(p => encodeURIComponent(p)).join('|');
 const dxGroup = (list, keyOf) => {

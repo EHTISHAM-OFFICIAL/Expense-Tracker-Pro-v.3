@@ -28,10 +28,6 @@
             item.classList.add('interaction-surface');
             item.tabIndex = 0;
             item.setAttribute('role', 'button');
-            if (!item.hasAttribute('aria-label')) {
-                const label = item.innerText.replace(/\s+/g, ' ').trim();
-                if (label) item.setAttribute('aria-label', label + '. Activate to explore related details.');
-            }
         });
     }
 

@@ -202,7 +202,7 @@ EnhancedExpenseTracker.prototype.dayLabel = function(date) {
     if (Number.isNaN(value.getTime())) return 'No date';
     const options = { weekday: 'short', month: 'short', day: 'numeric' };
     if (value.getFullYear() !== new Date().getFullYear()) options.year = 'numeric';
-    return value.toLocaleDateString('en-US', options);
+    return cachedFormat(Intl.DateTimeFormat, options).format(value);
 };
 
 EnhancedExpenseTracker.prototype.applyFilters = function() {
@@ -257,10 +257,10 @@ EnhancedExpenseTracker.prototype.applyFilters = function() {
     
     switch(this.filters.sort) {
         case 'newest':
-            filtered.sort((a, b) => expenseDay(b.date) - expenseDay(a.date));
+            filtered.sort(newestFirst);
             break;
         case 'oldest':
-            filtered.sort((a, b) => expenseDay(a.date) - expenseDay(b.date));
+            filtered.sort(oldestFirst);
             break;
         case 'highest':
             filtered.sort((a, b) => b.amount - a.amount);
@@ -323,7 +323,7 @@ EnhancedExpenseTracker.prototype.renderAll = function() {
 
 EnhancedExpenseTracker.prototype.renderDashboardSidebar = function() {
     const recentExpenses = [...this.expenses]
-        .sort((a, b) => expenseDay(b.date) - expenseDay(a.date))
+        .sort(newestFirst)
         .slice(0, 12);
     
     const recentContainer = document.getElementById('recentExpenses');
@@ -621,7 +621,7 @@ EnhancedExpenseTracker.prototype.renderStats = function() {
     
     let lastTransaction = 'No expenses yet';
     if (this.expenses.length > 0) {
-        const sorted = [...this.expenses].sort((a, b) => expenseDay(b.date) - expenseDay(a.date));
+        const sorted = [...this.expenses].sort(newestFirst);
         const lastDate = expenseDay(sorted[0].date);
         const today = new Date();
         // Compare calendar days, not clock times

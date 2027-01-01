@@ -12,6 +12,19 @@ function expenseDay(text) {
     return new Date(/^\d{4}-\d{2}-\d{2}$/.test(text) ? `${text}T00:00:00` : text);
 }
 
+// Newest first, and oldest first, for records with a YYYY-MM-DD date.
+// Comparing the text avoids building two Date objects for every comparison.
+const newestFirst = (a, b) => (b.date > a.date ? 1 : b.date < a.date ? -1 : 0);
+const oldestFirst = (a, b) => newestFirst(b, a);
+
+// Making a formatter is slow, and lists format thousands of values
+const formatters = new Map();
+function cachedFormat(Kind, options) {
+    const key = Kind.name + JSON.stringify(options);
+    if (!formatters.has(key)) formatters.set(key, new Kind('en-US', options));
+    return formatters.get(key);
+}
+
 class EnhancedExpenseTracker {
     constructor() {
         // Initialize properties
@@ -273,7 +286,7 @@ class EnhancedExpenseTracker {
         const symbol = this.currencies[this.currency].symbol;
         const digits = Number.isInteger(Math.round(amount * 100) / 100) ? 0 : 2;
         const sign = amount < -0.004 ? '−' : '';
-        return `${sign}${symbol}${Math.abs(amount).toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
+        return `${sign}${symbol}${cachedFormat(Intl.NumberFormat, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(Math.abs(amount))}`;
     }
     
     changeCurrency(currency) {

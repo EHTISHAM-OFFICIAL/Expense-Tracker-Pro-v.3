@@ -729,7 +729,7 @@ EnhancedExpenseTracker.prototype.showPredictiveSuggestions = function(input) {
     });
     
     const recentExpenses = [...this.expenses]
-        .sort((a, b) => expenseDay(b.date) - expenseDay(a.date))
+        .sort(newestFirst)
         .slice(0, 10);
     
     recentExpenses.forEach(expense => {

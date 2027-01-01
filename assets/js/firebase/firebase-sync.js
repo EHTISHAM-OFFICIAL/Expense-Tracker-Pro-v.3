@@ -552,7 +552,8 @@ EnhancedExpenseTracker.prototype.showAccount = function() {
     this.applyTheme(this.theme);
     this.updateBudgetDisplay();
     this.renderAll();
-    this.renderAnalytics();
+    // Analytics is drawn when it is opened; redraw it now only if it is already showing
+    if (document.getElementById('analyticsPage')?.classList.contains('active')) this.renderAnalytics();
     this.renderChallenges();
     this.renderRecurringExpenses();
     this.renderLoans();
