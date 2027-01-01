@@ -11,7 +11,7 @@
             ['log', 'History', any('#svLog')]
         ],
         analytics: [
-            ['overview', 'Overview', any('#analyticsPatternStats', '#monthlyChart', '.an-insights')],
+            ['overview', 'Overview', any('#explore', '#analyticsPatternStats', '#monthlyChart', '.an-insights')],
             ['breakdown', 'Breakdown', any('#anPeriod', '.an-split', '#heatmapCalendar', '.heatmap-calendar')],
             ['advice', 'Advice', any('#adviceSection', '#monthlyPredictions', '#savingsPotential')]
         ],

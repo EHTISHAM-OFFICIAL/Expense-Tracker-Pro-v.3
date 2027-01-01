@@ -597,4 +597,54 @@ Year in review|سالانہ جائزہ
 Recap|جائزہ
 Whole year|پورا سال
 The whole year in one picture|پورا سال ایک تصویر میں
+Explore a period|کسی بھی مدت کا جائزہ
+Compare with|موازنہ کریں
+The period before|اس سے پہلی مدت
+A year earlier|ایک سال پہلے
+Other dates|دوسری تاریخیں
+Last 7 days|پچھلے 7 دن
+Last 30 days|پچھلے 30 دن
+This week|اس ہفتے
+Last week|پچھلا ہفتہ
+Last month|پچھلا مہینہ
+This quarter|اس سہ ماہی
+This year|اس سال
+Put into savings|بچت میں ڈالا
+Cash flow|رقم کا بہاؤ
+Money in less spending|آمدنی منفی خرچ
+A day|ایک دن میں
+A purchase|فی خریداری
+Nothing to compare|موازنے کے لیے کچھ نہیں
+New|نیا
+Same|برابر
+Up sharply|تیزی سے بڑھا
+Where the money went|رقم کہاں گئی
+Small purchases that add up|چھوٹے خرچ جو جمع ہو جاتے ہیں
+Days and patterns|دن اور عادتیں
+Money health|مالی صحت
+A weekday on average|عام دن کا اوسط
+Monday to Friday|پیر سے جمعہ
+A weekend day on average|ہفتہ وار چھٹی کا اوسط
+Saturday and Sunday|ہفتہ اور اتوار
+Highest and lowest spending days|سب سے زیادہ اور کم خرچ والے دن
+Highest and lowest months|سب سے زیادہ اور کم خرچ والے مہینے
+Most purchases in a day|ایک دن میں سب سے زیادہ خریداریاں
+No expenses in either period.|دونوں مدتوں میں کوئی خرچ نہیں۔
+No expenses in this period.|اس مدت میں کوئی خرچ نہیں۔
+No small purchase was repeated three times or more.|کوئی چھوٹا خرچ تین یا زیادہ بار نہیں دہرایا گیا۔
+Spending against income|آمدنی کے مقابلے میں خرچ
+Months within budget|بجٹ کے اندر رہنے والے مہینے
+Month to month swing|مہینوں کے درمیان فرق
+Last full month|پچھلا پورا مہینہ
+Savings would cover|بچت کتنا عرصہ چلے گی
+Budget this month|اس مہینے کا بجٹ
+Needs recorded income in a full month|کسی پورے مہینے کی آمدنی درج ہونی چاہیے
+Money moved into savings, out of money in, last 3 full months|آمدنی میں سے بچت میں ڈالی رقم، پچھلے 3 پورے مہینے
+Expenses as a share of money in, last 3 full months|آمدنی کے تناسب سے خرچ، پچھلے 3 پورے مہینے
+Full months at or under today's budget|وہ پورے مہینے جن کا خرچ موجودہ بجٹ کے اندر رہا
+Needs a budget and a full month of records|بجٹ اور ایک پورے مہینے کا ریکارڈ چاہیے
+Needs 3 full months|3 پورے مہینے چاہییں
+How far a typical month is from your average. Lower is steadier|عام مہینہ اوسط سے کتنا دور ہے۔ کم ہونا بہتر ہے
+Needs 2 full months|2 پورے مہینے چاہییں
+Needs savings and a full month of spending|بچت اور ایک پورے مہینے کا خرچ چاہیے
 `;
