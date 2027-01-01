@@ -20,7 +20,8 @@
 
     function enhance(root) {
         if (!root || !root.querySelectorAll) return;
-        root.querySelectorAll(SELECTOR).forEach(item => {
+        const items = root.matches && root.matches(SELECTOR) ? [root, ...root.querySelectorAll(SELECTOR)] : [...root.querySelectorAll(SELECTOR)];
+        items.forEach(item => {
             if (item.dataset.interactionReady === '1') return;
             item.dataset.interactionReady = '1';
             item.classList.add('interaction-surface');
@@ -163,7 +164,8 @@
     }
 
     // Category doughnut segments are genuine drill-down controls, not just decoration.
-    const proto = window.EnhancedExpenseTracker && window.EnhancedExpenseTracker.prototype;
+    const AppClass = typeof EnhancedExpenseTracker !== 'undefined' ? EnhancedExpenseTracker : null;
+    const proto = AppClass && AppClass.prototype;
     if (proto && typeof proto.initCategoryChart === 'function') {
         const original = proto.initCategoryChart;
         proto.initCategoryChart = function () {
