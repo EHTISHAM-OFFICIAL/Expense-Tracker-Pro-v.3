@@ -116,3 +116,7 @@ button.ex-tile:hover, button.ex-row:hover { background: var(--surface-hover, rgb
 .ex-note, .ex-empty { margin: 4px 0 8px; font-size: 13px; }
 body.theme-light .ex-good, body.theme-sunset .ex-good { color: #0b7a57; }
 body.theme-light .ex-bad, body.theme-sunset .ex-bad { color: #b3261e; }
+
+#goalsList { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+#goalsList p { display: flex; justify-content: space-between; gap: 10px; margin: 0 0 4px; overflow-wrap: anywhere; }
+#goalsList small { opacity: .75; }

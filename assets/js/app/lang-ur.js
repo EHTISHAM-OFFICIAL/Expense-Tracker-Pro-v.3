@@ -647,4 +647,12 @@ Needs 3 full months|3 پورے مہینے چاہییں
 How far a typical month is from your average. Lower is steadier|عام مہینہ اوسط سے کتنا دور ہے۔ کم ہونا بہتر ہے
 Needs 2 full months|2 پورے مہینے چاہییں
 Needs savings and a full month of spending|بچت اور ایک پورے مہینے کا خرچ چاہیے
+Newest first|نئے پہلے
+Oldest first|پرانے پہلے
+Largest first|بڑی رقم پہلے
+Smallest first|چھوٹی رقم پہلے
+Sort|ترتیب
+Download these as CSV|یہ ریکارڈ CSV میں ڈاؤن لوڈ کریں
+Savings goals|بچت کے مقاصد
+Open savings|بچت کھولیں
 `;

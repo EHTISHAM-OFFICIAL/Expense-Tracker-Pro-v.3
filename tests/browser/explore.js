@@ -41,6 +41,27 @@ const H = require('./h');
         check(`no overflow at ${width}px`, over <= 0);
         if (process.env.SHOTS) await card.screenshot({ path: `${process.env.SHOTS}/explore-${width}.png` });
     }
+    await p.setViewportSize({ width: 360, height: 740 });
+    await p.evaluate(() => {
+        const t = window.tracker;
+        t.savingsGoals.push({ id: 1, name: 'Laptop', target: 1000, status: 'active' });
+        t.savingsTransactions.push({ id: 1, goalId: 1, type: 'deposit', amount: 250, date: localDate() });
+        t.switchPage('dashboard');
+        t.renderUpcoming();
+    });
+    check('goal progress on dashboard', (await p.locator('#goalsCard').innerText()).includes('25%'));
+    if (process.env.SHOTS) await p.locator('#goalsCard').screenshot({ path: `${process.env.SHOTS}/goals.png` });
+    await p.click('[data-goals-open]');
+    check('opens savings', await p.locator('#savingsPage.active').count() === 1);
+    await p.evaluate(() => window.tracker.switchPage('history'));
+    await p.evaluate(() => window.tracker.showSection(document.getElementById('hsList')));
+    await p.selectOption('#historyPage [data-filter="period"]', 'all');
+    await p.selectOption('#historyPage [data-filter="sort"]', 'smallest');
+    check('smallest first', /Rs\.?\s?40|₨\s?40/.test(await p.locator('#hsList li').first().innerText()));
+    if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/history.png` });
+    const [download] = await Promise.all([p.waitForEvent('download', { timeout: 10000 }), p.click('[data-act="download"]')]);
+    const csv = require('fs').readFileSync(await download.path(), 'utf8').split('\n');
+    check('csv holds what is shown', csv[0].startsWith('Date,Type') && csv.length === 122);
     check('no page errors', !h.errs.length);
     if (h.errs.length) console.log(h.errs);
     await h.b.close();

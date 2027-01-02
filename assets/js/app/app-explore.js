@@ -331,6 +331,30 @@
         window.tracker.renderExplore();
         document.querySelector(`#explore [data-ex="${name}"]`)?.focus();
     });
+    // Dashboard: how far along your goals are
+    EET.renderGoalsCard = function () {
+        const card = document.getElementById('goalsCard');
+        if (!card) return;
+        const goals = (this.savingsGoals || []).filter(g => g.status !== 'deleted' && g.target > 0)
+            .map(g => ({ ...g, balance: Finance.goalBalance(this.savingsTransactions, g.id) }))
+            .sort((a, b) => (a.balance >= a.target) - (b.balance >= b.target) || b.balance / b.target - a.balance / a.target);
+        card.hidden = !goals.length;
+        document.getElementById('goalsList').innerHTML = goals.slice(0, 3).map(g => {
+            const percent = Math.max(0, Math.min(100, Math.floor(g.balance / g.target * 100)));
+            return `<li><p><span translate="no">${this.escapeHtml(g.name)}</span><b>${percent}%</b></p>
+                <div class="mn-bar"><i style="width:${percent}%"></i></div>
+                <small>${this.formatAmount(g.balance)} of ${this.formatAmount(g.target)}</small></li>`;
+        }).join('');
+    };
+    document.addEventListener('click', event => {
+        if (event.target.closest?.('[data-goals-open]')) window.tracker.switchPage('savings');
+    });
+    const renderUpcoming = EET.renderUpcoming;
+    EET.renderUpcoming = function () {
+        renderUpcoming.call(this);
+        this.renderGoalsCard();
+    };
+
     // Rows open the same detail panel as the rest of Analytics
     const dxSpec = EET.dxSpec;
     EET.dxSpec = function (drill) {

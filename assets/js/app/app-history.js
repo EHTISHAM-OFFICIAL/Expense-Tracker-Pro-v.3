@@ -32,6 +32,30 @@
         return rows.filter(r => Finance.inRange(r.date, range)).sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
     };
 
+    const SORTS = [['newest', 'Newest first'], ['oldest', 'Oldest first'], ['largest', 'Largest first'], ['smallest', 'Smallest first']];
+
+    // The records the filters currently show, in the chosen order
+    EET.historyShown = function () {
+        const h = this.history;
+        const search = h.search.trim().toLowerCase();
+        const rows = this.historyRecords(this.historyRange()).filter(r =>
+            (h.kind === 'all' || r.kind === h.kind)
+            && (h.kind !== 'expense' || !h.category || r.category === h.category)
+            && (h.kind !== 'savings' || !h.goal || r.goalId === Number(h.goal) || r.toGoalId === Number(h.goal))
+            && (!search || `${r.title} ${r.meta || ''}`.toLowerCase().includes(search)));
+        if (h.sort === 'oldest') rows.reverse();
+        if (h.sort === 'largest') rows.sort((a, b) => b.amount - a.amount);
+        if (h.sort === 'smallest') rows.sort((a, b) => a.amount - b.amount);
+        return rows;
+    };
+
+    EET.downloadHistory = function () {
+        const lines = this.historyShown().map(r =>
+            [r.date, r.kind, csvText(r.title), r.sign < 0 ? -r.amount : r.amount, csvText(r.meta)].join(','));
+        if (!lines.length) return;
+        this.downloadFile(['Date,Type,Description,Amount,Details', ...lines].join('\n'), `records-${localDate()}.csv`, 'text/csv');
+    };
+
     const bind = root => {
         if (root.dataset.bound) return;
         root.dataset.bound = '1';
@@ -63,6 +87,7 @@
             if (act === 'more') { tracker.history.shown += 100; tracker.renderHistoryList(); }
             if (act === 'year') { tracker.history.period = button.dataset.year; tracker.renderHistory(); window.scrollTo(0, 0); }
             if (act === 'income') tracker.openIncomeForm();
+            if (act === 'download') tracker.downloadHistory();
             if (act === 'edit') {
                 if (kind === 'income') tracker.openIncomeForm(id);
                 if (kind === 'savings') tracker.openContribution({ id });
@@ -82,12 +107,7 @@
         if (!list) return;
         const h = this.history;
         const esc = text => this.escapeHtml(text);
-        const search = h.search.trim().toLowerCase();
-        const rows = this.historyRecords(this.historyRange()).filter(r =>
-            (h.kind === 'all' || r.kind === h.kind)
-            && (h.kind !== 'expense' || !h.category || r.category === h.category)
-            && (h.kind !== 'savings' || !h.goal || r.goalId === Number(h.goal) || r.toGoalId === Number(h.goal))
-            && (!search || `${r.title} ${r.meta || ''}`.toLowerCase().includes(search)));
+        const rows = this.historyShown();
         const total = h.kind === 'income' || h.kind === 'expense' ? ` · ${this.formatAmount(sum(rows))}` : '';
         document.getElementById('hsCount').textContent = `${rows.length} ${rows.length === 1 ? 'record' : 'records'}${total}`;
         list.innerHTML = rows.slice(0, h.shown).map(r => `
@@ -106,7 +126,7 @@
         const root = document.getElementById('historyPage');
         if (!root) return;
         bind(root);
-        this.history = this.history || { period: 'this', kind: 'all', category: '', goal: '', search: '', from: '', to: '', shown: 50 };
+        this.history = this.history || { period: 'this', kind: 'all', category: '', goal: '', search: '', sort: 'newest', from: '', to: '', shown: 50 };
         const h = this.history;
         const esc = text => this.escapeHtml(text);
         const amount = value => this.formatAmount(value);
@@ -196,7 +216,9 @@
                     ${h.kind === 'expense' ? select('category', 'Category', [['', 'All categories'], ...Object.entries(this.categories).map(([k, c]) => [k, c.name])], h.category) : ''}
                     ${h.kind === 'savings' ? select('goal', 'Goal', [['', 'All goals'], ...this.savingsGoals.map(g => [g.id, this.goalName(g.id)])], h.goal) : ''}
                     <label>Search<input type="search" class="form-input" data-filter="search" value="${esc(h.search)}" placeholder="Description or note"></label>
+                    ${select('sort', 'Sort', SORTS, h.sort)}
                 </div>
+                <button type="button" class="btn btn-secondary btn-sm" data-act="download"><i class="fas fa-download" aria-hidden="true"></i> Download these as CSV</button>
                 <ul class="mn-list" id="hsList"></ul>
                 <button type="button" class="btn btn-secondary mn-more" id="hsMore" data-act="more" hidden></button>
             </section>`;
